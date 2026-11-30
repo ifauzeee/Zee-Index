@@ -367,3 +367,78 @@ describe("middleware share_token flow", () => {
     });
   });
 });
+
+describe("middleware rate limit tiers", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    process.env.SHARE_SECRET_KEY =
+      "test-share-secret-key-with-at-least-32-chars";
+    process.env.NEXTAUTH_SECRET = "test-nextauth-secret-with-at-least-32-chars";
+    mockIsAppConfigured.mockReturnValue(true);
+    mockCheckRateLimit.mockResolvedValue({ success: true });
+    mockCreateRateLimitResponse.mockReturnValue(
+      new Response("rate limited", { status: 429 }),
+    );
+    mockValidateApiKey.mockResolvedValue(null);
+    mockKvGet.mockResolvedValue(null);
+    const anonymous = () =>
+      mockCheckAuth.mockResolvedValue({
+        isAuthenticated: false,
+        isGuest: false,
+        is2FARequired: false,
+        token: null,
+      });
+    anonymous();
+  });
+
+  it("rate limits credentials login with the AUTH tier, not the generic API tier", async () => {
+    const tiers: Array<string | undefined> = [];
+    mockCheckRateLimit.mockImplementation(
+      (_req: NextRequest, type?: string) => {
+        tiers.push(type);
+        return Promise.resolve({ success: true });
+      },
+    );
+    await middleware(
+      new NextRequest("http://localhost:3000/api/auth/callback/credentials", {
+        method: "POST",
+      }),
+    );
+
+    expect(tiers).toContain("AUTH");
+    expect(tiers).not.toContain("API");
+  });
+
+  it("keeps the generic API tier for a non-auth API route", async () => {
+    const tiers: Array<string | undefined> = [];
+    mockCheckRateLimit.mockImplementation(
+      (_req: NextRequest, type?: string) => {
+        tiers.push(type);
+        return Promise.resolve({ success: true });
+      },
+    );
+    await middleware(
+      new NextRequest("http://localhost:3000/api/files?folderId=root"),
+    );
+
+    expect(tiers).toContain("API");
+    expect(tiers).not.toContain("AUTH");
+  });
+
+  it("does not apply the strict AUTH tier to session GETs", async () => {
+    const tiers: Array<string | undefined> = [];
+    mockCheckRateLimit.mockImplementation(
+      (_req: NextRequest, type?: string) => {
+        tiers.push(type);
+        return Promise.resolve({ success: true });
+      },
+    );
+    await middleware(
+      new NextRequest("http://localhost:3000/api/auth/session", {
+        method: "GET",
+      }),
+    );
+
+    expect(tiers).toEqual(["API"]);
+  });
+});
