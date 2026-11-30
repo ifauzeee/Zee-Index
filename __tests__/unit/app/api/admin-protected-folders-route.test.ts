@@ -8,6 +8,12 @@ const { mockFindMany, mockUpsert, mockDelete, mockHash } = vi.hoisted(() => ({
   mockHash: vi.fn(),
 }));
 
+const { mockKvGet, mockKvSet, mockKvDel } = vi.hoisted(() => ({
+  mockKvGet: vi.fn(),
+  mockKvSet: vi.fn(),
+  mockKvDel: vi.fn(),
+}));
+
 vi.mock("@/lib/api-middleware", () => ({
   createAdminRoute: (
     handler: (context: {
@@ -62,7 +68,16 @@ vi.mock("bcryptjs", () => ({
   },
 }));
 
+vi.mock("@/lib/kv", () => ({
+  kv: {
+    get: mockKvGet,
+    set: mockKvSet,
+    del: mockKvDel,
+  },
+}));
+
 import { GET, POST, DELETE } from "@/app/api/admin/protected-folders/route";
+import { REDIS_KEYS } from "@/lib/constants";
 
 function createJsonRequest(
   method: "POST" | "DELETE",
@@ -79,6 +94,8 @@ describe("app/api/admin/protected-folders route", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     mockHash.mockResolvedValue("hashed-secret");
+    mockKvGet.mockResolvedValue(null);
+    mockKvDel.mockResolvedValue(undefined);
   });
 
   it("returns sanitized protected folders map", async () => {
@@ -112,6 +129,8 @@ describe("app/api/admin/protected-folders route", () => {
       update: { password: "hashed-secret" },
       create: { folderId: "folder-123", password: "hashed-secret" },
     });
+    // The shared ids cache must be dropped so other instances see the change.
+    expect(mockKvDel).toHaveBeenCalledWith(REDIS_KEYS.PROTECTED_FOLDER_IDS);
     expect(response.status).toBe(200);
     await expect(response.json()).resolves.toEqual({
       success: true,
@@ -144,6 +163,8 @@ describe("app/api/admin/protected-folders route", () => {
     expect(mockDelete).toHaveBeenCalledWith({
       where: { folderId: "folder-a" },
     });
+    // The shared ids cache must be dropped so other instances see the change.
+    expect(mockKvDel).toHaveBeenCalledWith(REDIS_KEYS.PROTECTED_FOLDER_IDS);
     expect(response.status).toBe(200);
     await expect(response.json()).resolves.toEqual({
       success: true,

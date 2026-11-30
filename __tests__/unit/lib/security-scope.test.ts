@@ -26,6 +26,8 @@ vi.mock("@/lib/auth", () => ({
 vi.mock("@/lib/kv", () => ({
   kv: {
     get: vi.fn(),
+    set: vi.fn(),
+    del: vi.fn(),
   },
 }));
 
