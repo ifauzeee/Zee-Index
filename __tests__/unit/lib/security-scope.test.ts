@@ -490,3 +490,39 @@ describe("isAccessRestricted with share grants (Z2-04)", () => {
     ).toBe(true);
   });
 });
+
+describe("isAccessRestricted transient Drive failure (fail-closed)", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    __resetCache();
+    memoryCache.clear();
+    process.env.NEXT_PUBLIC_ROOT_FOLDER_ID = ROOT_ID;
+    delete process.env.NEXT_PUBLIC_MANUAL_DRIVES;
+    (
+      db.protectedFolder.findMany as unknown as ReturnType<typeof vi.fn>
+    ).mockResolvedValue([]);
+    (kv.get as unknown as ReturnType<typeof vi.fn>).mockResolvedValue(null);
+    (getAccessToken as unknown as ReturnType<typeof vi.fn>).mockResolvedValue(
+      "token",
+    );
+    (getRootFolderId as unknown as ReturnType<typeof vi.fn>).mockResolvedValue(
+      ROOT_ID,
+    );
+    (getAppConfig as unknown as ReturnType<typeof vi.fn>).mockResolvedValue({
+      localStorageAuthEnabled: false,
+    });
+    (hasUserAccess as unknown as ReturnType<typeof vi.fn>).mockResolvedValue(
+      false,
+    );
+  });
+
+  it("hides a file when the Drive parent walk errors (fail-closed)", async () => {
+    // A transient Drive error mid-walk must hide the file for this request,
+    // never fall open and treat it as inside the allowed root.
+    (
+      getFileDetailsFromDrive as unknown as ReturnType<typeof vi.fn>
+    ).mockRejectedValueOnce(new Error("drive 429 transient failure"));
+
+    expect(await isAccessRestricted("flaky-leaf")).toBe(true);
+  });
+});
