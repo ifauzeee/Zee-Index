@@ -48,7 +48,11 @@ export const POST = createUserRoute(
         req: request,
         secret: process.env.NEXTAUTH_SECRET,
         cookieName: "authjs.session-token",
-        secureCookie: process.env.NODE_ENV === "production",
+        // Match the rule auth.ts uses to write the cookie, not NODE_ENV:
+        // a production HTTP/LAN deployment writes a non-secure cookie, so
+        // reading with secureCookie:true would look for the __Secure- name
+        // that was never set and lock 2FA users out.
+        secureCookie: process.env.NEXTAUTH_URL?.startsWith("https://") ?? false,
       });
 
       if (

@@ -199,6 +199,45 @@ describe("app/api/auth/2fa/verify-login route", () => {
     expect(response.status).toBe(400);
   });
 
+  it("reads the session cookie with the same secure rule used to write it", async () => {
+    // Regression: `verify-login` used NODE_ENV=production -> secureCookie:true
+    // -> looked for the __Secure- prefixed cookie that is never written when
+    // NEXTAUTH_URL is http:// (LAN/self-host). That locked 2FA users out.
+    process.env.NEXTAUTH_URL = "http://192.168.1.50:3000";
+
+    await POST(
+      new NextRequest("http://192.168.1.50:3000", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ token: "123456" }),
+      }),
+    );
+
+    expect(mockGetToken).toHaveBeenCalledWith(
+      expect.objectContaining({ secureCookie: false }),
+    );
+
+    delete process.env.NEXTAUTH_URL;
+  });
+
+  it("uses a secure cookie when NEXTAUTH_URL is https", async () => {
+    process.env.NEXTAUTH_URL = "https://drive.example.com";
+
+    await POST(
+      new NextRequest("https://drive.example.com", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ token: "123456" }),
+      }),
+    );
+
+    expect(mockGetToken).toHaveBeenCalledWith(
+      expect.objectContaining({ secureCookie: true }),
+    );
+
+    delete process.env.NEXTAUTH_URL;
+  });
+
   it("returns 500 on error", async () => {
     mockGetToken.mockRejectedValue(new Error("JWT error"));
 
