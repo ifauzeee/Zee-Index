@@ -191,6 +191,58 @@ describe("lib/services/download", () => {
       );
     });
 
+    it("rejects a preventDownload share even without a browser sec-fetch-dest", async () => {
+      mockJwtVerify.mockResolvedValueOnce({ payload: { jti: "share-1" } });
+      mockFindUnique.mockResolvedValueOnce({
+        jti: "share-1",
+        path: "/folder/protected/file/file-1/report.pdf",
+        isCollection: false,
+        revokedAt: null,
+        maxUses: null,
+        views: 0,
+        loginRequired: false,
+        preventDownload: true,
+      });
+
+      // No Sec-Fetch-Dest header at all (curl / script / non-browser client).
+      const result = await validateDownloadRequest(
+        new NextRequest(
+          "http://localhost:3000/api/download?fileId=file-1&share_token=token",
+        ),
+      );
+
+      expect(result.error).toEqual({
+        error: ERROR_MESSAGES.SHARE_DOWNLOAD_DISABLED,
+        status: 401,
+      });
+    });
+
+    it("rejects a range request on a preventDownload share", async () => {
+      mockJwtVerify.mockResolvedValueOnce({ payload: { jti: "share-1" } });
+      mockFindUnique.mockResolvedValueOnce({
+        jti: "share-1",
+        path: "/folder/protected/file/file-1/report.pdf",
+        isCollection: false,
+        revokedAt: null,
+        maxUses: null,
+        views: 0,
+        loginRequired: false,
+        preventDownload: true,
+      });
+
+      const result = await validateDownloadRequest(
+        new NextRequest(
+          "http://localhost:3000/api/download?fileId=file-1&share_token=token",
+          { headers: { range: "bytes=0-1023" } },
+        ),
+      );
+
+      expect(result.error).toEqual({
+        error: ERROR_MESSAGES.SHARE_DOWNLOAD_DISABLED,
+        status: 401,
+      });
+    });
+
     it("rejects a share link that reached its use limit", async () => {
       mockJwtVerify.mockResolvedValueOnce({ payload: { jti: "share-1" } });
       mockFindUnique.mockResolvedValueOnce({

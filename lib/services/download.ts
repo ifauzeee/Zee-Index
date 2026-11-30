@@ -69,7 +69,6 @@ function createEmptyDownloadContext(): DownloadContext {
  */
 export function isValidDownloadId(fileId: string): boolean {
   if (fileId.startsWith("local-storage:") || isProviderId(fileId)) {
-     
     return fileId.length <= 1024 && !/[\u0000-\u001f\u007f]/.test(fileId);
   }
   return isDriveId(fileId);
@@ -120,16 +119,25 @@ export async function validateDownloadRequest(request: NextRequest): Promise<{
     // inside a protected folder, and nothing else (Z2-04).
     shareTokens = grant.itemIds.map(shareGrantToken);
 
-    if (
-      shareRecord.preventDownload &&
-      !range &&
-      request.headers.get("sec-fetch-dest") === "document"
-    ) {
-      return {
-        context: createEmptyDownloadContext(),
-        session,
-        error: { error: ERROR_MESSAGES.SHARE_DOWNLOAD_DISABLED, status: 401 },
-      };
+    if (shareRecord.preventDownload) {
+      // View-only shares must keep working for genuine in-document media
+      // (browsers send `Sec-Fetch-Dest` for <video>/<audio>/<img>/<object>),
+      // but must deny every other consumer: curl/scripts (no header at all),
+      // fetch()/XHR (`empty`), or a plain document navigation (`document`).
+      const secFetchDest = request.headers.get("sec-fetch-dest");
+      const inlinePlayback =
+        secFetchDest === "video" ||
+        secFetchDest === "audio" ||
+        secFetchDest === "img" ||
+        secFetchDest === "object" ||
+        secFetchDest === "embed";
+      if (!inlinePlayback) {
+        return {
+          context: createEmptyDownloadContext(),
+          session,
+          error: { error: ERROR_MESSAGES.SHARE_DOWNLOAD_DISABLED, status: 401 },
+        };
+      }
     }
   }
 
