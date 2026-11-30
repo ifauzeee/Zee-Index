@@ -96,6 +96,11 @@ export const POST = createEditorRoute(
         }
 
         if (parentId.startsWith("local-storage:")) {
+          const { cleanupIdleLocalUploads } =
+            await import("@/lib/storage/local");
+          // Sweep stale .partial files from aborted uploads whenever a new
+          // local upload starts (mirrors dropIdleProviderUploads).
+          void cleanupIdleLocalUploads(24 * 60 * 60 * 1000).catch(() => {});
           return NextResponse.json({
             uploadUrl: `local-storage-upload://${encodeURIComponent(
               parentId,

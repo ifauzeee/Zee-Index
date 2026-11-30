@@ -270,6 +270,16 @@ export async function saveLocalChunk(
   if (end + 1 >= total) {
     await fs.mkdir(path.dirname(finalFilePath), { recursive: true });
 
+    // Never silently overwrite an existing destination: a duplicate-name
+    // upload must fail rather than destroy the file already on disk.
+    const finalExists = await fs
+      .access(finalFilePath)
+      .then(() => true)
+      .catch(() => false);
+    if (finalExists) {
+      throw new LocalChunkRequestError("File dengan nama ini sudah ada");
+    }
+
     await fs.rename(tempFilePath, finalFilePath);
 
     const stats = await fs.stat(finalFilePath);
@@ -287,6 +297,45 @@ export async function saveLocalChunk(
   }
 
   return { status: "partial" };
+}
+
+/**
+ * Delete `.partial` temp files from aborted local uploads older than
+ * `maxAgeMs`. Returns how many were removed. Safe to call periodically
+ * (no crash on a missing dir), and never touches anything but the
+ * `.tmp/uploads` staging area.
+ */
+export async function cleanupIdleLocalUploads(
+  maxAgeMs: number,
+  now: number = Date.now(),
+): Promise<number> {
+  const tempDir = path.join(LOCAL_ROOT, ".tmp", "uploads");
+  let entries: import("node:fs").Dirent[];
+  try {
+    entries = await fs.readdir(tempDir, { withFileTypes: true });
+  } catch {
+    return 0;
+  }
+
+  let removed = 0;
+  await Promise.all(
+    entries
+      .filter((entry) => entry.isFile() && entry.name.endsWith(".partial"))
+      .map(async (entry) => {
+        const fullPath = path.join(tempDir, entry.name);
+        try {
+          const stats = await fs.stat(fullPath);
+          if (now - stats.mtimeMs > maxAgeMs) {
+            await fs.unlink(fullPath);
+            removed += 1;
+          }
+        } catch {
+          // File vanished or is unreadable: skip it.
+        }
+      }),
+  );
+
+  return removed;
 }
 
 export async function deleteLocalFile(filePath: string): Promise<void> {

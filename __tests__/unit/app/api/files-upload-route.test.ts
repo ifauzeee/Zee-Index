@@ -8,6 +8,10 @@ const { mockGetAccessToken, mockInvalidateFolderCache, mockLogActivity } =
     mockLogActivity: vi.fn(),
   }));
 
+const { mockCleanupIdleLocalUploads } = vi.hoisted(() => ({
+  mockCleanupIdleLocalUploads: vi.fn(),
+}));
+
 const { mockCanModifyAll } = vi.hoisted(() => ({
   mockCanModifyAll: vi.fn(),
 }));
@@ -38,6 +42,14 @@ vi.mock("@/lib/activityLogger", () => ({
 vi.mock("@/lib/cache", () => ({
   invalidateFolderCache: mockInvalidateFolderCache,
 }));
+
+vi.mock("@/lib/storage/local", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/lib/storage/local")>();
+  return {
+    ...actual,
+    cleanupIdleLocalUploads: mockCleanupIdleLocalUploads,
+  };
+});
 
 import { POST } from "@/app/api/files/upload/route";
 
@@ -93,6 +105,8 @@ describe("app/api/files/upload route", () => {
   });
 
   it("handles local-storage upload init", async () => {
+    mockCleanupIdleLocalUploads.mockResolvedValue(0);
+
     const response = await POST(
       makeRequest({
         name: "local.txt",
@@ -105,6 +119,23 @@ describe("app/api/files/upload route", () => {
     expect(response.status).toBe(200);
     const data = await response.json();
     expect(data.uploadUrl).toContain("local-storage-upload://");
+  });
+
+  it("sweeps stale partial uploads when a local-storage upload starts", async () => {
+    mockCleanupIdleLocalUploads.mockResolvedValue(0);
+
+    await POST(
+      makeRequest({
+        name: "local.txt",
+        mimeType: "text/plain",
+        parentId: "local-storage:/data",
+        size: 512,
+      }),
+    );
+
+    expect(mockCleanupIdleLocalUploads).toHaveBeenCalledWith(
+      24 * 60 * 60 * 1000,
+    );
   });
 
   it("handles Google Drive upload failure", async () => {
