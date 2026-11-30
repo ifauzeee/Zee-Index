@@ -1,6 +1,10 @@
 import { db } from "@/lib/db";
 import { getFileDetailsFromDrive } from "@/lib/drive";
-import { GOOGLE_DRIVE_API_BASE_URL } from "@/lib/constants";
+import {
+  GOOGLE_DRIVE_API_BASE_URL,
+  REDIS_KEYS,
+  REDIS_TTL,
+} from "@/lib/constants";
 import { hasUserAccess } from "@/lib/auth";
 import { getPrivateFolderIds } from "@/lib/utils";
 import { logger } from "@/lib/logger";
@@ -157,7 +161,23 @@ async function isWithinAllowedRoots(
   return allowed;
 }
 
+/**
+ * Cross-instance cache of protected folder ids. Protected folders change
+ * rarely, but they gate file visibility, so the ids are kept in Redis (shared
+ * by every instance) instead of an in-memory per-instance cache that would
+ * re-query Postgres on every instance even when nothing changed.
+ */
+const PROTECTED_IDS_CACHE_TTL_S = REDIS_TTL.PROTECTED_FOLDER_IDS;
+
 export async function getProtectedFolderIdsCached(): Promise<string[]> {
+  // Shared Redis cache first: one DB hit per TTL for the whole cluster.
+  try {
+    const cached = await kv.get<string[]>(REDIS_KEYS.PROTECTED_FOLDER_IDS);
+    if (cached) return cached;
+  } catch (e) {
+    logger.warn({ err: e }, "Failed to read protected folder ids cache");
+  }
+
   const now = Date.now();
   if (cachedProtectedIds && now - lastProtectedUpdate < CACHE_TTL) {
     return cachedProtectedIds;
@@ -167,16 +187,41 @@ export async function getProtectedFolderIdsCached(): Promise<string[]> {
     const protecteds = await db.protectedFolder.findMany({
       select: { folderId: true },
     });
-    const dbProtectedIds = protecteds.map(
-      (p: { folderId: string }) => p.folderId,
+    const dbProtectedIds = Array.from(
+      new Set(protecteds.map((p: { folderId: string }) => p.folderId)),
     );
-    cachedProtectedIds = Array.from(new Set(dbProtectedIds));
+    cachedProtectedIds = dbProtectedIds;
     lastProtectedUpdate = now;
+    // Seed the shared cache so a later instance skips this DB query.
+    try {
+      await kv.set(REDIS_KEYS.PROTECTED_FOLDER_IDS, dbProtectedIds, {
+        ex: PROTECTED_IDS_CACHE_TTL_S,
+      });
+    } catch (e) {
+      logger.warn({ err: e }, "Failed to cache protected folder ids");
+    }
     return cachedProtectedIds;
   } catch (e) {
     logger.error({ err: e }, "Failed to fetch restricted IDs");
     return cachedProtectedIds || [];
   }
+}
+
+/**
+ * Drop both the shared Redis copy and the local in-memory copy. Call this
+ * after any write to the protected folders table so every instance picks up
+ * the change on its next read instead of up to a full TTL later.
+ */
+export async function invalidateProtectedFolderCache(): Promise<void> {
+  try {
+    await kv.del(REDIS_KEYS.PROTECTED_FOLDER_IDS);
+  } catch (e) {
+    logger.warn({ err: e }, "Failed to invalidate protected folder ids cache");
+  }
+  cachedProtectedIds = null;
+  cachedRestrictedIds = null;
+  lastProtectedUpdate = 0;
+  lastRestrictedUpdate = 0;
 }
 
 async function getRestrictedIds(): Promise<string[]> {
