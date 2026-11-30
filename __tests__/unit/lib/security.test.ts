@@ -1,5 +1,11 @@
 ﻿import { describe, it, expect, vi, beforeEach } from "vitest";
-import { isAccessRestricted, __resetCache } from "@/lib/securityUtils";
+import {
+  isAccessRestricted,
+  getProtectedFolderIdsCached,
+  invalidateProtectedFolderCache,
+  __resetCache,
+} from "@/lib/securityUtils";
+import { REDIS_KEYS } from "@/lib/constants";
 
 vi.mock("@/lib/db", () => ({
   db: {
@@ -24,6 +30,8 @@ vi.mock("@/lib/auth", () => ({
 vi.mock("@/lib/kv", () => ({
   kv: {
     get: vi.fn(),
+    set: vi.fn(),
+    del: vi.fn(),
   },
 }));
 
@@ -185,5 +193,62 @@ describe("lib/securityUtils/isAccessRestricted", () => {
 
     const result = await isAccessRestricted(PRIVATE_ID);
     expect(result).toBe(true);
+  });
+});
+
+describe("getProtectedFolderIdsCached — shared Redis cache", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    __resetCache();
+  });
+
+  it("returns cached ids from Redis without hitting the database", async () => {
+    const cachedIds = ["folder-a", "folder-b"];
+    (kv.get as unknown as ReturnType<typeof vi.fn>).mockResolvedValue(
+      cachedIds,
+    );
+
+    const result = await getProtectedFolderIdsCached();
+
+    expect(result).toEqual(cachedIds);
+    expect(db.protectedFolder.findMany).not.toHaveBeenCalled();
+    expect(kv.get).toHaveBeenCalledWith(REDIS_KEYS.PROTECTED_FOLDER_IDS);
+  });
+
+  it("falls back to the database when Redis has no value", async () => {
+    (kv.get as unknown as ReturnType<typeof vi.fn>).mockResolvedValue(null);
+    (db.protectedFolder.findMany as any).mockResolvedValue([
+      { folderId: "folder-x" },
+      { folderId: "folder-y" },
+    ]);
+
+    const result = await getProtectedFolderIdsCached();
+
+    expect(result).toEqual(["folder-x", "folder-y"]);
+    expect(db.protectedFolder.findMany).toHaveBeenCalledTimes(1);
+    // And should have seeded the shared cache.
+    expect(kv.set).toHaveBeenCalledWith(
+      REDIS_KEYS.PROTECTED_FOLDER_IDS,
+      ["folder-x", "folder-y"],
+      { ex: 30 },
+    );
+  });
+
+  it("drops Redis and in-memory cache on invalidation", async () => {
+    // Prime the in-memory/DB path first.
+    (kv.get as unknown as ReturnType<typeof vi.fn>).mockResolvedValue(null);
+    (db.protectedFolder.findMany as any).mockResolvedValue([
+      { folderId: "folder-x" },
+    ]);
+    expect(await getProtectedFolderIdsCached()).toEqual(["folder-x"]);
+    expect(db.protectedFolder.findMany).toHaveBeenCalledTimes(1);
+
+    await invalidateProtectedFolderCache();
+
+    expect(kv.del).toHaveBeenCalledWith(REDIS_KEYS.PROTECTED_FOLDER_IDS);
+    // The in-memory cache is dropped, so the next read re-queries the DB
+    // instead of serving the stale "folder-x" list.
+    expect(await getProtectedFolderIdsCached()).toEqual(["folder-x"]);
+    expect(db.protectedFolder.findMany).toHaveBeenCalledTimes(2);
   });
 });

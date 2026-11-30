@@ -49,6 +49,7 @@ export const REDIS_KEYS = {
   ADMIN_USERS: "zee-index:admins",
   ADMIN_EDITORS: "zee-index:editors",
   API_KEY_CACHE: "zee-index:api-key:",
+  PROTECTED_FOLDER_IDS: "zee-index:protected-folder-ids",
 } as const;
 
 export const REDIS_TTL = {
@@ -58,6 +59,7 @@ export const REDIS_TTL = {
   FOLDER_CONTENT_EMPTY: 5,
   FILE_DETAILS: 600,
   FOLDER_PATH: 3600,
+  PROTECTED_FOLDER_IDS: 30,
 } as const;
 
 export const MEMORY_CACHE_KEYS = {
