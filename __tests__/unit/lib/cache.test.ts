@@ -27,7 +27,8 @@ describe("lib/cache", () => {
     vi.mocked(kv.scanKeys)
       .mockResolvedValueOnce(["k1", "k2"])
       .mockResolvedValueOnce([])
-      .mockResolvedValueOnce(["k3"]);
+      .mockResolvedValueOnce(["k3"])
+      .mockResolvedValueOnce([]);
 
     await invalidateFolderCache("folder-123");
 
@@ -60,6 +61,21 @@ describe("lib/cache", () => {
     expect(memoryCache.delete).toHaveBeenCalledWith(
       "auth:protected:folder-123",
     );
+  });
+
+  it("invalidates all search result caches on folder mutation", async () => {
+    vi.mocked(kv.scanKeys)
+      .mockResolvedValueOnce([])
+      .mockResolvedValueOnce([])
+      .mockResolvedValueOnce([])
+      .mockResolvedValueOnce(['search:{"q":"report"}']);
+
+    await invalidateFolderCache("folder-123");
+
+    // The search cache must be cleared so stale results (renamed/deleted
+    // files) do not survive for the full 1h TTL.
+    expect(kv.scanKeys).toHaveBeenNthCalledWith(4, "search:*");
+    expect(kv.del).toHaveBeenCalledWith('search:{"q":"report"}');
   });
 
   it("swallows errors and logs them", async () => {

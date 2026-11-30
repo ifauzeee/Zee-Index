@@ -140,9 +140,10 @@ async function isWithinAllowedRoots(
   try {
     allowed = await computeScoped();
   } catch {
-    // Fail closed for this request, but leave the result uncached so the
-    // next request retries the Drive lookup.
-    return true;
+    // Fail closed for this request: a transient Drive error must never
+    // treat the file as inside the allowed root and serve it. Leave the
+    // result uncached so the next request retries the Drive lookup.
+    return false;
   }
   // Cache positive outcomes only; a "no" can be caused by a transient Drive
   // failure and must not pin the file as restricted for the full TTL.

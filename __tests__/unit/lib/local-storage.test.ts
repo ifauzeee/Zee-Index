@@ -106,6 +106,52 @@ describe("lib/storage/local", () => {
       ).not.toThrow();
     });
 
+    it("rejects a retried chunk whose bytes differ from what is on disk", async () => {
+      const fsMod = await import("node:fs/promises");
+      const os = await import("node:os");
+      const pathMod = await import("node:path");
+      const tmpRoot = await fsMod.mkdtemp(
+        pathMod.join(os.tmpdir(), "zee-local-"),
+      );
+      process.env.LOCAL_STORAGE_PATH = tmpRoot;
+
+      vi.resetModules();
+      const storage = await import("@/lib/storage/local");
+
+      // Chunk [0-4] = "aaaaa" then [5-9] = "bbbbb" (partial; total 15).
+      await storage.saveLocalChunk(
+        "local-storage-upload://local-storage:/dup.txt",
+        new TextEncoder().encode("aaaaa").buffer,
+        "bytes 0-4/15",
+      );
+      await storage.saveLocalChunk(
+        "local-storage-upload://local-storage:/dup.txt",
+        new TextEncoder().encode("bbbbb").buffer,
+        "bytes 5-9/15",
+      );
+
+      // A retried chunk [5-9] with different bytes must be rejected, not
+      // silently overwrite the bytes already stored (corrupts the final file).
+      await expect(
+        storage.saveLocalChunk(
+          "local-storage-upload://local-storage:/dup.txt",
+          new TextEncoder().encode("xxxxx").buffer,
+          "bytes 5-9/15",
+        ),
+      ).rejects.toThrow("Content-Range tidak valid");
+
+      // ...while an identical retry of the same range stays allowed.
+      const result = await storage.saveLocalChunk(
+        "local-storage-upload://local-storage:/dup.txt",
+        new TextEncoder().encode("bbbbb").buffer,
+        "bytes 5-9/15",
+      );
+      expect(result.status).toBe("partial");
+
+      delete process.env.LOCAL_STORAGE_PATH;
+      await fsMod.rm(tmpRoot, { recursive: true, force: true });
+    });
+
     it("rejects total larger than the file-request cap", () => {
       expect(() =>
         assertValidLocalChunkRange(0, 99, FILE_REQUEST_MAX_BYTES + 1, 0, 100),

@@ -8,6 +8,10 @@ export async function invalidateFolderCache(folderId: string) {
       `zee-index:folder-content-v3:${folderId}:*`,
       `zee-index:folder-path-v7:*`,
       `zee-index:folder-tree*`,
+      // A single renamed/moved/deleted file can stale any search result,
+      // and search results span many folders, so clear them all (search
+      // results are cheap to rebuild per query; TTL is 1h otherwise).
+      `search:*`,
     ];
 
     for (const pattern of patterns) {

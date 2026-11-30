@@ -259,6 +259,20 @@ export async function saveLocalChunk(
 
   assertValidLocalChunkRange(start, end, total, currentTempSize, buffer.length);
 
+  // A retried chunk must carry the exact bytes already stored for its range,
+  // otherwise a client that re-sends a range with different content silently
+  // corrupts the final file. `start === 0` opens with "w" (truncate): that
+  // restarts the whole upload, so there is nothing to compare against.
+  if (start > 0 && start < currentTempSize) {
+    const existing = await fs.readFile(tempFilePath);
+    const overlapEnd = Math.min(end + 1, currentTempSize);
+    for (let i = start; i < overlapEnd; i++) {
+      if (existing[i] !== buffer[i - start]) {
+        throw new LocalChunkRequestError("Content-Range tidak valid");
+      }
+    }
+  }
+
   const handle = await fs.open(tempFilePath, start === 0 ? "w" : "r+");
 
   try {
