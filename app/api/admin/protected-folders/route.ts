@@ -5,6 +5,7 @@ import { db } from "@/lib/db";
 import { z } from "zod";
 import bcrypt from "bcryptjs";
 import { stripHtmlTags } from "@/lib/sanitize";
+import { invalidateProtectedFolderCache } from "@/lib/securityUtils";
 
 const folderSchema = z.object({
   folderId: z
@@ -71,6 +72,9 @@ export const POST = createAdminRoute(
         update: { password: hashedPassword },
         create: { folderId, password: hashedPassword },
       });
+      // The folder may have just become protected: drop the shared ids cache
+      // so every instance sees it on the next read.
+      await invalidateProtectedFolderCache();
 
       return NextResponse.json({
         success: true,
@@ -102,6 +106,9 @@ export const DELETE = createAdminRoute(
             "ProtectedFolder row missing on delete",
           ),
         );
+      // The folder may have just become visible: drop the shared ids cache
+      // so every instance sees it on the next read.
+      await invalidateProtectedFolderCache();
 
       return NextResponse.json({
         success: true,
