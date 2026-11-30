@@ -288,9 +288,14 @@ export default async function proxy(request: NextRequest) {
         );
       }
     } else {
+      const isAuthMutation =
+        pathnameWithoutLocale.startsWith("/api/auth") &&
+        (request.method === "POST" || request.method === "PUT");
       const type: RateLimitType = pathnameWithoutLocale.startsWith("/api/admin")
         ? "ADMIN"
-        : "API";
+        : isAuthMutation
+          ? "AUTH"
+          : "API";
       const ratelimitResult = await checkRateLimit(request, type);
       if (!ratelimitResult.success) {
         return applyCsp(

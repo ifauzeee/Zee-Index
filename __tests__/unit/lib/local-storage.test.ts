@@ -1,5 +1,5 @@
 import path from "path";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import {
   LOCAL_ROOT,
   isPathInsideLocalRoot,
@@ -128,6 +128,108 @@ describe("lib/storage/local", () => {
       expect(() => assertValidLocalChunkRange(0, 100, 100, 0, 101)).toThrow(
         "Content-Range tidak valid",
       );
+    });
+  });
+
+  describe("saveLocalChunk writes", () => {
+    it("refuses to overwrite an existing destination file", async () => {
+      // Simulate the storage root as a temp dir, reload the module so
+      // LOCAL_ROOT points there.
+      const fs = await import("node:fs/promises");
+      const os = await import("node:os");
+      const pathMod = await import("node:path");
+      const tmpRoot = await fs.mkdtemp(pathMod.join(os.tmpdir(), "zee-local-"));
+      process.env.LOCAL_STORAGE_PATH = tmpRoot;
+
+      vi.resetModules();
+      const storage = await import("@/lib/storage/local");
+
+      // First upload completes and lands "note.txt" in the root.
+      await storage.saveLocalChunk(
+        "local-storage-upload://local-storage:/note.txt",
+        new TextEncoder().encode("hello").buffer,
+        "bytes 0-4/5",
+      );
+
+      // A second upload of the same name must not silently overwrite it.
+      await expect(
+        storage.saveLocalChunk(
+          "local-storage-upload://local-storage:/note.txt",
+          new TextEncoder().encode("world").buffer,
+          "bytes 0-4/5",
+        ),
+      ).rejects.toThrow(/sudah ada|exist/);
+
+      const finalContent = await fs.readFile(
+        pathMod.join(tmpRoot, "note.txt"),
+        "utf8",
+      );
+      expect(finalContent).toBe("hello");
+
+      delete process.env.LOCAL_STORAGE_PATH;
+      await fs.rm(tmpRoot, { recursive: true, force: true });
+    });
+
+    it("removes idle .partial files older than the cutoff", async () => {
+      const fsPromises = await import("node:fs/promises");
+      const os = await import("node:os");
+      const pathMod = await import("node:path");
+      const tmpRoot = await fsPromises.mkdtemp(
+        pathMod.join(os.tmpdir(), "zee-local-"),
+      );
+      process.env.LOCAL_STORAGE_PATH = tmpRoot;
+
+      vi.resetModules();
+      const storage = await import("@/lib/storage/local");
+
+      // Seed one partial file with a stale mtime.
+      const partialDir = pathMod.join(tmpRoot, ".tmp", "uploads");
+      await fsPromises.mkdir(partialDir, { recursive: true });
+      const stale = pathMod.join(partialDir, "abc123.partial");
+      await fsPromises.writeFile(stale, "incomplete");
+      const now = Date.now();
+      const old = new Date(now - 25 * 60 * 60 * 1000).getTime();
+      await fsPromises.utimes(stale, new Date(old), new Date(old));
+
+      const removed = await storage.cleanupIdleLocalUploads(
+        24 * 60 * 60 * 1000,
+        now,
+      );
+
+      expect(removed).toBe(1);
+      await expect(fsPromises.access(stale)).rejects.toBeTruthy();
+
+      delete process.env.LOCAL_STORAGE_PATH;
+      await fsPromises.rm(tmpRoot, { recursive: true, force: true });
+    });
+
+    it("keeps fresh .partial files", async () => {
+      const fsPromises = await import("node:fs/promises");
+      const os = await import("node:os");
+      const pathMod = await import("node:path");
+      const tmpRoot = await fsPromises.mkdtemp(
+        pathMod.join(os.tmpdir(), "zee-local-"),
+      );
+      process.env.LOCAL_STORAGE_PATH = tmpRoot;
+
+      vi.resetModules();
+      const storage = await import("@/lib/storage/local");
+
+      const partialDir = pathMod.join(tmpRoot, ".tmp", "uploads");
+      await fsPromises.mkdir(partialDir, { recursive: true });
+      const fresh = pathMod.join(partialDir, "def456.partial");
+      await fsPromises.writeFile(fresh, "incomplete");
+
+      const removed = await storage.cleanupIdleLocalUploads(
+        24 * 60 * 60 * 1000,
+        Date.now(),
+      );
+
+      expect(removed).toBe(0);
+      await expect(fsPromises.access(fresh)).resolves.toBeUndefined();
+
+      delete process.env.LOCAL_STORAGE_PATH;
+      await fsPromises.rm(tmpRoot, { recursive: true, force: true });
     });
   });
 });

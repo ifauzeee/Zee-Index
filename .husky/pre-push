@@ -1,1 +1,1 @@
-pnpm prepush
+npx --yes pnpm@10.33.2 prepush
