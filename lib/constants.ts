@@ -67,6 +67,14 @@ export const MEMORY_CACHE_KEYS = {
   FILE_DETAILS: "drive:file:",
 } as const;
 
+export const CRON_KEYS = {
+  CONTENT_INDEX: "zee-index:cron-lock:content-index",
+  STORAGE_CHECK: "zee-index:cron-lock:storage-check",
+  WEEKLY_REPORT: "zee-index:cron-lock:weekly-report",
+} as const;
+
+export const CRON_LOCK_TTL_S = 300;
+
 export const ERROR_MESSAGES = {
   INVALID_GRANT: "invalid_grant",
   SESSION_EXPIRED:

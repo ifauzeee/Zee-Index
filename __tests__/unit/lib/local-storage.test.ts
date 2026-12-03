@@ -177,6 +177,77 @@ describe("lib/storage/local", () => {
     });
   });
 
+  describe("local download paths", () => {
+    it("rejects symlinks whose targets escape the local root", async () => {
+      const fs = await import("node:fs/promises");
+      const os = await import("node:os");
+      const pathMod = await import("node:path");
+      const tmpRoot = await fs.mkdtemp(pathMod.join(os.tmpdir(), "zee-local-"));
+      const outsideRoot = await fs.mkdtemp(
+        pathMod.join(os.tmpdir(), "zee-outside-"),
+      );
+      const previousRoot = process.env.LOCAL_STORAGE_PATH;
+      try {
+        process.env.LOCAL_STORAGE_PATH = tmpRoot;
+        await fs.writeFile(pathMod.join(tmpRoot, "inside.txt"), "inside");
+        const outsideFile = pathMod.join(outsideRoot, "secret.txt");
+        await fs.writeFile(outsideFile, "secret");
+        await fs.symlink(
+          outsideFile,
+          pathMod.join(tmpRoot, "escape.txt"),
+          "file",
+        );
+
+        vi.resetModules();
+        const storage = await import("@/lib/storage/local");
+        const insideHandle = await storage.openLocalDownload("inside.txt");
+        const insideStream = storage.createLocalDownloadStream(insideHandle);
+        const insideContents = await new Promise<string>((resolve, reject) => {
+          const chunks: Buffer[] = [];
+          insideStream.on("data", (chunk: Buffer | string) =>
+            chunks.push(Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk)),
+          );
+          insideStream.on("end", () =>
+            resolve(Buffer.concat(chunks).toString()),
+          );
+          insideStream.on("error", reject);
+        });
+        expect(insideContents).toBe("inside");
+
+        const swappingPath = pathMod.join(tmpRoot, "swapping.txt");
+        await fs.writeFile(swappingPath, "validated");
+        const swappingHandle = await storage.openLocalDownload("swapping.txt");
+        await fs.unlink(swappingPath);
+        await fs.symlink(outsideFile, swappingPath, "file");
+        const swappedContents = await new Promise<string>((resolve, reject) => {
+          const chunks: Buffer[] = [];
+          const stream = storage.createLocalDownloadStream(swappingHandle);
+          stream.on("data", (chunk: Buffer | string) =>
+            chunks.push(Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk)),
+          );
+          stream.on("end", () => resolve(Buffer.concat(chunks).toString()));
+          stream.on("error", reject);
+        });
+        expect(swappedContents).toBe("validated");
+
+        await expect(storage.openLocalDownload("escape.txt")).rejects.toThrow();
+      } catch (error) {
+        if (
+          (error as NodeJS.ErrnoException).code === "EPERM" ||
+          (error as NodeJS.ErrnoException).code === "EACCES"
+        ) {
+          return;
+        }
+        throw error;
+      } finally {
+        if (previousRoot === undefined) delete process.env.LOCAL_STORAGE_PATH;
+        else process.env.LOCAL_STORAGE_PATH = previousRoot;
+        await fs.rm(tmpRoot, { recursive: true, force: true });
+        await fs.rm(outsideRoot, { recursive: true, force: true });
+      }
+    });
+  });
+
   describe("saveLocalChunk writes", () => {
     it("refuses to overwrite an existing destination file", async () => {
       // Simulate the storage root as a temp dir, reload the module so

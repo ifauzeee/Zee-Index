@@ -25,6 +25,55 @@ export class InMemoryKV implements KVClient {
   private hashStore = new Map<string, Map<string, unknown>>();
   private setStore = new Map<string, Set<unknown>>();
   private sortedSets = new Map<string, Map<string, number>>();
+  private lockExpirations = new Map<string, number>();
+
+  async acquireLock(
+    key: string,
+    owner: string,
+    ttlSeconds: number,
+  ): Promise<boolean> {
+    const expiration = this.lockExpirations.get(key);
+    if (expiration !== undefined && expiration <= Date.now()) {
+      this.store.delete(key);
+      this.lockExpirations.delete(key);
+    }
+    if (this.store.has(key)) return false;
+
+    this.store.set(key, owner);
+    this.lockExpirations.set(key, Date.now() + ttlSeconds * 1000);
+    return true;
+  }
+
+  async renewLock(
+    key: string,
+    owner: string,
+    ttlSeconds: number,
+  ): Promise<boolean> {
+    const expiration = this.lockExpirations.get(key);
+    if (
+      this.store.get(key) !== owner ||
+      expiration === undefined ||
+      expiration <= Date.now()
+    ) {
+      return false;
+    }
+    this.lockExpirations.set(key, Date.now() + ttlSeconds * 1000);
+    return true;
+  }
+
+  async releaseLock(key: string, owner: string): Promise<boolean> {
+    const expiration = this.lockExpirations.get(key);
+    if (
+      this.store.get(key) !== owner ||
+      expiration === undefined ||
+      expiration <= Date.now()
+    ) {
+      return false;
+    }
+    this.store.delete(key);
+    this.lockExpirations.delete(key);
+    return true;
+  }
 
   async get<T>(key: string): Promise<T | null> {
     const cached = memoryCache.get<T>(`kv:${key}`);

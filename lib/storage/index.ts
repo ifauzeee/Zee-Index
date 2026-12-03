@@ -149,28 +149,28 @@ export async function getDownloadStream(fileId: string) {
       return null;
     }
 
-    const { getLocalFilePath } = await import("./local");
+    const { getLocalFilePath, openLocalDownload, createLocalDownloadStream } =
+      await import("./local");
     const { getMimeType } = await import("./mime");
-    const { createReadStream } = await import("fs");
     const { Readable } = await import("stream");
-    const { stat } = await import("fs/promises");
     const path = await import("path");
 
     const localPath = cleanId.replace("local-storage:", "");
+    let handle: Awaited<ReturnType<typeof openLocalDownload>> | undefined;
     try {
       const absolutePath = await getLocalFilePath(localPath);
-      const fileStats = await stat(absolutePath);
-
+      const mimeType = getMimeType(absolutePath) || "application/octet-stream";
+      const filename = path.basename(absolutePath);
+      handle = await openLocalDownload(localPath);
+      const fileStats = await handle.stat();
       if (fileStats.isDirectory()) {
         throw new Error("Cannot download a directory");
       }
 
-      const mimeType = getMimeType(absolutePath) || "application/octet-stream";
-      const filename = path.basename(absolutePath);
-
       const webStream = Readable.toWeb(
-        createReadStream(absolutePath),
+        createLocalDownloadStream(handle),
       ) as ReadableStream<Uint8Array>;
+      handle = undefined;
 
       return {
         stream: webStream,
@@ -179,6 +179,7 @@ export async function getDownloadStream(fileId: string) {
         filename,
       };
     } catch (error) {
+      if (handle) await handle.close().catch(() => undefined);
       logger.error(
         { err: error, fileId: cleanId },
         `[Storage] Error creating download stream`,
