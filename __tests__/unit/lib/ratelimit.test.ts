@@ -93,18 +93,13 @@ describe("lib/ratelimit", () => {
 
       const limiter = new KVRateLimiter("AUTH");
 
-      await expect(
-        limiter.check("login:user@example.com"),
-      ).resolves.toMatchObject({
-        success: true,
-        remaining: 19,
-      });
-      await expect(
-        limiter.check("login:user@example.com"),
-      ).resolves.toMatchObject({
-        success: true,
-        remaining: 19,
-      });
+      for (let attempt = 0; attempt < 20; attempt++) {
+        const result = await limiter.check("login:user@example.com");
+        expect(result).toMatchObject({
+          success: attempt < 20,
+          remaining: Math.max(0, 19 - attempt),
+        });
+      }
       await expect(
         limiter.check("login:user@example.com"),
       ).resolves.toMatchObject({
@@ -117,12 +112,12 @@ describe("lib/ratelimit", () => {
       await expect(
         limiter.check("login:other@example.com"),
       ).resolves.toMatchObject({
-        success: false,
-        remaining: 0,
+        success: true,
+        remaining: 19,
       });
-      expect(mockedKv.incr).not.toHaveBeenCalled();
+      expect(mockedKv.incr).toHaveBeenCalledTimes(1);
 
-      vi.advanceTimersByTime(5_000);
+      vi.advanceTimersByTime(5 * 60 * 1000);
       mockedKv.incr.mockResolvedValueOnce(1);
       mockedKv.expire.mockResolvedValueOnce(1);
 
@@ -131,6 +126,44 @@ describe("lib/ratelimit", () => {
       ).resolves.toMatchObject({
         success: true,
         remaining: 19,
+      });
+    });
+  });
+
+  describe("AUTH fallback on KV outage", () => {
+    it("enforces the fixed-window limit locally and resets in the next window", async () => {
+      vi.useFakeTimers();
+      vi.setSystemTime(new Date("2026-11-02T00:00:00.000Z"));
+      const mockedKv = vi.mocked(kv);
+      mockedKv.incr.mockRejectedValue(new Error("Redis unavailable"));
+      const limiter = new KVRateLimiter("AUTH");
+
+      let result: RateLimitResult | undefined;
+      for (let attempt = 0; attempt < 21; attempt++) {
+        result = await limiter.check("login:reset@example.com");
+      }
+
+      expect(result).toMatchObject({ success: false, remaining: 0 });
+      vi.setSystemTime(new Date("2026-11-02T00:05:00.000Z"));
+      mockedKv.incr.mockRejectedValue(new Error("Redis unavailable"));
+      await expect(
+        limiter.check("login:reset@example.com"),
+      ).resolves.toMatchObject({
+        success: true,
+        remaining: 19,
+      });
+    });
+
+    it("keeps non-AUTH KV failures fail-open", async () => {
+      vi.useFakeTimers();
+      vi.setSystemTime(new Date("2026-11-02T00:00:00.000Z"));
+      vi.mocked(kv).incr.mockRejectedValue(new Error("Redis unavailable"));
+
+      await expect(
+        new KVRateLimiter("API").check("api-client"),
+      ).resolves.toMatchObject({
+        success: true,
+        remaining: 499,
       });
     });
   });

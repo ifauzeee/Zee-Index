@@ -1,4 +1,5 @@
 import fs from "fs/promises";
+import type { FileHandle } from "fs/promises";
 import path from "path";
 import { createHash } from "crypto";
 import { getMimeType } from "./mime";
@@ -178,6 +179,47 @@ export async function getLocalFileDetails(
 export async function getLocalFilePath(filePath: string): Promise<string> {
   await ensureLocalRoot();
   return resolveLocalTargetPath(filePath);
+}
+
+export async function openLocalDownload(filePath: string): Promise<FileHandle> {
+  await ensureLocalRoot();
+  const targetPath = resolveLocalTargetPath(filePath);
+  const handle = await fs.open(targetPath, "r");
+
+  try {
+    const [realRoot, openedStats, targetStats] = await Promise.all([
+      fs.realpath(LOCAL_ROOT),
+      handle.stat(),
+      fs.stat(targetPath),
+    ]);
+    const [openedPath, targetPathReal] = await Promise.all([
+      fs.realpath(path.join(realRoot, path.relative(LOCAL_ROOT, targetPath))),
+      fs.realpath(targetPath),
+    ]);
+    const relativePath = path.relative(realRoot, openedPath);
+    const openedIsCurrentTarget =
+      openedStats.dev === targetStats.dev &&
+      openedStats.ino === targetStats.ino;
+
+    if (
+      !openedIsCurrentTarget ||
+      openedPath !== targetPathReal ||
+      relativePath === "" ||
+      relativePath.startsWith("..") ||
+      path.isAbsolute(relativePath)
+    ) {
+      throw new LocalChunkRequestError("Akses dilarang (Path traversal)");
+    }
+
+    return handle;
+  } catch (error) {
+    await handle.close();
+    throw error;
+  }
+}
+
+export function createLocalDownloadStream(handle: FileHandle) {
+  return handle.createReadStream({ autoClose: true });
 }
 
 /**

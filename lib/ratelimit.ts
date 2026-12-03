@@ -26,6 +26,26 @@ interface CircuitBreakerState {
 }
 
 const circuitBreakers = new Map<RateLimitType, CircuitBreakerState>();
+const authFallbackCounters = new Map<string, number>();
+const AUTH_FALLBACK_MAX_IDENTIFIERS = 10_000;
+
+function checkAuthFallback(identifier: string, windowIndex: number) {
+  const key = "auth:" + identifier + ":" + windowIndex;
+  for (const existingKey of authFallbackCounters.keys()) {
+    if (!existingKey.endsWith(":" + windowIndex))
+      authFallbackCounters.delete(existingKey);
+  }
+  if (
+    !authFallbackCounters.has(key) &&
+    authFallbackCounters.size >= AUTH_FALLBACK_MAX_IDENTIFIERS
+  ) {
+    const oldestKey = authFallbackCounters.keys().next().value;
+    if (oldestKey) authFallbackCounters.delete(oldestKey);
+  }
+  const count = (authFallbackCounters.get(key) ?? 0) + 1;
+  authFallbackCounters.set(key, count);
+  return count;
+}
 
 function getCircuitBreakerState(type: RateLimitType): CircuitBreakerState {
   let state = circuitBreakers.get(type);
@@ -103,7 +123,7 @@ export class KVRateLimiter {
     const key = `${RATELIMIT_PREFIX}:${this.type}:${identifier}:${windowIndex}`;
     const reset = (windowIndex + 1) * this.windowSeconds * 1000;
 
-    if (shouldShortCircuit(this.type, now)) {
+    if (this.type !== "AUTH" && shouldShortCircuit(this.type, now)) {
       return {
         success: false,
         limit: this.limitCount,
@@ -116,6 +136,10 @@ export class KVRateLimiter {
       const currentCount = await kv.incr(key);
       if (currentCount === 1) {
         await kv.expire(key, this.windowSeconds);
+      }
+
+      if (this.type === "AUTH") {
+        authFallbackCounters.delete(identifier + ":" + windowIndex);
       }
 
       const remaining = Math.max(0, this.limitCount - currentCount);
@@ -139,6 +163,16 @@ export class KVRateLimiter {
           { type: this.type },
           "Rate limit circuit breaker opened after repeated failures",
         );
+      }
+
+      if (this.type === "AUTH") {
+        const fallbackCount = checkAuthFallback(identifier, windowIndex);
+        return {
+          success: fallbackCount <= this.limitCount,
+          limit: this.limitCount,
+          remaining: Math.max(0, this.limitCount - fallbackCount),
+          reset,
+        };
       }
 
       if (shouldShortCircuit(this.type, now)) {
