@@ -93,7 +93,7 @@
     "rehype-sanitize": "^6.0.0",
     "remark-gfm": "^4.0.1",
     "sharp": "^0.35.5",
-    "tailwind-merge": "^2.6.0",
+    "tailwind-merge": "^2.6.2",
     "tailwindcss-animate": "^1.0.7",
     "webdav": "^5.10.0",
     "yet-another-react-lightbox": "^3.33.1",
