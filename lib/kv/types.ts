@@ -4,6 +4,9 @@ export interface KVPipeline {
 }
 
 export interface KVClient {
+  acquireLock(key: string, owner: string, ttlSeconds: number): Promise<boolean>;
+  renewLock(key: string, owner: string, ttlSeconds: number): Promise<boolean>;
+  releaseLock(key: string, owner: string): Promise<boolean>;
   get<T>(key: string): Promise<T | null>;
   set(key: string, value: unknown, options?: { ex?: number }): Promise<string>;
   del(...keys: string[]): Promise<number>;

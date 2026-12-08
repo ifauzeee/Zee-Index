@@ -19,7 +19,16 @@ interface RedisClientLike {
   on(event: "error", listener: (error: Error) => void): void;
   get(key: string): Promise<string | null>;
   setex(key: string, seconds: number, value: string): Promise<unknown>;
-  set(key: string, value: string): Promise<unknown>;
+  set(
+    key: string,
+    value: string,
+    ...args: Array<string | number>
+  ): Promise<unknown>;
+  eval(
+    script: string,
+    numberOfKeys: number,
+    ...args: Array<string | number>
+  ): Promise<unknown>;
   del(...keys: string[]): Promise<number>;
   exists(...keys: string[]): Promise<number>;
   keys(pattern: string): Promise<string[]>;
@@ -80,6 +89,40 @@ function getRedisConstructor(): RedisConstructor {
 
 export class RedisKV implements KVClient {
   private client: RedisClientLike;
+
+  async acquireLock(
+    key: string,
+    owner: string,
+    ttlSeconds: number,
+  ): Promise<boolean> {
+    const result = await this.client.set(key, owner, "EX", ttlSeconds, "NX");
+    return result === "OK";
+  }
+
+  async renewLock(
+    key: string,
+    owner: string,
+    ttlSeconds: number,
+  ): Promise<boolean> {
+    const result = await this.client.eval(
+      "if redis.call('get', KEYS[1]) == ARGV[1] then return redis.call('expire', KEYS[1], ARGV[2]) else return 0 end",
+      1,
+      key,
+      owner,
+      ttlSeconds,
+    );
+    return Number(result) === 1;
+  }
+
+  async releaseLock(key: string, owner: string): Promise<boolean> {
+    const result = await this.client.eval(
+      "if redis.call('get', KEYS[1]) == ARGV[1] then return redis.call('del', KEYS[1]) else return 0 end",
+      1,
+      key,
+      owner,
+    );
+    return Number(result) === 1;
+  }
 
   constructor(url: string) {
     const IORedis = getRedisConstructor();

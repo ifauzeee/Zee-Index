@@ -6,10 +6,12 @@ import { sendMail } from "@/lib/mailer";
 import { formatBytes } from "@/lib/utils";
 import { EVENT_PIPELINE_KEYS } from "@/lib/events/pipeline";
 import { getErrorMessage } from "@/lib/errors";
+import { withCronLock } from "@/lib/cron-lock";
+import { CRON_KEYS } from "@/lib/constants";
 
 export const dynamic = "force-dynamic";
 
-export const GET = createCronRoute(async () => {
+async function doWeeklyReport(): Promise<Response> {
   try {
     const sevenDaysAgo = Date.now() - 7 * 24 * 60 * 60 * 1000;
     const logs = await kv.zrange<unknown>(
@@ -78,4 +80,18 @@ export const GET = createCronRoute(async () => {
       { status: 500 },
     );
   }
+}
+
+export const GET = createCronRoute(async () => {
+  const outcome = await withCronLock(CRON_KEYS.WEEKLY_REPORT, doWeeklyReport);
+
+  if (!outcome.ran) {
+    return NextResponse.json({
+      success: true,
+      skipped: true,
+      message: "Laporan mingguan sebelumnya masih dibuat.",
+    });
+  }
+
+  return outcome.value;
 });
