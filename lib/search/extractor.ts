@@ -55,7 +55,8 @@ function isReadableText(mimeType: string): boolean {
 async function extractPdf(buffer: Buffer): Promise<string | null> {
   try {
     const { getDocument } = await import("pdfjs-dist");
-    const doc = await getDocument({ data: new Uint8Array(buffer) }).promise;
+    const loadingTask = getDocument({ data: new Uint8Array(buffer) });
+    const doc = await loadingTask.promise;
     const results: string[] = [];
     for (let i = 1; i <= doc.numPages; i++) {
       const page = await doc.getPage(i);
@@ -65,7 +66,7 @@ async function extractPdf(buffer: Buffer): Promise<string | null> {
         .join(" ");
       results.push(pageText);
     }
-    doc.destroy();
+    await loadingTask.destroy();
     return results.join("\n\n");
   } catch (err) {
     logger.warn({ err }, "[Extractor] PDF text extraction failed");
