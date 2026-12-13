@@ -4,6 +4,8 @@ vi.mock("@/lib/kv", () => ({
   kv: {
     scanKeys: vi.fn(),
     del: vi.fn(),
+    get: vi.fn(),
+    incr: vi.fn(),
   },
 }));
 
@@ -16,7 +18,11 @@ vi.mock("@/lib/memory-cache", () => ({
 
 import { kv } from "@/lib/kv";
 import { memoryCache } from "@/lib/memory-cache";
-import { invalidateFolderCache } from "@/lib/cache";
+import {
+  getSearchCacheVersion,
+  invalidateFolderCache,
+  invalidateSearchCache,
+} from "@/lib/cache";
 
 describe("lib/cache", () => {
   beforeEach(() => {
@@ -27,8 +33,7 @@ describe("lib/cache", () => {
     vi.mocked(kv.scanKeys)
       .mockResolvedValueOnce(["k1", "k2"])
       .mockResolvedValueOnce([])
-      .mockResolvedValueOnce(["k3"])
-      .mockResolvedValueOnce([]);
+      .mockResolvedValueOnce(["k3"]);
 
     await invalidateFolderCache("folder-123");
 
@@ -63,19 +68,26 @@ describe("lib/cache", () => {
     );
   });
 
-  it("invalidates all search result caches on folder mutation", async () => {
-    vi.mocked(kv.scanKeys)
-      .mockResolvedValueOnce([])
-      .mockResolvedValueOnce([])
-      .mockResolvedValueOnce([])
-      .mockResolvedValueOnce(['search:{"q":"report"}']);
+  it("bumps the search cache version instead of scanning search keys", async () => {
+    vi.mocked(kv.scanKeys).mockResolvedValue([]);
 
     await invalidateFolderCache("folder-123");
 
-    // The search cache must be cleared so stale results (renamed/deleted
-    // files) do not survive for the full 1h TTL.
-    expect(kv.scanKeys).toHaveBeenNthCalledWith(4, "search:*");
-    expect(kv.del).toHaveBeenCalledWith('search:{"q":"report"}');
+    expect(kv.incr).toHaveBeenCalledWith("search:cache-version");
+    expect(kv.scanKeys).not.toHaveBeenCalledWith("search:*");
+  });
+
+  it("invalidates search results by advancing their version", async () => {
+    await invalidateSearchCache();
+
+    expect(kv.incr).toHaveBeenCalledWith("search:cache-version");
+    expect(kv.scanKeys).not.toHaveBeenCalled();
+  });
+
+  it("reads the current search cache version", async () => {
+    vi.mocked(kv.get).mockResolvedValue(7);
+
+    await expect(getSearchCacheVersion()).resolves.toBe(7);
   });
 
   it("swallows errors and logs them", async () => {

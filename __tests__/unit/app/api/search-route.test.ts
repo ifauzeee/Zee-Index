@@ -163,6 +163,20 @@ describe("app/api/search route", () => {
     expect(mockGetAccessToken).not.toHaveBeenCalled();
   });
 
+  it("keys cached results by the search cache version", async () => {
+    mockKvGet.mockImplementation((key: string) =>
+      Promise.resolve(key === "search:cache-version" ? 3 : null),
+    );
+
+    await GET(createRequest({ q: "versioned" }));
+
+    expect(mockKvSet).toHaveBeenCalledWith(
+      expect.stringMatching(/^search:v3:/),
+      expect.anything(),
+      expect.objectContaining({ ex: 3600 }),
+    );
+  });
+
   it("searches by name and returns files", async () => {
     const response = await GET(createRequest({ q: "document" }));
     expect(response.status).toBe(200);

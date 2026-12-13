@@ -9,6 +9,7 @@ import { db } from "@/lib/db";
 import { searchIndexedFiles } from "@/lib/search-index";
 import { logger } from "@/lib/logger";
 import { escapeDriveQueryValue } from "@/lib/drive/query";
+import { getSearchCacheVersion } from "@/lib/cache";
 import { stripHtmlTags } from "@/lib/sanitize";
 
 const CACHE_TTL = 3600;
@@ -102,7 +103,8 @@ export const GET = createPublicRoute(
       }
     }
 
-    const cacheKey = `search:${JSON.stringify({
+    const cacheVersion = await getSearchCacheVersion();
+    const cacheKey = `search:v${cacheVersion}:${JSON.stringify({
       q: searchTerm,
       folderId,
       searchType,
