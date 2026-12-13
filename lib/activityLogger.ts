@@ -418,30 +418,38 @@ export async function getActivityStats(): Promise<{
   last7Days: number;
 }> {
   try {
-    const rawLogs = await db.activityLog.findMany({
-      take: 1000,
-      orderBy: { timestamp: "desc" },
-    });
-
     const now = Date.now();
     const oneDayAgo = now - 24 * 60 * 60 * 1000;
     const sevenDaysAgo = now - 7 * 24 * 60 * 60 * 1000;
 
-    const byType: Record<string, number> = {};
-    const bySeverity: Record<string, number> = {};
-    let last24Hours = 0;
-    let last7Days = 0;
+    const [totalLogs, typeRows, severityRows, last24Hours, last7Days] =
+      await Promise.all([
+        db.activityLog.count(),
+        db.activityLog.groupBy({
+          by: ["type"],
+          _count: { _all: true },
+        }),
+        db.activityLog.groupBy({
+          by: ["severity"],
+          _count: { _all: true },
+        }),
+        db.activityLog.count({
+          where: { timestamp: { gt: oneDayAgo } },
+        }),
+        db.activityLog.count({
+          where: { timestamp: { gt: sevenDaysAgo } },
+        }),
+      ]);
 
-    for (const log of rawLogs) {
-      byType[log.type] = (byType[log.type] || 0) + 1;
-      bySeverity[log.severity] = (bySeverity[log.severity] || 0) + 1;
-
-      if (log.timestamp > oneDayAgo) last24Hours++;
-      if (log.timestamp > sevenDaysAgo) last7Days++;
-    }
+    const byType = Object.fromEntries(
+      typeRows.map((row) => [row.type, row._count._all]),
+    );
+    const bySeverity = Object.fromEntries(
+      severityRows.map((row) => [row.severity, row._count._all]),
+    );
 
     return {
-      totalLogs: rawLogs.length,
+      totalLogs,
       byType,
       bySeverity,
       last24Hours,
