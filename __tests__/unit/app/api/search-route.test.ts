@@ -9,6 +9,7 @@ const {
   mockKvGet,
   mockKvSet,
   mockJwtVerify,
+  mockShareGrantTokens,
 } = vi.hoisted(() => ({
   mockGetAccessToken: vi.fn(),
   mockIsAccessRestricted: vi.fn(),
@@ -17,6 +18,7 @@ const {
   mockKvGet: vi.fn(),
   mockKvSet: vi.fn(),
   mockJwtVerify: vi.fn(),
+  mockShareGrantTokens: vi.fn(),
 }));
 
 vi.mock("@/lib/drive", () => ({
@@ -36,8 +38,12 @@ vi.mock("@/lib/db", () => ({
 }));
 
 vi.mock("@/lib/auth", () => ({
-  validateShareToken: vi.fn().mockResolvedValue(null),
+  validateShareToken: vi.fn().mockResolvedValue(true),
   isPrivateFolder: mockIsPrivateFolder,
+}));
+
+vi.mock("@/lib/share-grant", () => ({
+  shareGrantTokens: mockShareGrantTokens,
 }));
 
 vi.mock("@/lib/kv", () => ({
@@ -68,6 +74,7 @@ vi.mock("@/lib/api-middleware", () => ({
 }));
 
 import { GET } from "@/app/api/search/route";
+import { logger } from "@/lib/logger";
 
 function createRequest(
   searchParams: Record<string, string>,
@@ -100,6 +107,7 @@ describe("app/api/search route", () => {
     mockIsPrivateFolder.mockReturnValue(false);
     mockKvGet.mockResolvedValue(null);
     mockKvSet.mockResolvedValue(undefined);
+    mockShareGrantTokens.mockResolvedValue([]);
 
     const mockFetch = vi.fn().mockResolvedValue(
       createDriveResponse([
@@ -161,6 +169,52 @@ describe("app/api/search route", () => {
     const data = await response.json();
     expect(data.files).toHaveLength(1);
     expect(data.files[0].name).toBe("document.pdf");
+  });
+
+  it("bypasses the Next fetch cache because results are cached in KV", async () => {
+    await GET(createRequest({ q: "document" }));
+
+    const fetchOptions = (fetch as unknown as { mock: { calls: unknown[][] } })
+      .mock.calls[0][1] as RequestInit & { next?: unknown };
+    expect(fetchOptions.cache).toBe("no-store");
+    expect(fetchOptions.next).toBeUndefined();
+  });
+
+  it("follows Drive nextPageToken to return more than one page", async () => {
+    const mockFetch = vi
+      .fn()
+      .mockResolvedValueOnce({
+        ok: true,
+        json: () =>
+          Promise.resolve({
+            files: [
+              { id: "page-1", name: "one.pdf", mimeType: "application/pdf" },
+            ],
+            nextPageToken: "page-2",
+          }),
+      })
+      .mockResolvedValueOnce({
+        ok: true,
+        json: () =>
+          Promise.resolve({
+            files: [
+              { id: "page-2", name: "two.pdf", mimeType: "application/pdf" },
+            ],
+          }),
+      });
+    vi.stubGlobal("fetch", mockFetch);
+
+    const response = await GET(createRequest({ q: "many" }));
+
+    expect(response.status).toBe(200);
+    const data = await response.json();
+    expect(data.files.map((file: { id: string }) => file.id)).toEqual([
+      "page-1",
+      "page-2",
+    ]);
+    expect(mockFetch).toHaveBeenCalledTimes(2);
+    const secondUrl = new URL(mockFetch.mock.calls[1][0] as string);
+    expect(secondUrl.searchParams.get("pageToken")).toBe("page-2");
   });
 
   it("searches by fullText when searchType is fullText", async () => {
@@ -271,6 +325,40 @@ describe("app/api/search route", () => {
     expect(data.files[0].id).toBe("public-file");
   });
 
+  it("passes share-token grants to the access check", async () => {
+    mockShareGrantTokens.mockResolvedValue(["share:protected-folder"]);
+    mockIsAccessRestricted.mockImplementation(
+      async (_fileId: string, allowedTokens: string[] = []) =>
+        !allowedTokens.includes("share:protected-folder"),
+    );
+
+    const mockFetch = vi.fn().mockResolvedValue(
+      createDriveResponse([
+        {
+          id: "shared-file",
+          name: "shared.pdf",
+          mimeType: "application/pdf",
+        },
+      ]),
+    );
+    vi.stubGlobal("fetch", mockFetch);
+
+    const response = await GET(
+      createRequest({ q: "shared", share_token: "valid-share" }),
+    );
+
+    expect(response.status).toBe(200);
+    const data = await response.json();
+    expect(data.files).toHaveLength(1);
+    expect(data.files[0].id).toBe("shared-file");
+    expect(mockShareGrantTokens).toHaveBeenCalledWith(
+      "valid-share",
+      expect.objectContaining({
+        user: expect.objectContaining({ email: "user@test.com" }),
+      }),
+    );
+  });
+
   it("marks protected folders", async () => {
     mockDbFindMany.mockResolvedValue([{ folderId: "protected-folder" }]);
 
@@ -311,6 +399,7 @@ describe("app/api/search route", () => {
     await expect(response.json()).resolves.toMatchObject({
       error: "Failed to perform search.",
     });
+    expect(logger.error).toHaveBeenCalled();
   });
 
   it("handles search without errors", async () => {
