@@ -9,7 +9,29 @@ import {
 import { logger } from "@/lib/logger";
 
 export async function invalidateAccessToken() {
-  await kv.del(REDIS_KEYS.ACCESS_TOKEN);
+  const keys = new Set<string>([REDIS_KEYS.ACCESS_TOKEN]);
+
+  try {
+    const creds = await getAppCredentials();
+    if (creds?.refreshToken) {
+      keys.add(
+        `${REDIS_KEYS.ACCESS_TOKEN}:${creds.refreshToken.substring(0, 10)}`,
+      );
+    }
+  } catch (e) {
+    logger.warn({ err: e }, "Failed to resolve access token cache key");
+  }
+
+  try {
+    const matchingKeys = await kv.scanKeys(`${REDIS_KEYS.ACCESS_TOKEN}*`);
+    for (const key of matchingKeys) {
+      keys.add(key);
+    }
+  } catch (e) {
+    logger.warn({ err: e }, "Failed to scan access token cache keys");
+  }
+
+  await kv.del(...keys);
 }
 
 export async function getAccessToken(): Promise<string> {
