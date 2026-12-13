@@ -130,21 +130,33 @@ export async function shareGrantTokens(
 
 const VIEW_DEDUPE_SECONDS = 600;
 
+export type ShareViewResult = "counted" | "already_counted" | "limit_reached";
+
 /**
  * Count one use of a share link per viewer per 10 minutes, on the server.
  * maxUses used to rely on the client calling /api/share/track, and range
  * requests and local/provider downloads were never counted (Z2-04).
+ *
+ * The increment is conditional in SQL so two requests that both passed the
+ * earlier `views < maxUses` check cannot exceed the limit together: only one
+ * of them updates a row, the other is told the link is used up.
  */
 export async function recordShareView(
   jti: string,
   viewerKey: string,
-): Promise<void> {
+): Promise<ShareViewResult> {
   const dedupeKey = `share:viewed:${jti}:${viewerKey}`;
   const seen = await kv.incr(dedupeKey);
-  if (seen !== 1) return;
+  if (seen !== 1) return "already_counted";
   await kv.expire(dedupeKey, VIEW_DEDUPE_SECONDS);
-  await db.shareLink.update({
-    where: { jti },
-    data: { views: { increment: 1 } },
-  });
+
+  const affected = await db.$executeRaw`
+    UPDATE "ShareLink"
+    SET "views" = "views" + 1
+    WHERE "jti" = ${jti}
+      AND "revokedAt" IS NULL
+      AND ("maxUses" IS NULL OR "views" < "maxUses")
+  `;
+
+  return affected === 1 ? "counted" : "limit_reached";
 }
