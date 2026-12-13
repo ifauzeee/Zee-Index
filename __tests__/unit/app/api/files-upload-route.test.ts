@@ -8,8 +8,9 @@ const { mockGetAccessToken, mockInvalidateFolderCache, mockLogActivity } =
     mockLogActivity: vi.fn(),
   }));
 
-const { mockCleanupIdleLocalUploads } = vi.hoisted(() => ({
+const { mockCleanupIdleLocalUploads, mockSaveLocalChunk } = vi.hoisted(() => ({
   mockCleanupIdleLocalUploads: vi.fn(),
+  mockSaveLocalChunk: vi.fn(),
 }));
 
 const { mockCanModifyAll } = vi.hoisted(() => ({
@@ -26,7 +27,7 @@ vi.mock("@/lib/api-middleware", () => ({
       handler({
         request,
         session: { user: { email: "editor@test.com" } },
-        query: { type: "init" },
+        query: Object.fromEntries(request.nextUrl.searchParams),
       });
   },
 }));
@@ -48,10 +49,12 @@ vi.mock("@/lib/storage/local", async (importOriginal) => {
   return {
     ...actual,
     cleanupIdleLocalUploads: mockCleanupIdleLocalUploads,
+    saveLocalChunk: mockSaveLocalChunk,
   };
 });
 
 import { POST } from "@/app/api/files/upload/route";
+import { LocalChunkRequestError } from "@/lib/storage/local";
 
 function makeRequest(
   body: object | null,
@@ -69,9 +72,27 @@ function makeRequest(
   return req;
 }
 
+function makeLocalChunkRequest(body: string, contentRange: string) {
+  const params = new URLSearchParams({
+    type: "chunk",
+    uploadUrl: "local-storage-upload://local-storage%3A%2Fdata/file.txt",
+    parentId: "local-storage:/data",
+  });
+
+  return new NextRequest(
+    `http://localhost:3000/api/files/upload?${params.toString()}`,
+    {
+      method: "POST",
+      body,
+      headers: { "Content-Range": contentRange },
+    },
+  );
+}
+
 describe("app/api/files/upload route", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    mockSaveLocalChunk.mockReset();
     mockCanModifyAll.mockResolvedValue(true);
     mockGetAccessToken.mockResolvedValue("test-access-token");
   });
@@ -151,6 +172,27 @@ describe("app/api/files/upload route", () => {
         size: 1024,
       }),
     );
+
+    expect(response.status).toBe(500);
+  });
+
+  it("returns 400 when a local chunk request is rejected", async () => {
+    mockSaveLocalChunk.mockRejectedValue(
+      new LocalChunkRequestError("Content-Range tidak valid"),
+    );
+
+    const response = await POST(makeLocalChunkRequest("abc", "bytes 0-2/3"));
+
+    expect(response.status).toBe(400);
+    await expect(response.json()).resolves.toEqual({
+      error: "Content-Range tidak valid",
+    });
+  });
+
+  it("keeps unexpected local chunk failures as 500", async () => {
+    mockSaveLocalChunk.mockRejectedValue(new Error("disk penuh"));
+
+    const response = await POST(makeLocalChunkRequest("abc", "bytes 0-2/3"));
 
     expect(response.status).toBe(500);
   });
