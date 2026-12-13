@@ -193,7 +193,9 @@ describe("lib/drive/auth", () => {
       });
       (kv.scanKeys as any).mockImplementation(async (pattern: string) =>
         [...store.keys()].filter((key) =>
-          key.startsWith(pattern.replace("*", "")),
+          key.startsWith(
+            pattern.endsWith("*") ? pattern.slice(0, -1) : pattern,
+          ),
         ),
       );
 
