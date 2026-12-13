@@ -28,6 +28,29 @@ const ACTIVE_VISITORS_KEY = "zee-index:analytics:active-visitors";
 
 const LOG_EXPIRATION_SECONDS = 60 * 60 * 24 * 90;
 
+export const MAX_ANALYTICS_EVENTS = 10_000;
+
+const ANALYTICS_WINDOW_DAYS = 30;
+
+async function countDistinctVisitors(
+  days: number,
+  now: number,
+): Promise<number> {
+  const keys: string[] = [];
+  for (let i = 0; i < days; i++) {
+    keys.push(`${VISITOR_KEY}:${getDayKey(now - i * 86400000)}`);
+  }
+
+  const dailySets = await Promise.all(keys.map((key) => kv.smembers(key)));
+  const uniqueVisitors = new Set<string>();
+  for (const dailySet of dailySets) {
+    for (const visitorId of dailySet) {
+      uniqueVisitors.add(visitorId);
+    }
+  }
+  return uniqueVisitors.size;
+}
+
 export interface AnalyticsData {
   overview: {
     viewsToday: number;
@@ -259,22 +282,28 @@ export async function getAnalyticsData(): Promise<AnalyticsData> {
 
   let viewsThisWeek = 0;
   let viewsThisMonth = 0;
-  let visitorsThisWeek = 0;
-  let visitorsThisMonth = 0;
+
+  const oldestDayKey = getDayKey(now - (ANALYTICS_WINDOW_DAYS - 1) * 86400000);
+  const isRecentDayKey = (dayKey: string | undefined): boolean =>
+    Boolean(dayKey && dayKey >= oldestDayKey && dayKey <= todayKey);
 
   for (let i = 0; i < 30; i++) {
     const dayKey = getDayKey(now - i * 86400000);
     const dv = (await kv.get<number>(`${DAILY_VIEWS_KEY}:${dayKey}`)) || 0;
-    const uv = (await kv.get<number>(`${DAILY_VISITORS_KEY}:${dayKey}`)) || 0;
 
     viewsThisMonth += dv;
-    visitorsThisMonth += uv;
 
     if (i < 7) {
       viewsThisWeek += dv;
-      visitorsThisWeek += uv;
     }
   }
+
+  // Daily unique counts cannot be added up: a visitor returning on another
+  // day would be counted again. Union the daily sets for a distinct count.
+  const [visitorsThisWeek, visitorsThisMonth] = await Promise.all([
+    countDistinctVisitors(7, now),
+    countDistinctVisitors(ANALYTICS_WINDOW_DAYS, now),
+  ]);
 
   const fiveMinAgo = now - 5 * 60 * 1000;
   const activeMembers: string[] = await kv.zrange(
@@ -294,11 +323,10 @@ export async function getAnalyticsData(): Promise<AnalyticsData> {
         visitors: 0,
       }));
 
-  const todayEvents = await kv.zrange<string>(
+  const todayEvents = await kv.zrange<unknown>(
     PAGEVIEW_KEY,
-    todayStart.getTime(),
-    now,
-    { byScore: true },
+    -MAX_ANALYTICS_EVENTS,
+    -1,
   );
 
   const hourlyVisitorSets = new Map<number, Set<string>>();
@@ -308,7 +336,7 @@ export async function getAnalyticsData(): Promise<AnalyticsData> {
         typeof rawEvent === "string"
           ? parseSchemaValue(rawEvent, pageViewEventSchema)
           : pageViewEventSchema.safeParse(rawEvent).data;
-      if (!event) {
+      if (!event || event.timestamp < todayStart.getTime()) {
         continue;
       }
       const hour = new Date(event.timestamp).getHours();
@@ -337,12 +365,10 @@ export async function getAnalyticsData(): Promise<AnalyticsData> {
     });
   }
 
-  const thirtyDaysAgo = now - 30 * 86400000;
-  const popularRaw: string[] = await kv.zrange(
+  const popularRaw = await kv.zrange<unknown>(
     POPULAR_PAGES_KEY,
-    thirtyDaysAgo,
-    now,
-    { byScore: true },
+    -MAX_ANALYTICS_EVENTS,
+    -1,
   );
   const pageCounts = new Map<string, number>();
   for (const raw of popularRaw) {
@@ -350,19 +376,20 @@ export async function getAnalyticsData(): Promise<AnalyticsData> {
       typeof raw === "string"
         ? parseSchemaValue(raw, popularPagePayloadSchema)
         : popularPagePayloadSchema.safeParse(raw).data;
-    const path = parsed?.path || "/";
-    pageCounts.set(path, (pageCounts.get(path) || 0) + 1);
+    if (!parsed || !isRecentDayKey(parsed.dayKey)) {
+      continue;
+    }
+    pageCounts.set(parsed.path, (pageCounts.get(parsed.path) || 0) + 1);
   }
   const popularPages = Array.from(pageCounts.entries())
     .sort((a, b) => b[1] - a[1])
     .slice(0, 10)
     .map(([path, views]) => ({ path, views }));
 
-  const deviceRaw: string[] = await kv.zrange(
+  const deviceRaw = await kv.zrange<unknown>(
     DEVICE_STATS_KEY,
-    thirtyDaysAgo,
-    now,
-    { byScore: true },
+    -MAX_ANALYTICS_EVENTS,
+    -1,
   );
   const browserCounts = new Map<string, number>();
   const osCounts = new Map<string, number>();
@@ -373,7 +400,7 @@ export async function getAnalyticsData(): Promise<AnalyticsData> {
       typeof raw === "string"
         ? parseSchemaValue(raw, deviceStatsPayloadSchema)
         : deviceStatsPayloadSchema.safeParse(raw).data;
-    if (!parsed) {
+    if (!parsed || !isRecentDayKey(parsed.dayKey)) {
       continue;
     }
 
@@ -391,11 +418,10 @@ export async function getAnalyticsData(): Promise<AnalyticsData> {
       .slice(0, 8)
       .map(([name, count]) => ({ name, count }));
 
-  const referrerRaw: string[] = await kv.zrange(
+  const referrerRaw = await kv.zrange<unknown>(
     REFERRER_KEY,
-    thirtyDaysAgo,
-    now,
-    { byScore: true },
+    -MAX_ANALYTICS_EVENTS,
+    -1,
   );
   const referrerCounts = new Map<string, number>();
   for (const raw of referrerRaw) {
@@ -403,7 +429,7 @@ export async function getAnalyticsData(): Promise<AnalyticsData> {
       typeof raw === "string"
         ? parseSchemaValue(raw, referrerPayloadSchema)
         : referrerPayloadSchema.safeParse(raw).data;
-    if (!parsed) {
+    if (!parsed || !isRecentDayKey(parsed.dayKey)) {
       continue;
     }
 
