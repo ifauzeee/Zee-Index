@@ -14,6 +14,31 @@ const emailSchema = z.object({
     .transform((v) => v.toLowerCase().trim()),
 });
 
+function isEnvAdmin(email: string): boolean {
+  return (process.env.ADMIN_EMAILS || "")
+    .split(",")
+    .map((value) =>
+      value
+        .trim()
+        .toLowerCase()
+        .replace(/^["']|["']$/g, ""),
+    )
+    .filter(Boolean)
+    .includes(email);
+}
+
+async function isExistingAdmin(email: string): Promise<boolean> {
+  const [redisAdmin, dbUser] = await Promise.all([
+    kv.sismember(REDIS_KEYS.ADMIN_USERS, email),
+    db.user.findUnique({
+      where: { email },
+      select: { role: true },
+    }),
+  ]);
+
+  return isEnvAdmin(email) || redisAdmin === 1 || dbUser?.role === "ADMIN";
+}
+
 async function upsertUserRole(
   email: string,
   role: "ADMIN" | "EDITOR" | "USER",
@@ -67,10 +92,11 @@ export function createRoleRoute({ redisKey, dbRole, label }: RoleRouteConfig) {
     async ({ body }) => {
       try {
         const { email } = body;
-        // Do not demote existing admins when adding a lower role.
-        const isAdmin = await kv.sismember(REDIS_KEYS.ADMIN_USERS, email);
+        // Do not demote existing admins when adding a lower role. An admin
+        // can come from the env allowlist or Postgres as well as Redis.
+        const isAdmin = await isExistingAdmin(email);
         await kv.sadd(REDIS_KEYS[redisKey], email);
-        if (isAdmin !== 1) {
+        if (dbRole === "ADMIN" || !isAdmin) {
           await upsertUserRole(email, dbRole);
         }
         return NextResponse.json({ message: `${label} added`, email });
@@ -90,13 +116,21 @@ export function createRoleRoute({ redisKey, dbRole, label }: RoleRouteConfig) {
       try {
         const { email } = body;
         await kv.srem(REDIS_KEYS[redisKey], email);
-        const isAdmin = await kv.sismember(REDIS_KEYS.ADMIN_USERS, email);
-        if (isAdmin !== 1) {
-          const isEditor = await kv.sismember(REDIS_KEYS.ADMIN_EDITORS, email);
-          await upsertUserRole(
-            email,
-            dbRole === "ADMIN" && isEditor === 1 ? "EDITOR" : "USER",
-          );
+        // Removing an editor must not demote someone who is still an admin
+        // through the env allowlist, Redis, or Postgres.
+        const keepAdmin = dbRole === "EDITOR" && (await isExistingAdmin(email));
+        if (!keepAdmin) {
+          const isAdmin = await kv.sismember(REDIS_KEYS.ADMIN_USERS, email);
+          if (isAdmin !== 1) {
+            const isEditor = await kv.sismember(
+              REDIS_KEYS.ADMIN_EDITORS,
+              email,
+            );
+            await upsertUserRole(
+              email,
+              dbRole === "ADMIN" && isEditor === 1 ? "EDITOR" : "USER",
+            );
+          }
         }
         return NextResponse.json({ message: `${label} removed`, email });
       } catch (error) {

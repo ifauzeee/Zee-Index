@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { NextRequest } from "next/server";
 
 const {
@@ -7,6 +7,7 @@ const {
   mockSrem,
   mockSismember,
   mockFindMany,
+  mockFindUnique,
   mockUpsert,
 } = vi.hoisted(() => ({
   mockSmembers: vi.fn(),
@@ -14,6 +15,7 @@ const {
   mockSrem: vi.fn(),
   mockSismember: vi.fn(),
   mockFindMany: vi.fn(),
+  mockFindUnique: vi.fn(),
   mockUpsert: vi.fn(),
 }));
 
@@ -76,12 +78,17 @@ vi.mock("@/lib/db", () => ({
   db: {
     user: {
       findMany: mockFindMany,
+      findUnique: mockFindUnique,
       upsert: mockUpsert,
     },
   },
 }));
 
 import { GET, POST, DELETE } from "@/app/api/admin/users/route";
+import {
+  POST as editorsPOST,
+  DELETE as editorsDELETE,
+} from "@/app/api/admin/editors/route";
 import { REDIS_KEYS } from "@/lib/constants";
 
 function createJsonRequest(
@@ -203,5 +210,74 @@ describe("app/api/admin/users route", () => {
       message: "Admin removed",
       email: "remove@example.com",
     });
+  });
+});
+
+describe("app/api/admin/editors route", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    mockSadd.mockResolvedValue(1);
+    mockSrem.mockResolvedValue(1);
+    mockSismember.mockResolvedValue(0);
+    mockUpsert.mockResolvedValue({});
+    mockFindUnique.mockResolvedValue(null);
+  });
+
+  afterEach(() => {
+    vi.unstubAllEnvs();
+  });
+
+  it("does not demote a database admin when added as an editor", async () => {
+    mockFindUnique.mockResolvedValue({ role: "ADMIN" });
+
+    const response = await editorsPOST(
+      createJsonRequest("POST", { email: "dbadmin@example.com" }),
+    );
+
+    expect(response.status).toBe(200);
+    expect(mockUpsert).not.toHaveBeenCalled();
+    expect(mockRevokeSessions).not.toHaveBeenCalled();
+  });
+
+  it("does not demote an environment admin when added as an editor", async () => {
+    vi.stubEnv("ADMIN_EMAILS", "envadmin@example.com");
+    mockFindUnique.mockResolvedValue(null);
+
+    const response = await editorsPOST(
+      createJsonRequest("POST", { email: "envadmin@example.com" }),
+    );
+
+    expect(response.status).toBe(200);
+    expect(mockUpsert).not.toHaveBeenCalled();
+    expect(mockRevokeSessions).not.toHaveBeenCalled();
+  });
+
+  it("does not demote a database admin when removed from editors", async () => {
+    mockFindUnique.mockResolvedValue({ role: "ADMIN" });
+
+    const response = await editorsDELETE(
+      createJsonRequest("DELETE", { email: "dbadmin@example.com" }),
+    );
+
+    expect(response.status).toBe(200);
+    expect(mockUpsert).not.toHaveBeenCalled();
+    expect(mockRevokeSessions).not.toHaveBeenCalled();
+  });
+
+  it("still demotes a regular user removed from editors", async () => {
+    mockFindUnique.mockResolvedValue({ role: "USER" });
+
+    const response = await editorsDELETE(
+      createJsonRequest("DELETE", { email: "user@example.com" }),
+    );
+
+    expect(response.status).toBe(200);
+    expect(mockUpsert).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: { email: "user@example.com" },
+        update: { role: "USER" },
+      }),
+    );
+    expect(mockRevokeSessions).toHaveBeenCalledWith("user@example.com");
   });
 });
