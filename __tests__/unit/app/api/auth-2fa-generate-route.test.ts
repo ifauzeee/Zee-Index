@@ -1,11 +1,13 @@
 import { describe, expect, it, vi, beforeEach } from "vitest";
 import { NextRequest } from "next/server";
 
-const { mockAuthenticator, mockQrCode, mockKvSet } = vi.hoisted(() => ({
-  mockAuthenticator: { generateSecret: vi.fn(), keyuri: vi.fn() },
-  mockQrCode: { toDataURL: vi.fn() },
-  mockKvSet: vi.fn(),
-}));
+const { mockGenerateSecret, mockGenerateURI, mockQrCode, mockKvSet } =
+  vi.hoisted(() => ({
+    mockGenerateSecret: vi.fn(),
+    mockGenerateURI: vi.fn(),
+    mockQrCode: { toDataURL: vi.fn() },
+    mockKvSet: vi.fn(),
+  }));
 
 vi.mock("@/lib/api-middleware", () => ({
   createUserRoute: (handler: (ctx: any) => Promise<Response>) => {
@@ -17,7 +19,8 @@ vi.mock("@/lib/api-middleware", () => ({
 }));
 
 vi.mock("otplib", () => ({
-  authenticator: mockAuthenticator,
+  generateSecret: mockGenerateSecret,
+  generateURI: mockGenerateURI,
 }));
 
 vi.mock("qrcode", () => ({
@@ -33,8 +36,8 @@ import { POST } from "@/app/api/auth/2fa/generate/route";
 describe("app/api/auth/2fa/generate route", () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    mockAuthenticator.generateSecret.mockReturnValue("test-secret-12345");
-    mockAuthenticator.keyuri.mockReturnValue("otpauth://totp/test");
+    mockGenerateSecret.mockReturnValue("test-secret-12345");
+    mockGenerateURI.mockReturnValue("otpauth://totp/test");
     mockQrCode.toDataURL.mockResolvedValue("data:image/png;base64,qrdata");
     mockKvSet.mockResolvedValue("OK");
   });
@@ -53,8 +56,18 @@ describe("app/api/auth/2fa/generate route", () => {
     );
   });
 
+  it("builds the otpauth URI with the app as issuer and the user as label", async () => {
+    await POST(new NextRequest("http://localhost:3000"));
+
+    expect(mockGenerateURI).toHaveBeenCalledWith({
+      issuer: "Zee-Index",
+      label: "user@test.com",
+      secret: "test-secret-12345",
+    });
+  });
+
   it("returns 500 on error", async () => {
-    mockAuthenticator.generateSecret.mockImplementation(() => {
+    mockGenerateSecret.mockImplementation(() => {
       throw new Error("Generation failed");
     });
 
