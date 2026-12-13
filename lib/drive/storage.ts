@@ -5,6 +5,14 @@ import { DriveFile } from "./types";
 import { unstable_cache } from "next/cache";
 import { getRootFolderId } from "@/lib/config";
 
+const MAX_STORAGE_PAGES = 50;
+
+/** Drive quota fields are strings and may be absent or malformed. */
+function parseByteCount(value: string | null | undefined): number {
+  const parsed = Number.parseInt(value ?? "", 10);
+  return Number.isFinite(parsed) && parsed >= 0 ? parsed : 0;
+}
+
 async function fetchStorageDetails() {
   const accessToken = await getAccessToken();
   const rootFolderId = await getRootFolderId();
@@ -21,39 +29,55 @@ async function fetchStorageDetails() {
   if (!aboutResponse.ok) {
     throw new Error("Gagal mengambil data kuota Google Drive.");
   }
-  const aboutData: { storageQuota: { usage: string; limit: string } } =
-    await aboutResponse.json();
-  const globalUsage = parseInt(aboutData.storageQuota.usage, 10);
+  const aboutData: {
+    storageQuota?: { usage?: string; limit?: string };
+  } = await aboutResponse.json();
+  const globalUsage = parseByteCount(aboutData.storageQuota?.usage);
 
   const envLimitGB = process.env.STORAGE_LIMIT_GB;
   const limit = envLimitGB
-    ? parseInt(envLimitGB) * 1024 * 1024 * 1024
-    : parseInt(aboutData.storageQuota.limit, 10);
+    ? parseByteCount(envLimitGB) * 1024 * 1024 * 1024
+    : parseByteCount(aboutData.storageQuota?.limit);
 
-  const largestFilesParams = new URLSearchParams({
-    q: "trashed=false and mimeType != 'application/vnd.google-apps.folder'",
-    orderBy: "quotaBytesUsed desc",
-    pageSize: "1000",
-    fields:
-      "files(id, name, mimeType, size, modifiedTime, createdTime, webViewLink, hasThumbnail, parents, trashed)",
-    supportsAllDrives: "true",
-    includeItemsFromAllDrives: "true",
-  });
+  const rawFiles: DriveFile[] = [];
+  let pageToken: string | undefined;
 
-  const largestFilesResponse = await fetchWithRetry(
-    `${GOOGLE_DRIVE_API_URL}/files?${largestFilesParams.toString()}`,
-    {
-      headers: { Authorization: `Bearer ${accessToken}` },
-      cache: "no-store",
-    },
-  );
+  for (let page = 0; page < MAX_STORAGE_PAGES; page++) {
+    const largestFilesParams = new URLSearchParams({
+      q: "trashed=false and mimeType != 'application/vnd.google-apps.folder'",
+      orderBy: "quotaBytesUsed desc",
+      pageSize: "1000",
+      fields:
+        "files(id, name, mimeType, size, modifiedTime, createdTime, webViewLink, hasThumbnail, parents, trashed)",
+      supportsAllDrives: "true",
+      includeItemsFromAllDrives: "true",
+    });
+    if (pageToken) {
+      largestFilesParams.set("pageToken", pageToken);
+    }
 
-  if (!largestFilesResponse.ok) {
-    throw new Error("Gagal mengambil data file terbesar.");
+    const largestFilesResponse = await fetchWithRetry(
+      `${GOOGLE_DRIVE_API_URL}/files?${largestFilesParams.toString()}`,
+      {
+        headers: { Authorization: `Bearer ${accessToken}` },
+        cache: "no-store",
+      },
+    );
+
+    if (!largestFilesResponse.ok) {
+      throw new Error("Gagal mengambil data file terbesar.");
+    }
+
+    const largestFilesData: {
+      files?: DriveFile[];
+      nextPageToken?: string;
+    } = await largestFilesResponse.json();
+    rawFiles.push(...(largestFilesData.files || []));
+    pageToken = largestFilesData.nextPageToken;
+    if (!pageToken) break;
   }
 
-  const largestFilesData = await largestFilesResponse.json();
-  let rawFiles = (largestFilesData.files || []) as DriveFile[];
+  let scopedFiles = rawFiles;
 
   if (rootFolderId) {
     const descendantFolderIds = await getAllDescendantFolders(
@@ -63,7 +87,7 @@ async function fetchStorageDetails() {
     const validParentIds = new Set(descendantFolderIds);
     validParentIds.add(rootFolderId);
 
-    rawFiles = rawFiles.filter((file) => {
+    scopedFiles = scopedFiles.filter((file) => {
       if (file.parents && file.parents.length > 0) {
         return file.parents.some((parent) => validParentIds.has(parent));
       }
@@ -71,13 +95,13 @@ async function fetchStorageDetails() {
     });
   }
 
-  const allFiles = rawFiles.map((file) => ({
+  const allFiles = scopedFiles.map((file) => ({
     ...file,
     isFolder: file.mimeType === "application/vnd.google-apps.folder",
   }));
 
   const localUsage = allFiles.reduce(
-    (acc, file) => acc + parseInt(file.size || "0", 10),
+    (acc, file) => acc + parseByteCount(file.size),
     0,
   );
 
@@ -110,7 +134,7 @@ async function fetchStorageDetails() {
       breakdownMap[type] = { size: 0, count: 0 };
     }
 
-    const fileSize = parseInt(file.size || "0", 10);
+    const fileSize = parseByteCount(file.size);
     breakdownMap[type].size += fileSize;
     breakdownMap[type].count += 1;
   });
