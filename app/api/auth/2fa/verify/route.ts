@@ -3,7 +3,7 @@ export const dynamic = "force-dynamic";
 
 import { NextResponse } from "next/server";
 import { createUserRoute } from "@/lib/api-middleware";
-import { authenticator } from "otplib";
+import { verify } from "otplib";
 import { kv } from "@/lib/kv";
 import { enableTwoFactor } from "@/lib/credentials";
 import { z } from "zod";
@@ -30,8 +30,8 @@ export const POST = createUserRoute(
         );
       }
 
-      const isValid = authenticator.check(token, secret);
-      if (!isValid) {
+      const { valid } = await verify({ secret, token });
+      if (!valid) {
         return NextResponse.json(
           { error: "Kode verifikasi tidak valid." },
           { status: 400 },

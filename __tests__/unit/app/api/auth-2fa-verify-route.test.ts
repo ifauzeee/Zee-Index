@@ -1,19 +1,14 @@
 import { describe, expect, it, vi, beforeEach } from "vitest";
 import { NextRequest } from "next/server";
 
-const {
-  mockAuthenticator,
-  mockKvGet,
-  mockKvDel,
-  mockEnableTwoFactor,
-  routeOptions,
-} = vi.hoisted(() => ({
-  mockAuthenticator: { check: vi.fn() },
-  mockKvGet: vi.fn(),
-  mockKvDel: vi.fn(),
-  mockEnableTwoFactor: vi.fn(),
-  routeOptions: { current: undefined as unknown },
-}));
+const { mockVerify, mockKvGet, mockKvDel, mockEnableTwoFactor, routeOptions } =
+  vi.hoisted(() => ({
+    mockVerify: vi.fn(),
+    mockKvGet: vi.fn(),
+    mockKvDel: vi.fn(),
+    mockEnableTwoFactor: vi.fn(),
+    routeOptions: { current: undefined as unknown },
+  }));
 
 vi.mock("@/lib/api-middleware", () => ({
   createUserRoute: (
@@ -41,7 +36,7 @@ vi.mock("@/lib/api-middleware", () => ({
 }));
 
 vi.mock("otplib", () => ({
-  authenticator: mockAuthenticator,
+  verify: mockVerify,
 }));
 
 vi.mock("@/lib/kv", () => ({
@@ -58,7 +53,12 @@ describe("app/api/auth/2fa/verify route", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     mockKvGet.mockResolvedValue("stored-secret");
-    mockAuthenticator.check.mockReturnValue(true);
+    mockVerify.mockResolvedValue({
+      valid: true,
+      delta: 0,
+      epoch: 0,
+      timeStep: 1,
+    });
     mockKvDel.mockResolvedValue(1);
     mockEnableTwoFactor.mockResolvedValue(undefined);
   });
@@ -103,7 +103,7 @@ describe("app/api/auth/2fa/verify route", () => {
   });
 
   it("returns 400 when token is invalid", async () => {
-    mockAuthenticator.check.mockReturnValue(false);
+    mockVerify.mockResolvedValue({ valid: false });
 
     const response = await POST(
       new NextRequest("http://localhost:3000", {

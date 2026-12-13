@@ -1,4 +1,4 @@
-import { authenticator } from "otplib";
+import { verify } from "otplib";
 import { kv } from "@/lib/kv";
 
 const STEP_SECONDS = 30;
@@ -15,10 +15,18 @@ export async function verifyTotpOnce(
   token: string,
   secret: string,
 ): Promise<boolean> {
-  const delta = authenticator.checkDelta(token, secret);
-  if (delta === null) return false;
+  // Read the clock once so verification and the replay key cannot land on
+  // different steps when a request arrives right on a step boundary.
+  const step = Math.floor(Date.now() / 1000 / STEP_SECONDS);
 
-  const step = Math.floor(Date.now() / 1000 / STEP_SECONDS) + delta;
+  const result = await verify({
+    secret,
+    token,
+    period: STEP_SECONDS,
+    epoch: step * STEP_SECONDS,
+  });
+  if (!result.valid) return false;
+
   const key = `2fa:used:${email.toLowerCase().trim()}:${step}`;
   const uses = await kv.incr(key);
   if (uses === 1) {
