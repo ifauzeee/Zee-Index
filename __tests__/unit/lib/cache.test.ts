@@ -16,7 +16,7 @@ vi.mock("@/lib/memory-cache", () => ({
 
 import { kv } from "@/lib/kv";
 import { memoryCache } from "@/lib/memory-cache";
-import { invalidateFolderCache } from "@/lib/cache";
+import { invalidateFolderCache, invalidateSearchCache } from "@/lib/cache";
 
 describe("lib/cache", () => {
   beforeEach(() => {
@@ -86,5 +86,32 @@ describe("lib/cache", () => {
     expect(errorSpy).toHaveBeenCalled();
 
     errorSpy.mockRestore();
+  });
+
+  describe("invalidateSearchCache", () => {
+    it("deletes all cached search results", async () => {
+      vi.mocked(kv.scanKeys).mockResolvedValueOnce([
+        'search:{"q":"report"}',
+        'search:{"q":"invoice"}',
+      ]);
+
+      await invalidateSearchCache();
+
+      expect(kv.scanKeys).toHaveBeenCalledWith("search:*");
+      expect(kv.del).toHaveBeenCalledWith(
+        'search:{"q":"report"}',
+        'search:{"q":"invoice"}',
+      );
+    });
+
+    it("swallows scan errors", async () => {
+      vi.mocked(kv.scanKeys).mockRejectedValueOnce(new Error("scan failed"));
+      const errorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
+
+      await expect(invalidateSearchCache()).resolves.toBeUndefined();
+      expect(errorSpy).toHaveBeenCalled();
+
+      errorSpy.mockRestore();
+    });
   });
 });
