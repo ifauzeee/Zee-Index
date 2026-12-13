@@ -6,7 +6,7 @@ import { useSession } from "next-auth/react";
 import { useQueryClient } from "@tanstack/react-query";
 import { useTranslations, useLocale } from "next-intl";
 import type { DriveFile } from "@/lib/drive";
-import { getFileType, triggerDownload } from "@/lib/utils";
+import { buildDownloadUrl, getFileType, triggerDownload } from "@/lib/utils";
 import { useAppStore } from "@/lib/store";
 import { useFileActions } from "@/hooks/useFileActions";
 import { useUser } from "@/hooks/useUser";
@@ -444,21 +444,17 @@ export function useFileBrowserController({
       event.stopPropagation();
     }
 
-    let url = `/api/download?fileId=${file.id}`;
-    if (shareToken) {
-      url += `&share_token=${shareToken}`;
-    }
-
     const protectedParent = [...history]
       .reverse()
       .find((folder) => folderTokens[folder.id]);
     const token = protectedParent ? folderTokens[protectedParent.id] : null;
 
-    if (token) {
-      url += `&access_token=${token}`;
-    }
-
-    triggerDownload(url);
+    triggerDownload(
+      buildDownloadUrl(file.id, {
+        shareToken,
+        accessToken: token,
+      }),
+    );
   };
 
   const handleBreadcrumbClick = (folderId: string) => {

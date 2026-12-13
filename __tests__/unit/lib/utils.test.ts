@@ -12,6 +12,7 @@ import {
   getPrivateFolderIds,
   cleanMediaTitle,
   getBaseUrl,
+  buildDownloadUrl,
 } from "@/lib/utils";
 import {
   File as FileIcon,
@@ -452,6 +453,43 @@ describe("lib/utils", () => {
     it("returns original filename if cleaning empties the title", () => {
       const result = cleanMediaTitle("1080p.mkv");
       expect(result.title).toBeTruthy();
+    });
+  });
+
+  describe("buildDownloadUrl", () => {
+    it("keeps special characters in the file id when parsed", () => {
+      const url = buildDownloadUrl("local-storage:Folder/A&B #1.pdf");
+      const parsed = new URL(url, "http://localhost");
+
+      expect(parsed.pathname).toBe("/api/download");
+      expect(parsed.searchParams.get("fileId")).toBe(
+        "local-storage:Folder/A&B #1.pdf",
+      );
+      expect(parsed.searchParams.has("share_token")).toBe(false);
+      expect(parsed.searchParams.has("access_token")).toBe(false);
+    });
+
+    it("adds share and access tokens as query parameters", () => {
+      const url = buildDownloadUrl("drive-file-id", {
+        shareToken: "share-token",
+        accessToken: "access-token",
+      });
+      const parsed = new URL(url, "http://localhost");
+
+      expect(parsed.searchParams.get("fileId")).toBe("drive-file-id");
+      expect(parsed.searchParams.get("share_token")).toBe("share-token");
+      expect(parsed.searchParams.get("access_token")).toBe("access-token");
+    });
+
+    it("omits empty tokens", () => {
+      const url = buildDownloadUrl("drive-file-id", {
+        shareToken: null,
+        accessToken: "",
+      });
+      const parsed = new URL(url, "http://localhost");
+
+      expect(parsed.searchParams.has("share_token")).toBe(false);
+      expect(parsed.searchParams.has("access_token")).toBe(false);
     });
   });
 
