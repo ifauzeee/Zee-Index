@@ -264,6 +264,7 @@ export class InMemoryKV implements KVClient {
 
     let added = 0;
     for (const member of members) {
+      memoryCache.delete(`kv:sismember:${key}:${String(member)}`);
       if (!set.has(member)) {
         set.add(member);
         added++;
@@ -278,6 +279,7 @@ export class InMemoryKV implements KVClient {
 
     let removed = 0;
     for (const member of members) {
+      memoryCache.delete(`kv:sismember:${key}:${String(member)}`);
       if (set.delete(member)) removed++;
     }
     return removed;
