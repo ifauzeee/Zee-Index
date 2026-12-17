@@ -15,7 +15,7 @@ import {
   Trash2,
 } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
-import { formatDuration } from "@/lib/utils";
+import { buildDownloadUrl, formatDuration } from "@/lib/utils";
 import { useTranslations } from "next-intl";
 
 export default function GlobalAudioPlayer() {
@@ -85,14 +85,11 @@ export default function GlobalAudioPlayer() {
   const getAudioSrc = (fileId: string) => {
     const { folderTokens, currentFolderId, activeAudioFile } =
       useAppStore.getState();
-    let url = `/api/download?fileId=${fileId}`;
-    if (shareToken) url += `&share_token=${shareToken}`;
-
     const parentId = activeAudioFile?.parents?.[0] || currentFolderId;
-    if (parentId && folderTokens[parentId]) {
-      url += `&access_token=${folderTokens[parentId]}`;
-    }
-    return url;
+    return buildDownloadUrl(fileId, {
+      shareToken,
+      accessToken: parentId ? folderTokens[parentId] : undefined,
+    });
   };
 
   if (!mounted || !activeAudioFile) return null;

@@ -9,6 +9,7 @@ import { resolveShareGrant, shareGrantToken } from "@/lib/share-grant";
 import { isAccessRestricted } from "@/lib/securityUtils";
 import { applyAuthorVisibility } from "@/lib/author-visibility";
 import { getContainingFolderIds } from "@/lib/file-location";
+import { buildDownloadUrl } from "@/lib/utils";
 import type { SubtitleTrack } from "@/lib/subtitles";
 import { logger } from "@/lib/logger";
 
@@ -181,7 +182,7 @@ export default async function FilePage(props: {
             const label = lang.toUpperCase();
 
             return {
-              src: `/api/download?fileId=${trackFile.id}`,
+              src: buildDownloadUrl(trackFile.id),
               kind: "subtitles" as const,
               srcLang: lang,
               label: label,
