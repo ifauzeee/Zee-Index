@@ -315,7 +315,11 @@ export class RedisKV implements KVClient {
     const serialized = members.map((m) =>
       typeof m === "string" ? m : this.serialize(m),
     );
-    return await this.client.sadd(key, ...serialized);
+    const result = await this.client.sadd(key, ...serialized);
+    for (const member of members) {
+      memoryCache.delete(`kv:sismember:${key}:${String(member)}`);
+    }
+    return result;
   }
 
   async srem(key: string, ...members: unknown[]): Promise<number> {
@@ -323,7 +327,11 @@ export class RedisKV implements KVClient {
     const serialized = members.map((m) =>
       typeof m === "string" ? m : this.serialize(m),
     );
-    return await this.client.srem(key, ...serialized);
+    const result = await this.client.srem(key, ...serialized);
+    for (const member of members) {
+      memoryCache.delete(`kv:sismember:${key}:${String(member)}`);
+    }
+    return result;
   }
 
   async sismember(key: string, member: unknown): Promise<number> {

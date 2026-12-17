@@ -1,14 +1,21 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { NextRequest, NextResponse } from "next/server";
 
-const { mockKvSmembers, mockKvSadd, mockKvSrem, mockLogActivity } = vi.hoisted(
-  () => ({
-    mockKvSmembers: vi.fn(),
-    mockKvSadd: vi.fn(),
-    mockKvSrem: vi.fn(),
-    mockLogActivity: vi.fn(),
-  }),
-);
+const {
+  mockKvSmembers,
+  mockKvSadd,
+  mockKvSrem,
+  mockLogActivity,
+  mockInvalidateSearchCache,
+  mockMemoryCacheDelete,
+} = vi.hoisted(() => ({
+  mockKvSmembers: vi.fn(),
+  mockKvSadd: vi.fn(),
+  mockKvSrem: vi.fn(),
+  mockLogActivity: vi.fn(),
+  mockInvalidateSearchCache: vi.fn(),
+  mockMemoryCacheDelete: vi.fn(),
+}));
 
 const { mockParseAccessRequestRecord, mockSerializeAccessRequestRecord } =
   vi.hoisted(() => ({
@@ -63,6 +70,16 @@ vi.mock("@/lib/kv", () => ({
 
 vi.mock("@/lib/activityLogger", () => ({
   logActivity: mockLogActivity,
+}));
+
+vi.mock("@/lib/cache", () => ({
+  invalidateSearchCache: mockInvalidateSearchCache,
+}));
+
+vi.mock("@/lib/memory-cache", () => ({
+  memoryCache: {
+    delete: mockMemoryCacheDelete,
+  },
 }));
 
 vi.mock("@/lib/constants", () => ({
@@ -150,6 +167,7 @@ describe("app/api/admin/access-requests POST", () => {
     mockKvSadd.mockResolvedValue(1);
     mockKvSrem.mockResolvedValue(1);
     mockLogActivity.mockResolvedValue(undefined);
+    mockInvalidateSearchCache.mockResolvedValue(undefined);
   });
 
   it("approves an access request", async () => {
@@ -172,6 +190,29 @@ describe("app/api/admin/access-requests POST", () => {
     expect(mockLogActivity).toHaveBeenCalled();
   });
 
+  it("clears the access and search caches when approving", async () => {
+    const response = await POST(
+      makeRequest("POST", {
+        action: "approve",
+        requestData: {
+          folderId: " f1 ",
+          folderName: "Folder 1",
+          email: "User@Example.com",
+          timestamp: 100,
+        },
+      }),
+    );
+    expect(response.status).toBe(200);
+    expect(mockKvSadd).toHaveBeenCalledWith(
+      "folder:access:f1",
+      "user@example.com",
+    );
+    expect(mockMemoryCacheDelete).toHaveBeenCalledWith(
+      "auth:access:f1:user@example.com",
+    );
+    expect(mockInvalidateSearchCache).toHaveBeenCalled();
+  });
+
   it("rejects an access request without granting access", async () => {
     const response = await POST(
       makeRequest("POST", {
@@ -186,6 +227,8 @@ describe("app/api/admin/access-requests POST", () => {
     expect(response.status).toBe(200);
     expect(mockKvSadd).not.toHaveBeenCalled();
     expect(mockKvSrem).toHaveBeenCalled();
+    expect(mockMemoryCacheDelete).not.toHaveBeenCalled();
+    expect(mockInvalidateSearchCache).not.toHaveBeenCalled();
   });
 
   it("returns 500 on error", async () => {

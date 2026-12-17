@@ -13,6 +13,7 @@ import {
 import { motion, AnimatePresence } from "framer-motion";
 import { useAppStore } from "@/lib/store";
 import { useUser } from "@/hooks/useUser";
+import { buildDownloadUrl } from "@/lib/utils";
 import { useSession } from "next-auth/react";
 import { useTranslations } from "next-intl";
 import MarkdownViewer from "@/components/file-details/MarkdownViewer";
@@ -46,8 +47,7 @@ export default function FolderReadme({ fileId }: FolderReadmeProps) {
       setIsEditing(false);
       setIsPreviewingDraft(false);
       try {
-        let url = `/api/download?fileId=${fileId}`;
-        if (shareToken) url += `&share_token=${shareToken}`;
+        const url = buildDownloadUrl(fileId, { shareToken });
 
         const response = await fetch(url);
         if (!response.ok) throw new Error("Failed to load README");

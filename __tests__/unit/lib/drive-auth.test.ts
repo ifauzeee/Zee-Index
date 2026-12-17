@@ -5,6 +5,7 @@ vi.mock("@/lib/kv", () => ({
     get: vi.fn(),
     set: vi.fn().mockResolvedValue("OK"),
     del: vi.fn(),
+    scanKeys: vi.fn().mockResolvedValue([]),
   },
 }));
 
@@ -23,9 +24,44 @@ describe("lib/drive/auth", () => {
   });
 
   describe("invalidateAccessToken", () => {
-    it("deletes the access token from KV", async () => {
+    it("deletes the token under the dynamic cache key", async () => {
+      (getAppCredentials as any).mockResolvedValue({
+        clientId: "test-client-id",
+        clientSecret: "test-client-secret",
+        refreshToken: "test-refresh-token",
+      });
+
       await invalidateAccessToken();
-      expect(kv.del).toHaveBeenCalledWith(REDIS_KEYS.ACCESS_TOKEN);
+
+      const deletedKeys = (kv.del as any).mock.calls[0];
+      expect(deletedKeys).toEqual(
+        expect.arrayContaining([
+          REDIS_KEYS.ACCESS_TOKEN,
+          `${REDIS_KEYS.ACCESS_TOKEN}:test-refre`,
+        ]),
+      );
+    });
+
+    it("also deletes token keys left by previous credentials", async () => {
+      (getAppCredentials as any).mockResolvedValue({
+        clientId: "test-client-id",
+        clientSecret: "test-client-secret",
+        refreshToken: "test-refresh-token",
+      });
+      (kv.scanKeys as any).mockResolvedValue([
+        `${REDIS_KEYS.ACCESS_TOKEN}:oldrefresh`,
+      ]);
+
+      await invalidateAccessToken();
+
+      const deletedKeys = (kv.del as any).mock.calls[0];
+      expect(deletedKeys).toEqual(
+        expect.arrayContaining([
+          REDIS_KEYS.ACCESS_TOKEN,
+          `${REDIS_KEYS.ACCESS_TOKEN}:test-refre`,
+          `${REDIS_KEYS.ACCESS_TOKEN}:oldrefresh`,
+        ]),
+      );
     });
   });
 
@@ -133,6 +169,49 @@ describe("lib/drive/auth", () => {
 
       const token = await getAccessToken();
       expect(token).toBe("fallback-token");
+    });
+
+    it("fetches a fresh token after invalidation instead of reusing the stale cache", async () => {
+      const store = new Map<string, string>();
+      const dynamicKey = `${REDIS_KEYS.ACCESS_TOKEN}:test-refre`;
+
+      (getAppCredentials as any).mockResolvedValue({
+        clientId: "test-client-id",
+        clientSecret: "test-client-secret",
+        refreshToken: "test-refresh-token",
+      });
+      (kv.get as any).mockImplementation(
+        async (key: string) => store.get(key) ?? null,
+      );
+      (kv.set as any).mockImplementation(async (key: string, value: string) => {
+        store.set(key, value);
+        return "OK";
+      });
+      (kv.del as any).mockImplementation(async (...keys: string[]) => {
+        keys.forEach((key) => store.delete(key));
+        return keys.length;
+      });
+      (kv.scanKeys as any).mockImplementation(async (pattern: string) =>
+        [...store.keys()].filter((key) =>
+          key.startsWith(
+            pattern.endsWith("*") ? pattern.slice(0, -1) : pattern,
+          ),
+        ),
+      );
+
+      store.set(dynamicKey, "stale-token");
+      global.fetch = vi.fn().mockResolvedValue({
+        ok: true,
+        json: async () => ({
+          access_token: "fresh-token",
+          expires_in: 3600,
+        }),
+      });
+
+      expect(await getAccessToken()).toBe("stale-token");
+      await invalidateAccessToken();
+      expect(await getAccessToken()).toBe("fresh-token");
+      expect(global.fetch).toHaveBeenCalledTimes(1);
     });
   });
 });

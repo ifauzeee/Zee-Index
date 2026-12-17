@@ -8,6 +8,7 @@ import Counter from "yet-another-react-lightbox/plugins/counter";
 import "yet-another-react-lightbox/styles.css";
 import "yet-another-react-lightbox/plugins/counter.css";
 import { useAppStore } from "@/lib/store";
+import { buildDownloadUrl } from "@/lib/utils";
 import type { DriveFile } from "@/lib/drive";
 
 interface ImageGalleryProps {
@@ -26,14 +27,11 @@ export default function ImageGallery({
   const { shareToken, folderTokens, sharePolicy } = useAppStore();
 
   const slides = images.map((file) => {
-    let src = `/api/download?fileId=${file.id}`;
-    if (shareToken) {
-      src += `&share_token=${shareToken}`;
-    }
     const parentId = file.parents?.[0];
-    if (parentId && folderTokens[parentId]) {
-      src += `&access_token=${folderTokens[parentId]}`;
-    }
+    const src = buildDownloadUrl(file.id, {
+      shareToken,
+      accessToken: parentId ? folderTokens[parentId] : undefined,
+    });
 
     return {
       src,

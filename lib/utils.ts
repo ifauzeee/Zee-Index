@@ -362,6 +362,16 @@ export function extractExcerpt(text: string, maxLen: number): string {
   return lastSpace > 0 ? truncated.slice(0, lastSpace) + "…" : truncated + "…";
 }
 
+export function buildDownloadUrl(
+  fileId: string,
+  tokens: { shareToken?: string | null; accessToken?: string | null } = {},
+): string {
+  const params = new URLSearchParams({ fileId });
+  if (tokens.shareToken) params.set("share_token", tokens.shareToken);
+  if (tokens.accessToken) params.set("access_token", tokens.accessToken);
+  return `/api/download?${params.toString()}`;
+}
+
 export function triggerDownload(url: string): void {
   const iframe = document.createElement("iframe");
   iframe.style.display = "none";

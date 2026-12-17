@@ -235,6 +235,25 @@ describe("app/api/share POST", () => {
     expect(mockSendMail).toHaveBeenCalled();
   });
 
+  it("encodes the file id in direct download share URLs", async () => {
+    const response = await POST(
+      createPostRequest({
+        path: "/folder/demo/file/local&id#1",
+        itemName: "Demo File",
+        type: "timed",
+        expiresIn: "1h",
+        directDownload: true,
+      }),
+    );
+    expect(response.status).toBe(200);
+    const payload = await response.json();
+    const url = new URL(payload.shareableUrl);
+
+    expect(url.pathname).toBe("/api/download");
+    expect(url.searchParams.get("fileId")).toBe("local&id#1");
+    expect(url.searchParams.get("share_token")).toBe("signed-share-token");
+  });
+
   it("escapes the file name and path in the admin notification email", async () => {
     // File names come from Drive and can be chosen by an anonymous
     // file-request uploader, so they must not inject markup (Z2-17).

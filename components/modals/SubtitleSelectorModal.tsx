@@ -12,6 +12,7 @@ import { type DriveFile } from "@/lib/drive";
 import type { SubtitleTrack } from "@/lib/subtitles";
 import { FileText, Loader2, Music, Check } from "lucide-react";
 import { useTranslations } from "next-intl";
+import { buildDownloadUrl } from "@/lib/utils";
 import { logger } from "@/lib/logger";
 
 interface SubtitleSelectorModalProps {
@@ -62,7 +63,7 @@ export default function SubtitleSelectorModal({
     const label = file.name;
 
     onSelect({
-      src: `/api/download?fileId=${file.id}`,
+      src: buildDownloadUrl(file.id),
       kind: "subtitles",
       srcLang: lang,
       label: label,

@@ -40,3 +40,14 @@ export async function invalidateFolderCache(folderId: string) {
     );
   }
 }
+
+export async function invalidateSearchCache() {
+  try {
+    const keys = await kv.scanKeys("search:*");
+    if (keys.length > 0) {
+      await kv.del(...keys);
+    }
+  } catch (error) {
+    logger.error({ err: error }, "Gagal melakukan invalidasi cache pencarian");
+  }
+}

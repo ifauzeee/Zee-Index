@@ -20,6 +20,7 @@ import {
 } from "lucide-react";
 import type { DriveFile } from "@/lib/drive";
 import {
+  buildDownloadUrl,
   formatBytes,
   formatDuration,
   getGoogleEditorLink,
@@ -151,7 +152,7 @@ function DetailsPanelInner({ file, onClose }: DetailsPanelProps) {
   }, [file.id, file.parents, t, locale]);
 
   const handleCopyLink = useCallback(() => {
-    const url = `/api/download?fileId=${file.id}`;
+    const url = buildDownloadUrl(file.id);
     navigator.clipboard.writeText(`${window.location.origin}${url}`);
     addToast({ message: t("linkDownloadCopied"), type: "success" });
   }, [file.id, addToast, t]);
@@ -266,7 +267,7 @@ function DetailsPanelInner({ file, onClose }: DetailsPanelProps) {
                 <motion.a
                   whileHover={{ scale: 1.02 }}
                   whileTap={{ scale: 0.98 }}
-                  href={`/api/download?fileId=${file.id}`}
+                  href={buildDownloadUrl(file.id)}
                   download
                   className="flex flex-col items-center justify-center gap-2 p-4 rounded-2xl bg-secondary text-secondary-foreground font-semibold text-sm hover:bg-secondary/80 transition-colors border border-border/50"
                 >

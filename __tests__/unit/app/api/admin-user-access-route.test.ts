@@ -9,6 +9,8 @@ const {
   mockKvSadd,
   mockKvSrem,
   mockKvScard,
+  mockInvalidateSearchCache,
+  mockMemoryCacheDelete,
 } = vi.hoisted(() => ({
   mockDbFolderAccessFindMany: vi.fn(),
   mockDbFolderAccessUpsert: vi.fn(),
@@ -17,6 +19,8 @@ const {
   mockKvSadd: vi.fn(),
   mockKvSrem: vi.fn(),
   mockKvScard: vi.fn(),
+  mockInvalidateSearchCache: vi.fn(),
+  mockMemoryCacheDelete: vi.fn(),
 }));
 
 type RouteHandler = (ctx: {
@@ -63,6 +67,16 @@ vi.mock("@/lib/db", () => ({
       upsert: mockDbFolderAccessUpsert,
       delete: mockDbFolderAccessDelete,
     },
+  },
+}));
+
+vi.mock("@/lib/cache", () => ({
+  invalidateSearchCache: mockInvalidateSearchCache,
+}));
+
+vi.mock("@/lib/memory-cache", () => ({
+  memoryCache: {
+    delete: mockMemoryCacheDelete,
   },
 }));
 
@@ -123,6 +137,7 @@ describe("app/api/admin/user-access POST", () => {
     vi.clearAllMocks();
     mockDbFolderAccessUpsert.mockResolvedValue({});
     mockKvSadd.mockResolvedValue(1);
+    mockInvalidateSearchCache.mockResolvedValue(undefined);
   });
 
   it("grants folder access", async () => {
@@ -134,6 +149,17 @@ describe("app/api/admin/user-access POST", () => {
     expect(body.success).toBe(true);
     expect(mockDbFolderAccessUpsert).toHaveBeenCalled();
     expect(mockKvSadd).toHaveBeenCalled();
+  });
+
+  it("clears the access and search caches when granting", async () => {
+    const response = await POST(
+      makeRequest("POST", { folderId: "folder1", email: "user@example.com" }),
+    );
+    expect(response.status).toBe(200);
+    expect(mockMemoryCacheDelete).toHaveBeenCalledWith(
+      "auth:access:folder1:user@example.com",
+    );
+    expect(mockInvalidateSearchCache).toHaveBeenCalled();
   });
 
   it("returns 500 on error", async () => {
@@ -151,6 +177,7 @@ describe("app/api/admin/user-access DELETE", () => {
     mockDbFolderAccessDelete.mockResolvedValue({});
     mockKvSrem.mockResolvedValue(1);
     mockKvScard.mockResolvedValue(0);
+    mockInvalidateSearchCache.mockResolvedValue(undefined);
   });
 
   it("revokes folder access", async () => {
@@ -162,6 +189,17 @@ describe("app/api/admin/user-access DELETE", () => {
     expect(body.success).toBe(true);
     expect(mockDbFolderAccessDelete).toHaveBeenCalled();
     expect(mockKvSrem).toHaveBeenCalled();
+  });
+
+  it("clears the access and search caches when revoking", async () => {
+    const response = await DELETE(
+      makeRequest("DELETE", { folderId: "folder1", email: "user@example.com" }),
+    );
+    expect(response.status).toBe(200);
+    expect(mockMemoryCacheDelete).toHaveBeenCalledWith(
+      "auth:access:folder1:user@example.com",
+    );
+    expect(mockInvalidateSearchCache).toHaveBeenCalled();
   });
 
   it("removes folder from parent set when no remaining emails", async () => {
