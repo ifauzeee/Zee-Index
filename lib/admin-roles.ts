@@ -94,7 +94,7 @@ export function createRoleRoute({ redisKey, dbRole, label }: RoleRouteConfig) {
         const { email } = body;
         // Do not demote existing admins when adding a lower role. An admin
         // can come from the env allowlist or Postgres as well as Redis.
-        const isAdmin = await isExistingAdmin(email);
+        const isAdmin = dbRole === "EDITOR" && (await isExistingAdmin(email));
         await kv.sadd(REDIS_KEYS[redisKey], email);
         if (dbRole === "ADMIN" || !isAdmin) {
           await upsertUserRole(email, dbRole);

@@ -185,6 +185,18 @@ describe("app/api/admin/users route", () => {
     expect(mockSadd).not.toHaveBeenCalled();
   });
 
+  it("adds admin user on POST without looking up existing admins", async () => {
+    mockSadd.mockResolvedValue(1);
+
+    const response = await POST(
+      createJsonRequest("POST", { email: "newadmin@example.com" }),
+    );
+
+    expect(response.status).toBe(200);
+    expect(mockSismember).not.toHaveBeenCalled();
+    expect(mockFindUnique).not.toHaveBeenCalled();
+  });
+
   it("removes admin user on DELETE and demotes role", async () => {
     mockSrem.mockResolvedValue(1);
     mockSismember.mockResolvedValue(0);
@@ -232,6 +244,30 @@ describe("app/api/admin/editors route", () => {
 
     const response = await editorsPOST(
       createJsonRequest("POST", { email: "dbadmin@example.com" }),
+    );
+
+    expect(response.status).toBe(200);
+    expect(mockUpsert).not.toHaveBeenCalled();
+    expect(mockRevokeSessions).not.toHaveBeenCalled();
+  });
+
+  it("does not demote a Redis admin when added as an editor", async () => {
+    mockSismember.mockResolvedValueOnce(1);
+
+    const response = await editorsPOST(
+      createJsonRequest("POST", { email: "redisadmin@example.com" }),
+    );
+
+    expect(response.status).toBe(200);
+    expect(mockUpsert).not.toHaveBeenCalled();
+    expect(mockRevokeSessions).not.toHaveBeenCalled();
+  });
+
+  it("does not demote a Redis admin when removed from editors", async () => {
+    mockSismember.mockResolvedValueOnce(1);
+
+    const response = await editorsDELETE(
+      createJsonRequest("DELETE", { email: "redisadmin@example.com" }),
     );
 
     expect(response.status).toBe(200);
