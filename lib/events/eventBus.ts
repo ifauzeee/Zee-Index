@@ -10,13 +10,15 @@ import Redis from "ioredis";
 
 const REDIS_CHANNEL = "zee-index:events";
 
-class EventBus {
+export class EventBus {
   private listeners = new Map<string, Set<(event: AppEvent) => void>>();
   private subscriber: Redis | null = null;
   private publisher: Redis | null = null;
-  private isConnected = false;
-  private lastRetryAt = 0;
+  private lastSubscriberRetryAt = 0;
+  private lastPublisherRetryAt = 0;
+  private localDeliveries = new Map<string, number>();
   private readonly RETRY_COOLDOWN = 30_000;
+  private readonly LOCAL_DELIVERY_TTL = 60_000;
   private globalWithEdgeRuntime = globalThis as typeof globalThis & {
     EdgeRuntime?: unknown;
   };
@@ -33,8 +35,8 @@ class EventBus {
     if (this.subscriber) return;
 
     const now = Date.now();
-    if (now - this.lastRetryAt < this.RETRY_COOLDOWN) return;
-    this.lastRetryAt = now;
+    if (now - this.lastSubscriberRetryAt < this.RETRY_COOLDOWN) return;
+    this.lastSubscriberRetryAt = now;
 
     const redisUrl = process.env.REDIS_URL;
     if (redisUrl) {
@@ -43,11 +45,9 @@ class EventBus {
 
         this.subscriber.on("error", (err: Error) => {
           logger.error({ err }, "[EventBus] Subscriber Redis connection error");
-          this.isConnected = false;
         });
 
         this.subscriber.on("end", () => {
-          this.isConnected = false;
           this.subscriber = null;
         });
 
@@ -58,7 +58,6 @@ class EventBus {
               "[EventBus] Failed to subscribe to Redis channel",
             );
           } else {
-            this.isConnected = true;
             logger.info(
               "[EventBus] Subscribed to Redis channel for real-time events",
             );
@@ -70,6 +69,9 @@ class EventBus {
             try {
               const parsed = appEventSchema.safeParse(JSON.parse(message));
               if (parsed.success) {
+                // An event published here while the subscription was still
+                // pending was already delivered directly to local listeners.
+                if (this.wasDeliveredLocally(parsed.data.id)) return;
                 this.notifyLocalListeners(parsed.data);
               }
             } catch (err) {
@@ -92,8 +94,8 @@ class EventBus {
     if (this.publisher) return;
 
     const now = Date.now();
-    if (now - this.lastRetryAt < this.RETRY_COOLDOWN) return;
-    this.lastRetryAt = now;
+    if (now - this.lastPublisherRetryAt < this.RETRY_COOLDOWN) return;
+    this.lastPublisherRetryAt = now;
 
     const redisUrl = process.env.REDIS_URL;
     if (redisUrl) {
@@ -119,10 +121,18 @@ class EventBus {
 
   private async publish(fullEvent: AppEvent): Promise<void> {
     this.ensurePublisher();
-    if (this.publisher && this.isConnected) {
-      await this.publisher.publish(REDIS_CHANNEL, JSON.stringify(fullEvent));
-    } else {
-      this.notifyLocalListeners(fullEvent);
+    this.pruneLocalDeliveries(Date.now());
+
+    // Deliver and record the local delivery before publishing so a Redis echo
+    // that arrives while the publish is still pending cannot deliver it twice.
+    this.notifyLocalOnce(fullEvent);
+
+    if (this.publisher) {
+      try {
+        await this.publisher.publish(REDIS_CHANNEL, JSON.stringify(fullEvent));
+      } catch (err) {
+        logger.error({ err }, "[EventBus] Failed to publish event");
+      }
     }
 
     try {
@@ -150,6 +160,24 @@ class EventBus {
     const fullEvent = appEventSchema.parse(event);
     await this.publish(fullEvent);
     return fullEvent;
+  }
+
+  private pruneLocalDeliveries(now: number) {
+    for (const [id, expiresAt] of this.localDeliveries) {
+      if (expiresAt <= now) this.localDeliveries.delete(id);
+    }
+  }
+
+  private notifyLocalOnce(event: AppEvent) {
+    this.localDeliveries.set(event.id, Date.now() + this.LOCAL_DELIVERY_TTL);
+    this.notifyLocalListeners(event);
+  }
+
+  private wasDeliveredLocally(eventId: string): boolean {
+    this.pruneLocalDeliveries(Date.now());
+    if (!this.localDeliveries.has(eventId)) return false;
+    this.localDeliveries.delete(eventId);
+    return true;
   }
 
   private notifyLocalListeners(event: AppEvent) {

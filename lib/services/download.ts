@@ -240,10 +240,20 @@ export async function validateDownloadRequest(request: NextRequest): Promise<{
   }
 
   if (shareRecord) {
-    await recordShareView(
+    const view = await recordShareView(
       shareRecord.jti,
       session?.user?.email || getClientIp(request.headers),
     );
+    if (view === "limit_reached") {
+      return {
+        context: createEmptyDownloadContext(),
+        session,
+        error: {
+          error: SHARE_DENIAL_MESSAGES.max_uses,
+          status: 401,
+        },
+      };
+    }
   }
 
   return {

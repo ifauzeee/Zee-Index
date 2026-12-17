@@ -16,7 +16,7 @@ export const dynamic = "force-dynamic";
 async function doStorageCheck(): Promise<Response> {
   const threshold = parseFloat(process.env.STORAGE_WARNING_THRESHOLD || "0.90");
   const details = await getStorageDetails();
-  const usagePercentage = details.usage / details.limit;
+  const usagePercentage = details.limit > 0 ? details.usage / details.limit : 0;
 
   if (usagePercentage > threshold) {
     const warningSentTimestamp = await kv.get(WARNING_SENT_KEY);

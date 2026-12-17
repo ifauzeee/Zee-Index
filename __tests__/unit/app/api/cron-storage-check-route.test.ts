@@ -103,6 +103,25 @@ describe("app/api/cron/storage-check route", () => {
     expect(mockSendMail).not.toHaveBeenCalled();
   });
 
+  it.each([
+    ["zero", { usage: 10, limit: 0 }],
+    ["missing", { usage: 10, limit: undefined }],
+  ])(
+    "does not treat a %s storage limit as full and skips sending a warning",
+    async (_label, details) => {
+      mockGetStorageDetails.mockResolvedValue(details);
+      const response = await GET(
+        createCronRequest("Bearer " + process.env.CRON_SECRET),
+      );
+      expect(response.status).toBe(200);
+      await expect(response.json()).resolves.toEqual({
+        success: true,
+        message: "Kapasitas penyimpanan masih aman.",
+      });
+      expect(mockSendMail).not.toHaveBeenCalled();
+    },
+  );
+
   it("sends warning email when usage is above threshold and no recent warning", async () => {
     mockGetStorageDetails.mockResolvedValue({ usage: 95, limit: 100 });
     const response = await GET(

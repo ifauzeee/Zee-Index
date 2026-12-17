@@ -153,8 +153,12 @@
       "source-map-js": "^1.2.2",
       "fast-copy": "^4.1.0",
       "seroval": "^1.6.11",
-      "minimatch@^9": "11.0.9",
-      "minimatch@^10": "11.0.9"
+      "minimatch@^9": "11.0.10",
+      "minimatch@^10": "11.0.10",
+      "cross-spawn@7.0.6": "7.1.2",
+      "ws@7.5.13": "7.5.14",
+      "ws@8.21.3": "8.23.0",
+      "terser@5.44.1": "5.51.4"
     },
     "onlyBuiltDependencies": [
       "sharp"

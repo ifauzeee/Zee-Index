@@ -267,6 +267,32 @@ describe("lib/services/download", () => {
       });
     });
 
+    it("rejects a download when the atomic use counter loses the race", async () => {
+      mockJwtVerify.mockResolvedValueOnce({ payload: { jti: "share-1" } });
+      mockFindUnique.mockResolvedValueOnce({
+        jti: "share-1",
+        path: "/folder/p/file/file-1/x",
+        isCollection: false,
+        revokedAt: null,
+        maxUses: 2,
+        views: 1,
+        loginRequired: false,
+      });
+      // Another request consumed the last use after the grant was resolved.
+      mockRecordShareView.mockResolvedValueOnce("limit_reached");
+
+      const result = await validateDownloadRequest(
+        new NextRequest(
+          "http://localhost:3000/api/download?fileId=file-1&share_token=token",
+        ),
+      );
+
+      expect(result.error).toEqual({
+        error: ERROR_MESSAGES.SHARE_MAX_USES_REACHED,
+        status: 401,
+      });
+    });
+
     it("rejects restricted downloads without a folder token", async () => {
       mockIsAccessRestricted.mockResolvedValueOnce(true);
 

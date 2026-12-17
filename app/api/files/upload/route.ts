@@ -11,6 +11,7 @@ import { invalidateFolderCache } from "@/lib/cache";
 import { z } from "zod";
 import { getActiveProvider } from "@/lib/storage/providers";
 import { UploadSessionError } from "@/lib/storage/providers/types";
+import { LocalChunkRequestError } from "@/lib/storage/local";
 import { canModifyAll } from "@/lib/editor-access";
 
 /** The local folder a `local-storage-upload://<parent>/<name>` URL writes into. */
@@ -456,6 +457,12 @@ export const POST = createEditorRoute(
           { error: error.message },
           { status: error.status },
         );
+      }
+      if (error instanceof LocalChunkRequestError) {
+        // Bad Content-Range, invalid name, or a path outside the local root:
+        // the client sent something wrong, so answer 400 instead of 500.
+        logger.error({ err: error }, "Upload chunk rejected");
+        return NextResponse.json({ error: error.message }, { status: 400 });
       }
       const errorMessage = getErrorMessage(
         error,

@@ -2,16 +2,41 @@ import { kv } from "@/lib/kv";
 import { memoryCache } from "@/lib/memory-cache";
 import { logger } from "@/lib/logger";
 
+const SEARCH_CACHE_VERSION_KEY = "search:cache-version";
+
+/**
+ * Version included in every search cache key. Bumping it makes all cached
+ * results unreachable at once, without scanning and deleting every key.
+ */
+export async function getSearchCacheVersion(): Promise<number> {
+  try {
+    const version = await kv.get<number>(SEARCH_CACHE_VERSION_KEY);
+    return typeof version === "number" && Number.isFinite(version)
+      ? version
+      : 0;
+  } catch (error) {
+    logger.warn({ err: error }, "[Cache] Failed to read search cache version");
+    return 0;
+  }
+}
+
+export async function invalidateSearchCache() {
+  try {
+    await kv.incr(SEARCH_CACHE_VERSION_KEY);
+  } catch (error) {
+    logger.error({ err: error }, "Gagal melakukan invalidasi cache pencarian");
+  }
+}
+
 export async function invalidateFolderCache(folderId: string) {
+  // Cheap O(1) invalidation: old search keys stay in Redis but expire via TTL.
+  await invalidateSearchCache();
+
   try {
     const patterns = [
       `zee-index:folder-content-v3:${folderId}:*`,
       `zee-index:folder-path-v7:*`,
       `zee-index:folder-tree*`,
-      // A single renamed/moved/deleted file can stale any search result,
-      // and search results span many folders, so clear them all (search
-      // results are cheap to rebuild per query; TTL is 1h otherwise).
-      `search:*`,
     ];
 
     for (const pattern of patterns) {
@@ -38,16 +63,5 @@ export async function invalidateFolderCache(folderId: string) {
       { err: error, folderId },
       `Gagal melakukan invalidasi cache untuk folder ${folderId}`,
     );
-  }
-}
-
-export async function invalidateSearchCache() {
-  try {
-    const keys = await kv.scanKeys("search:*");
-    if (keys.length > 0) {
-      await kv.del(...keys);
-    }
-  } catch (error) {
-    logger.error({ err: error }, "Gagal melakukan invalidasi cache pencarian");
   }
 }

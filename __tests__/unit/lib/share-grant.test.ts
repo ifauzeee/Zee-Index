@@ -7,6 +7,7 @@ const mocks = vi.hoisted(() => ({
   kvExpire: vi.fn(),
   findUnique: vi.fn(),
   update: vi.fn(),
+  executeRaw: vi.fn(),
 }));
 
 vi.mock("jose", () => ({ jwtVerify: mocks.jwtVerify }));
@@ -14,7 +15,10 @@ vi.mock("@/lib/kv", () => ({
   kv: { get: mocks.kvGet, incr: mocks.kvIncr, expire: mocks.kvExpire },
 }));
 vi.mock("@/lib/db", () => ({
-  db: { shareLink: { findUnique: mocks.findUnique, update: mocks.update } },
+  db: {
+    shareLink: { findUnique: mocks.findUnique, update: mocks.update },
+    $executeRaw: mocks.executeRaw,
+  },
 }));
 
 import {
@@ -149,14 +153,29 @@ describe("recordShareView", () => {
 
   it("counts a viewer once per window", async () => {
     mocks.kvIncr.mockResolvedValueOnce(1).mockResolvedValueOnce(2);
+    mocks.executeRaw.mockResolvedValue(1);
 
     await recordShareView("jti-1", "203.0.113.9");
     await recordShareView("jti-1", "203.0.113.9");
 
-    expect(mocks.update).toHaveBeenCalledTimes(1);
-    expect(mocks.update).toHaveBeenCalledWith({
-      where: { jti: "jti-1" },
-      data: { views: { increment: 1 } },
-    });
+    expect(mocks.executeRaw).toHaveBeenCalledTimes(1);
+  });
+
+  it("refuses the view when the atomic increment finds the limit reached", async () => {
+    mocks.kvIncr.mockResolvedValue(1);
+    mocks.executeRaw.mockResolvedValue(0);
+
+    await expect(recordShareView("jti-1", "203.0.113.9")).resolves.toBe(
+      "limit_reached",
+    );
+  });
+
+  it("does not touch the database for a viewer inside the dedupe window", async () => {
+    mocks.kvIncr.mockResolvedValue(2);
+
+    await expect(recordShareView("jti-1", "203.0.113.9")).resolves.toBe(
+      "already_counted",
+    );
+    expect(mocks.executeRaw).not.toHaveBeenCalled();
   });
 });

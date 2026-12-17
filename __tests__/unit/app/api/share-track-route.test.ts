@@ -1,8 +1,8 @@
 import { describe, expect, it, vi, beforeEach } from "vitest";
 import { NextRequest } from "next/server";
 
-const { mockShareLinkUpdate } = vi.hoisted(() => ({
-  mockShareLinkUpdate: vi.fn(),
+const { mockExecuteRaw } = vi.hoisted(() => ({
+  mockExecuteRaw: vi.fn(),
 }));
 
 vi.mock("@/lib/api-middleware", () => ({
@@ -26,7 +26,7 @@ vi.mock("@/lib/api-middleware", () => ({
 }));
 
 vi.mock("@/lib/db", () => ({
-  db: { shareLink: { update: mockShareLinkUpdate } },
+  db: { $executeRaw: mockExecuteRaw },
 }));
 
 vi.mock("jose", () => ({
@@ -53,21 +53,16 @@ describe("app/api/share/track route", () => {
   });
 
   it("tracks a share view and returns 204", async () => {
-    mockShareLinkUpdate.mockResolvedValue({ id: "test-jti" });
+    mockExecuteRaw.mockResolvedValue(1);
 
     const response = await POST(makeRequest({ shareToken: "valid-token" }));
 
     expect(response.status).toBe(204);
-    expect(mockShareLinkUpdate).toHaveBeenCalledWith(
-      expect.objectContaining({
-        where: { jti: "test-jti" },
-        data: { views: { increment: 1 } },
-      }),
-    );
+    expect(mockExecuteRaw).toHaveBeenCalledTimes(1);
   });
 
   it("returns 204 even when DB update fails (fire-and-forget)", async () => {
-    mockShareLinkUpdate.mockRejectedValue(new Error("DB error"));
+    mockExecuteRaw.mockRejectedValue(new Error("DB error"));
 
     const response = await POST(makeRequest({ shareToken: "valid-token" }));
 

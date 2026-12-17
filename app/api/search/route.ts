@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { createPublicRoute } from "@/lib/api-middleware";
 import { getAccessToken, DriveFile } from "@/lib/drive";
-import { validateShareToken } from "@/lib/auth";
+import { shareGrantTokens } from "@/lib/share-grant";
 import { isAccessRestricted } from "@/lib/securityUtils";
 import { jwtVerify } from "jose";
 import { kv } from "@/lib/kv";
@@ -9,9 +9,12 @@ import { db } from "@/lib/db";
 import { searchIndexedFiles } from "@/lib/search-index";
 import { logger } from "@/lib/logger";
 import { escapeDriveQueryValue } from "@/lib/drive/query";
+import { getSearchCacheVersion } from "@/lib/cache";
 import { stripHtmlTags } from "@/lib/sanitize";
 
 const CACHE_TTL = 3600;
+const MAX_PAGES = 5;
+const PAGE_SIZE = 100;
 
 const getMimeQuery = (mimeType?: string | null) => {
   switch (mimeType) {
@@ -58,8 +61,6 @@ const getDateQuery = (modifiedTime?: string | null) => {
 export const dynamic = "force-dynamic";
 export const GET = createPublicRoute(
   async ({ request, session }) => {
-    await validateShareToken(request);
-
     const { searchParams } = new URL(request.url);
     const rawSearchTerm = searchParams.get("q");
     const folderId = searchParams.get("folderId");
@@ -85,7 +86,10 @@ export const GET = createPublicRoute(
     const isAdmin = session?.user?.role === "ADMIN";
     const authHeader = request.headers.get("Authorization");
     const token = authHeader?.split(" ")[1];
-    const allowedTokens: string[] = [];
+    const allowedTokens: string[] = await shareGrantTokens(
+      searchParams.get("share_token"),
+      session,
+    );
 
     if (token) {
       try {
@@ -99,7 +103,8 @@ export const GET = createPublicRoute(
       }
     }
 
-    const cacheKey = `search:${JSON.stringify({
+    const cacheVersion = await getSearchCacheVersion();
+    const cacheKey = `search:v${cacheVersion}:${JSON.stringify({
       q: searchTerm,
       folderId,
       searchType,
@@ -157,24 +162,39 @@ export const GET = createPublicRoute(
         driveQuery += ` and size > ${bytes}`;
       }
 
-      const params = new URLSearchParams({
-        q: driveQuery,
-        fields:
-          "files(id, name, mimeType, size, modifiedTime, createdTime, webViewLink, thumbnailLink, hasThumbnail, parents)",
-        pageSize: "100",
-      });
-      const response = await fetch(`${driveUrl}?${params.toString()}`, {
-        headers: {
-          Authorization: `Bearer ${accessToken}`,
-        },
-        next: { revalidate: 3600 },
-      });
-      if (!response.ok) {
-        const errorData = await response.json();
-        throw new Error(`Google Drive API Error: ${errorData.error.message}`);
-      }
+      const allFiles: DriveFile[] = [];
+      let nextPageToken: string | undefined;
+      let requestPageToken: string | undefined;
 
-      const data = await response.json();
+      for (let page = 0; page < MAX_PAGES; page++) {
+        const params = new URLSearchParams({
+          q: driveQuery,
+          fields:
+            "files(id, name, mimeType, size, modifiedTime, createdTime, webViewLink, thumbnailLink, hasThumbnail, parents)",
+          pageSize: String(PAGE_SIZE),
+        });
+        if (requestPageToken) {
+          params.set("pageToken", requestPageToken);
+        }
+
+        const response = await fetch(`${driveUrl}?${params.toString()}`, {
+          headers: {
+            Authorization: `Bearer ${accessToken}`,
+          },
+          cache: "no-store",
+        });
+        if (!response.ok) {
+          const errorData = await response.json();
+          throw new Error(`Google Drive API Error: ${errorData.error.message}`);
+        }
+
+        const data: { files?: DriveFile[]; nextPageToken?: string } =
+          await response.json();
+        allFiles.push(...(data.files || []));
+        nextPageToken = data.nextPageToken;
+        if (!nextPageToken) break;
+        requestPageToken = nextPageToken;
+      }
 
       const [allProtectedFolders, isPrivFolder] = await Promise.all([
         db.protectedFolder
@@ -188,7 +208,7 @@ export const GET = createPublicRoute(
       ]);
 
       const accessCache = new Map<string, boolean>();
-      const processedFiles = (data.files || []).map((file: DriveFile) => {
+      const processedFiles = allFiles.map((file: DriveFile) => {
         const isFolder = file.mimeType === "application/vnd.google-apps.folder";
         const fileId = file.id;
         const isProt = !!allProtectedFolders[fileId];
@@ -265,7 +285,7 @@ export const GET = createPublicRoute(
 
       const result = {
         files: driveFiles,
-        nextPageToken: data.nextPageToken,
+        nextPageToken,
       };
 
       try {
@@ -275,7 +295,8 @@ export const GET = createPublicRoute(
       }
 
       return NextResponse.json(result);
-    } catch {
+    } catch (error) {
+      logger.error({ err: error }, "[Search] Search request failed");
       return NextResponse.json(
         { error: "Failed to perform search." },
         { status: 500 },

@@ -9,6 +9,8 @@ vi.mock("@/lib/db", () => ({
           Promise.resolve({ id: "mock-id", ...args.data }),
         ),
       findMany: vi.fn().mockResolvedValue([]),
+      count: vi.fn().mockResolvedValue(0),
+      groupBy: vi.fn().mockResolvedValue([]),
       deleteMany: vi.fn().mockResolvedValue({ count: 0 }),
     },
   },
@@ -148,39 +150,29 @@ describe("activityLogger", () => {
   });
 
   describe("getActivityStats", () => {
-    it("calculates stats correctly", async () => {
-      const now = Date.now();
-      const mockLogs = [
-        {
-          id: "1",
-          type: "UPLOAD",
-          timestamp: now,
-          severity: "info",
-        },
-        {
-          id: "2",
-          type: "DOWNLOAD",
-          timestamp: now - 1000,
-          severity: "info",
-        },
-        {
-          id: "3",
-          type: "DELETE",
-          timestamp: now - 2000,
-          severity: "warning",
-        },
-      ];
-
-      vi.mocked(db.activityLog.findMany).mockResolvedValueOnce(mockLogs as any);
+    it("calculates stats from aggregates instead of the newest 1000 rows", async () => {
+      vi.mocked(db.activityLog.count)
+        .mockResolvedValueOnce(1500)
+        .mockResolvedValueOnce(7)
+        .mockResolvedValueOnce(42);
+      vi.mocked(db.activityLog.groupBy)
+        .mockResolvedValueOnce([
+          { type: "UPLOAD", _count: { _all: 900 } },
+          { type: "DOWNLOAD", _count: { _all: 600 } },
+        ] as any)
+        .mockResolvedValueOnce([
+          { severity: "info", _count: { _all: 1200 } },
+          { severity: "warning", _count: { _all: 300 } },
+        ] as any);
 
       const stats = await getActivityStats();
 
-      expect(stats.totalLogs).toBe(3);
-      expect(stats.byType["UPLOAD"]).toBe(1);
-      expect(stats.byType["DOWNLOAD"]).toBe(1);
-      expect(stats.bySeverity["info"]).toBe(2);
-      expect(stats.bySeverity["warning"]).toBe(1);
-      expect(stats.last24Hours).toBe(3);
+      expect(stats.totalLogs).toBe(1500);
+      expect(stats.byType).toEqual({ UPLOAD: 900, DOWNLOAD: 600 });
+      expect(stats.bySeverity).toEqual({ info: 1200, warning: 300 });
+      expect(stats.last24Hours).toBe(7);
+      expect(stats.last7Days).toBe(42);
+      expect(db.activityLog.findMany).not.toHaveBeenCalled();
     });
   });
 });
