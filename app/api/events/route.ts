@@ -10,17 +10,47 @@ export const GET = createUserRoute(
 
     const encoder = new TextEncoder();
     const id = crypto.randomUUID();
+    let cleanupStream = () => {};
 
     const stream = new ReadableStream({
       start(controller) {
+        let closed = false;
+        let heartbeatInterval: ReturnType<typeof setInterval> | null = null;
+        let unsubscribe = () => {};
+
+        const cleanup = () => {
+          if (closed) return;
+          closed = true;
+          unsubscribe();
+          if (heartbeatInterval !== null) {
+            clearInterval(heartbeatInterval);
+          }
+          try {
+            controller.close();
+          } catch {
+            // The stream may already be closed or cancelled by the client.
+          }
+        };
+
+        const enqueue = (chunk: string) => {
+          if (closed) return;
+          try {
+            controller.enqueue(encoder.encode(chunk));
+          } catch {
+            cleanup();
+          }
+        };
+
+        cleanupStream = cleanup;
+
         const connectEvent = `event: connected\ndata: ${JSON.stringify({
           type: "connected",
           timestamp: Date.now(),
           user: session.user?.email,
         })}\n\n`;
-        controller.enqueue(encoder.encode(connectEvent));
+        enqueue(connectEvent);
 
-        const unsubscribe = eventBus.subscribe(id, (event: AppEvent) => {
+        unsubscribe = eventBus.subscribe(id, (event: AppEvent) => {
           const isRelevant =
             userRole === "ADMIN" ||
             event.userId === userId ||
@@ -28,22 +58,20 @@ export const GET = createUserRoute(
 
           if (isRelevant || userRole === "ADMIN") {
             const sseEvent = `event: activity\ndata: ${JSON.stringify([event])}\n\n`;
-            controller.enqueue(encoder.encode(sseEvent));
+            enqueue(sseEvent);
           }
         });
 
-        const heartbeatInterval = setInterval(() => {
+        heartbeatInterval = setInterval(() => {
           const heartbeat = `event: heartbeat\ndata: ${JSON.stringify({ timestamp: Date.now() })}\n\n`;
-          controller.enqueue(encoder.encode(heartbeat));
+          enqueue(heartbeat);
         }, 30000);
 
-        request.signal.addEventListener("abort", () => {
-          unsubscribe();
-          clearInterval(heartbeatInterval);
-          controller.close();
-        });
+        request.signal.addEventListener("abort", cleanup, { once: true });
       },
-      cancel() {},
+      cancel() {
+        cleanupStream();
+      },
     });
 
     return new Response(stream, {

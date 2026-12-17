@@ -3,6 +3,7 @@ import type { FileHandle } from "fs/promises";
 import path from "path";
 import { createHash } from "crypto";
 import { getMimeType } from "./mime";
+import { buildDownloadUrl } from "@/lib/utils";
 import { normalizePathId } from "./path-id";
 import { ZeeFile, ListFilesResponse } from "@/types/storage";
 import { logger } from "@/lib/logger";
@@ -121,7 +122,7 @@ export async function listLocalFiles(
         source: "local" as const,
         hasThumbnail: isImage,
         thumbnailLink: isImage
-          ? `/api/download?fileId=local-storage:${relativePath}`
+          ? buildDownloadUrl(`local-storage:${relativePath}`)
           : undefined,
         path: relativePath,
       };
@@ -167,7 +168,7 @@ export async function getLocalFileDetails(
       source: "local" as const,
       hasThumbnail: isImage,
       thumbnailLink: isImage
-        ? `/api/download?fileId=local-storage:${relativePath}`
+        ? buildDownloadUrl(`local-storage:${relativePath}`)
         : undefined,
       path: relativePath,
     };

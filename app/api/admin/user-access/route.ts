@@ -3,10 +3,17 @@ import { NextResponse } from "next/server";
 import { createAdminRoute } from "@/lib/api-middleware";
 import { kv } from "@/lib/kv";
 import { db } from "@/lib/db";
+import { invalidateSearchCache } from "@/lib/cache";
+import { memoryCache } from "@/lib/memory-cache";
 import { z } from "zod";
 
 const FOLDERS_WITH_ACCESS_KEY = "zee-index:user-access:folders";
 const getFolderAccessKey = (folderId: string) => `folder:access:${folderId}`;
+
+async function clearAccessCaches(folderId: string, email: string) {
+  memoryCache.delete(`auth:access:${folderId.trim()}:${email}`);
+  await invalidateSearchCache();
+}
 
 const accessSchema = z.object({
   folderId: z.string().min(5, "Invalid folder ID."),
@@ -67,6 +74,7 @@ export const POST = createAdminRoute(
 
       await kv.sadd(FOLDERS_WITH_ACCESS_KEY, folderId);
       await kv.sadd(getFolderAccessKey(folderId), email);
+      await clearAccessCaches(folderId, email);
 
       return NextResponse.json({
         success: true,
@@ -105,6 +113,7 @@ export const DELETE = createAdminRoute(
       if (remainingEmails === 0) {
         await kv.srem(FOLDERS_WITH_ACCESS_KEY, folderId);
       }
+      await clearAccessCaches(folderId, email);
 
       return NextResponse.json({
         success: true,

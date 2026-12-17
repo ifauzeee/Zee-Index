@@ -8,7 +8,7 @@ import { useUser } from "@/hooks/useUser";
 import { Button } from "@/components/ui/button";
 import { useConfirm } from "@/components/providers/ModalProvider";
 import MoveModal from "@/components/modals/MoveModal";
-import { cn } from "@/lib/utils";
+import { buildDownloadUrl, cn } from "@/lib/utils";
 import { useTranslations } from "next-intl";
 import { getErrorMessage } from "@/lib/errors";
 
@@ -50,7 +50,7 @@ export function BulkActionBar() {
 
     for (const file of filesToDownload) {
       const a = document.createElement("a");
-      a.href = `/api/download?fileId=${file.id}`;
+      a.href = buildDownloadUrl(file.id);
       a.download = file.name || "download";
       document.body.appendChild(a);
       a.click();

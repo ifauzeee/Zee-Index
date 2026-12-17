@@ -9,7 +9,7 @@ import { kv } from "@/lib/kv";
 import { db } from "@/lib/db";
 import type { ShareLink } from "@/lib/store";
 import { sendMail } from "@/lib/mailer";
-import { getBaseUrl } from "@/lib/utils";
+import { buildDownloadUrl, getBaseUrl } from "@/lib/utils";
 import {
   shareCreateRequestSchema,
   type ShareCreateRequest,
@@ -207,7 +207,7 @@ export const POST = createAdminRoute(
       if (directDownload && !isCollection && path) {
         const fileId = extractFileIdFromPath(path);
         if (fileId) {
-          shareableUrl = `${getBaseUrl()}/api/download?fileId=${fileId}&share_token=${token}`;
+          shareableUrl = `${getBaseUrl()}${buildDownloadUrl(fileId, { shareToken: token })}`;
         } else {
           shareableUrl = `${getBaseUrl()}${sharePath}?share_token=${token}`;
         }
