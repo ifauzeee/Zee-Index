@@ -33,22 +33,25 @@ export const MAX_ANALYTICS_EVENTS = 10_000;
 const ANALYTICS_WINDOW_DAYS = 30;
 
 async function countDistinctVisitors(
-  days: number,
   now: number,
-): Promise<number> {
-  const keys: string[] = [];
-  for (let i = 0; i < days; i++) {
-    keys.push(`${VISITOR_KEY}:${getDayKey(now - i * 86400000)}`);
-  }
+): Promise<{ week: number; month: number }> {
+  const keys = Array.from(
+    { length: ANALYTICS_WINDOW_DAYS },
+    (_, i) => `${VISITOR_KEY}:${getDayKey(now - i * 86400000)}`,
+  );
 
   const dailySets = await Promise.all(keys.map((key) => kv.smembers(key)));
-  const uniqueVisitors = new Set<string>();
-  for (const dailySet of dailySets) {
+  const weekVisitors = new Set<string>();
+  const monthVisitors = new Set<string>();
+
+  dailySets.forEach((dailySet, index) => {
     for (const visitorId of dailySet) {
-      uniqueVisitors.add(visitorId);
+      monthVisitors.add(visitorId);
+      if (index < 7) weekVisitors.add(visitorId);
     }
-  }
-  return uniqueVisitors.size;
+  });
+
+  return { week: weekVisitors.size, month: monthVisitors.size };
 }
 
 export interface AnalyticsData {
@@ -300,10 +303,8 @@ export async function getAnalyticsData(): Promise<AnalyticsData> {
 
   // Daily unique counts cannot be added up: a visitor returning on another
   // day would be counted again. Union the daily sets for a distinct count.
-  const [visitorsThisWeek, visitorsThisMonth] = await Promise.all([
-    countDistinctVisitors(7, now),
-    countDistinctVisitors(ANALYTICS_WINDOW_DAYS, now),
-  ]);
+  const { week: visitorsThisWeek, month: visitorsThisMonth } =
+    await countDistinctVisitors(now);
 
   const fiveMinAgo = now - 5 * 60 * 1000;
   const activeMembers: string[] = await kv.zrange(

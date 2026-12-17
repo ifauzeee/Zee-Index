@@ -29,6 +29,7 @@ function getDayKey(timestamp: number): string {
 const now = Date.now();
 const todayKey = getDayKey(now);
 const yesterdayKey = getDayKey(now - 86400000);
+const day10Key = getDayKey(now - 10 * 86400000);
 const staleDayKey = getDayKey(now - 40 * 86400000);
 
 function isKey(key: string, suffix: string): boolean {
@@ -50,6 +51,7 @@ describe("analyticsTracker getAnalyticsData", () => {
       if (key.endsWith(todayKey)) return Promise.resolve(["repeat", "new"]);
       if (key.endsWith(yesterdayKey))
         return Promise.resolve(["repeat", "yesterday"]);
+      if (key.endsWith(day10Key)) return Promise.resolve(["repeat", "day10"]);
       return Promise.resolve(["repeat"]);
     });
 
@@ -110,8 +112,8 @@ describe("analyticsTracker getAnalyticsData", () => {
     // The daily sets repeat the same visitor every day. Summing daily unique
     // counts would report one visitor per day; the union reports the person.
     expect(data.overview.visitorsThisWeek).toBe(3);
-    expect(data.overview.visitorsThisMonth).toBe(3);
-    expect(mockKvSmembers).toHaveBeenCalledTimes(37);
+    expect(data.overview.visitorsThisMonth).toBe(4);
+    expect(mockKvSmembers).toHaveBeenCalledTimes(30);
   });
 
   it("reads sorted sets through a bounded rank window", async () => {
