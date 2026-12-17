@@ -1,6 +1,8 @@
 import { NextResponse } from "next/server";
 import { createAdminRoute } from "@/lib/api-middleware";
+import { invalidateSearchCache } from "@/lib/cache";
 import { kv } from "@/lib/kv";
+import { memoryCache } from "@/lib/memory-cache";
 import { logActivity } from "@/lib/activityLogger";
 import { REDIS_KEYS } from "@/lib/constants";
 import {
@@ -57,11 +59,12 @@ export const POST = createAdminRoute(
       }
 
       if (action === "approve") {
-        await kv.sadd("zee-index:user-access:folders", requestData.folderId);
-        await kv.sadd(
-          `folder:access:${requestData.folderId}`,
-          requestData.email,
-        );
+        const folderId = requestData.folderId.trim();
+        const email = requestData.email.toLowerCase().trim();
+        await kv.sadd("zee-index:user-access:folders", folderId);
+        await kv.sadd(`folder:access:${folderId}`, email);
+        memoryCache.delete(`auth:access:${folderId}:${email}`);
+        await invalidateSearchCache();
 
         void logActivity("ADMIN_ADDED", {
           itemName: requestData.folderName,
