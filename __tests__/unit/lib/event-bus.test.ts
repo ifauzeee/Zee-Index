@@ -111,6 +111,32 @@ describe("EventBus publishing", () => {
     expect(received).toHaveLength(1);
   });
 
+  it("delivers once when the echo arrives while publish is still pending", async () => {
+    const bus = new EventBus();
+    const received: AppEvent[] = [];
+    bus.subscribe("listener", (event) => received.push(event));
+
+    let resolvePublish!: (value: unknown) => void;
+    redis.publish.mockReturnValue(
+      new Promise((resolve) => {
+        resolvePublish = resolve;
+      }),
+    );
+
+    const emitting = emitAlert(bus);
+    await vi.waitFor(() => expect(redis.publish).toHaveBeenCalledTimes(1));
+
+    const subscriber = redis.instances[0];
+    const messageHandler = subscriber.handlers.get("message");
+    const published = redis.publish.mock.calls[0][1] as string;
+    messageHandler?.("zee-index:events", published);
+
+    resolvePublish(1);
+    await emitting;
+
+    expect(received).toHaveLength(1);
+  });
+
   it("notifies local listeners when Redis is not configured", async () => {
     delete process.env.REDIS_URL;
     const bus = new EventBus();

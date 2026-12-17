@@ -14,7 +14,6 @@ export class EventBus {
   private listeners = new Map<string, Set<(event: AppEvent) => void>>();
   private subscriber: Redis | null = null;
   private publisher: Redis | null = null;
-  private isConnected = false;
   private lastSubscriberRetryAt = 0;
   private lastPublisherRetryAt = 0;
   private localDeliveries = new Map<string, number>();
@@ -46,11 +45,9 @@ export class EventBus {
 
         this.subscriber.on("error", (err: Error) => {
           logger.error({ err }, "[EventBus] Subscriber Redis connection error");
-          this.isConnected = false;
         });
 
         this.subscriber.on("end", () => {
-          this.isConnected = false;
           this.subscriber = null;
         });
 
@@ -61,7 +58,6 @@ export class EventBus {
               "[EventBus] Failed to subscribe to Redis channel",
             );
           } else {
-            this.isConnected = true;
             logger.info(
               "[EventBus] Subscribed to Redis channel for real-time events",
             );
@@ -127,22 +123,15 @@ export class EventBus {
     this.ensurePublisher();
     this.pruneLocalDeliveries(Date.now());
 
-    // Publishing must not depend on this process being subscribed. The
-    // publisher has its own connection, and ioredis queues a command until
-    // that connection is ready. `isConnected` tracks the subscriber only.
-    if (!this.publisher) {
-      this.notifyLocalOnce(fullEvent);
-    } else {
+    // Deliver and record the local delivery before publishing so a Redis echo
+    // that arrives while the publish is still pending cannot deliver it twice.
+    this.notifyLocalOnce(fullEvent);
+
+    if (this.publisher) {
       try {
         await this.publisher.publish(REDIS_CHANNEL, JSON.stringify(fullEvent));
-        // Until the subscription is acknowledged, the Redis echo cannot
-        // reach listeners in this process, so deliver the event directly.
-        if (!this.isConnected) {
-          this.notifyLocalOnce(fullEvent);
-        }
       } catch (err) {
         logger.error({ err }, "[EventBus] Failed to publish event");
-        this.notifyLocalOnce(fullEvent);
       }
     }
 
