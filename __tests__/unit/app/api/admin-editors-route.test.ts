@@ -7,6 +7,7 @@ const {
   mockKvSrem,
   mockKvSismember,
   mockDbUserFindMany,
+  mockDbUserFindUnique,
   mockDbUserUpsert,
 } = vi.hoisted(() => ({
   mockKvSmembers: vi.fn(),
@@ -14,6 +15,7 @@ const {
   mockKvSrem: vi.fn(),
   mockKvSismember: vi.fn(),
   mockDbUserFindMany: vi.fn(),
+  mockDbUserFindUnique: vi.fn(),
   mockDbUserUpsert: vi.fn(),
 }));
 
@@ -68,6 +70,7 @@ vi.mock("@/lib/db", () => ({
   db: {
     user: {
       findMany: mockDbUserFindMany,
+      findUnique: mockDbUserFindUnique,
       upsert: mockDbUserUpsert,
     },
   },
@@ -111,6 +114,7 @@ describe("app/api/admin/editors POST", () => {
     vi.clearAllMocks();
     mockKvSismember.mockResolvedValue(0);
     mockKvSadd.mockResolvedValue(1);
+    mockDbUserFindUnique.mockResolvedValue(null);
     mockDbUserUpsert.mockResolvedValue({
       email: "new@example.com",
       role: "EDITOR",
@@ -162,6 +166,7 @@ describe("app/api/admin/editors DELETE", () => {
     vi.clearAllMocks();
     mockKvSismember.mockResolvedValue(0);
     mockKvSrem.mockResolvedValue(1);
+    mockDbUserFindUnique.mockResolvedValue(null);
     mockDbUserUpsert.mockResolvedValue({
       email: "remove@example.com",
       role: "USER",

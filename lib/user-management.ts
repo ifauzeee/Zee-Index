@@ -22,7 +22,7 @@ export async function setUserPassword(
   await setPasswordHash(email, hash);
 }
 
-function normalizeAdminEmails(): string[] {
+export function normalizeAdminEmails(): string[] {
   return (process.env.ADMIN_EMAILS || "")
     .split(",")
     .map((e) =>
