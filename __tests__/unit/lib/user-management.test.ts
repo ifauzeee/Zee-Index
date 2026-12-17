@@ -36,6 +36,7 @@ vi.mock("@/lib/logger", () => ({
 import {
   changeOwnPassword,
   hasUserPassword,
+  normalizeAdminEmails,
   setUserPassword,
   upsertUser,
   verifyUserPassword,
@@ -58,6 +59,15 @@ describe("lib/user-management", () => {
     );
     expect(await verifyUserPassword("user@example.com", "wrong")).toBe(false);
     expect(await hasUserPassword("user@example.com")).toBe(true);
+  });
+
+  it("normalizes ADMIN_EMAILS entries", () => {
+    vi.stubEnv("ADMIN_EMAILS", ' "Admin@Example.com", editor@example.com , ');
+    expect(normalizeAdminEmails()).toEqual([
+      "admin@example.com",
+      "editor@example.com",
+    ]);
+    vi.unstubAllEnvs();
   });
 
   it("upserts a user with role and optional password", async () => {

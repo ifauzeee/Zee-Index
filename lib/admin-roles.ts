@@ -6,6 +6,7 @@ import { createAdminRoute } from "@/lib/api-middleware";
 import { REDIS_KEYS } from "@/lib/constants";
 import { z } from "zod";
 import { revokeSessions } from "@/lib/session-version";
+import { normalizeAdminEmails } from "@/lib/user-management";
 
 const emailSchema = z.object({
   email: z
@@ -13,19 +14,6 @@ const emailSchema = z.object({
     .email("Invalid email format")
     .transform((v) => v.toLowerCase().trim()),
 });
-
-function isEnvAdmin(email: string): boolean {
-  return (process.env.ADMIN_EMAILS || "")
-    .split(",")
-    .map((value) =>
-      value
-        .trim()
-        .toLowerCase()
-        .replace(/^["']|["']$/g, ""),
-    )
-    .filter(Boolean)
-    .includes(email);
-}
 
 async function isExistingAdmin(email: string): Promise<boolean> {
   const [redisAdmin, dbUser] = await Promise.all([
@@ -36,7 +24,11 @@ async function isExistingAdmin(email: string): Promise<boolean> {
     }),
   ]);
 
-  return isEnvAdmin(email) || redisAdmin === 1 || dbUser?.role === "ADMIN";
+  return (
+    normalizeAdminEmails().includes(email) ||
+    redisAdmin === 1 ||
+    dbUser?.role === "ADMIN"
+  );
 }
 
 async function upsertUserRole(
