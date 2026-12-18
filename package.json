@@ -70,7 +70,7 @@
     "jose": "^5.4.0",
     "jszip": "^3.10.1",
     "lucide-react": "^1.62.0",
-    "mammoth": "^1.12.3",
+    "mammoth": "^1.13.1",
     "next": "^16.4.6",
     "next-auth": "5.0.0-beta.32",
     "next-intl": "^4.13.7",
