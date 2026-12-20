@@ -230,7 +230,7 @@ Every request passes `proxy.ts` (Next.js 16's middleware, on the Node.js runtime
 
 | Layer          | Technology                                                                 |
 | -------------- | -------------------------------------------------------------------------- |
-| Frontend       | Next.js 16 (App Router), React 19, Tailwind CSS 3, Framer Motion, Radix UI |
+| Frontend       | Next.js 16 (App Router), React 19, Tailwind CSS 4, Framer Motion, Radix UI |
 | State          | Zustand, TanStack Query                                                    |
 | Auth           | NextAuth.js v5 (JWT sessions), Google OAuth, credentials, TOTP             |
 | Data           | PostgreSQL 16 with Prisma, Redis 7 with ioredis                            |
