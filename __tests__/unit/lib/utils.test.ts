@@ -13,6 +13,7 @@ import {
   cleanMediaTitle,
   getBaseUrl,
   buildDownloadUrl,
+  cn,
 } from "@/lib/utils";
 import {
   File as FileIcon,
@@ -490,6 +491,12 @@ describe("lib/utils", () => {
 
       expect(parsed.searchParams.has("share_token")).toBe(false);
       expect(parsed.searchParams.has("access_token")).toBe(false);
+    });
+  });
+
+  describe("cn", () => {
+    it("merges Tailwind v4 inset-shadow utilities", () => {
+      expect(cn("inset-shadow-sm", "inset-shadow-md")).toBe("inset-shadow-md");
     });
   });
 
