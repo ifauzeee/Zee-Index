@@ -51,14 +51,23 @@ export function isAllowedSetupRequestOrigin(request: Request): boolean {
     const forwardedProto =
       request.headers.get("x-forwarded-proto") ||
       requestUrl.protocol.slice(0, -1);
-    const allowedOrigins = new Set([requestUrl.origin]);
-
+    // A TLS-terminating proxy (Cloudflare, nginx) forwards plain http to the
+    // app, and its forwarded headers may not reach it. The Origin is the
+    // browser's view, so compare hosts and let either scheme match: an
+    // attacker's Origin still has to name our host.
+    const allowedHosts = new Set([requestUrl.host]);
     if (host) {
-      allowedOrigins.add(`${requestUrl.protocol}//${host}`);
+      allowedHosts.add(host);
     }
-
     if (forwardedHost) {
-      allowedOrigins.add(`${forwardedProto}://${forwardedHost}`);
+      allowedHosts.add(forwardedHost);
+    }
+    const allowedOrigins = new Set<string>();
+    for (const allowedHost of allowedHosts) {
+      allowedOrigins.add(`${requestUrl.protocol}//${allowedHost}`);
+      allowedOrigins.add(`${forwardedProto}://${allowedHost}`);
+      allowedOrigins.add(`http://${allowedHost}`);
+      allowedOrigins.add(`https://${allowedHost}`);
     }
 
     return allowedOrigins.has(originUrl.origin);

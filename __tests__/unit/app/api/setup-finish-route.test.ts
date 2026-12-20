@@ -88,6 +88,54 @@ describe("app/api/setup/finish route", () => {
     ).toBe(false);
   });
 
+  it("trusts X-Forwarded-Proto from a TLS-terminating proxy", () => {
+    // Cloudflare terminates TLS and forwards plain http to the app, so the
+    // browser origin is https while the request URL is http.
+    const request = new NextRequest(
+      "http://127.0.0.1:26221/api/setup/prepare",
+      {
+        method: "POST",
+        headers: {
+          origin: "https://www.zee-index.xyz",
+          host: "127.0.0.1:26221",
+          "x-forwarded-host": "www.zee-index.xyz",
+          "x-forwarded-proto": "https",
+        },
+      },
+    );
+
+    expect(isAllowedSetupRequestOrigin(request)).toBe(true);
+  });
+
+  it("accepts an https origin when a TLS proxy strips the forwarded headers", () => {
+    // Real deployment: Cloudflare forwards to the app over plain http and the
+    // X-Forwarded-* headers do not reach it. The Origin is https because that
+    // is what the browser sees, so the scheme must not decide the match.
+    const request = new NextRequest(
+      "http://127.0.0.1:26221/api/setup/prepare",
+      {
+        method: "POST",
+        headers: {
+          origin: "https://www.zee-index.xyz",
+          host: "www.zee-index.xyz",
+        },
+      },
+    );
+
+    expect(isAllowedSetupRequestOrigin(request)).toBe(true);
+    expect(
+      isAllowedSetupRequestOrigin(
+        new NextRequest("http://127.0.0.1:26221/api/setup/prepare", {
+          method: "POST",
+          headers: {
+            origin: "https://evil.example.com",
+            host: "www.zee-index.xyz",
+          },
+        }),
+      ),
+    ).toBe(false);
+  });
+
   it("detects when setup credentials already exist in .env", () => {
     expect(
       hasPersistedSetupConfig(
