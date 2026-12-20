@@ -3,34 +3,56 @@
 import { kv } from "@/lib/kv";
 import { revalidateTag } from "next/cache";
 import { getTranslations } from "next-intl/server";
+import { getVerifiedSession } from "@/lib/verified-session";
+import { isAccessRestricted } from "@/lib/securityUtils";
 
 const TAGS_PREFIX = "zee_tags:";
+const FILE_ID_RE = /^[A-Za-z0-9_-]{1,128}$/;
+const MAX_TAG_LEN = 64;
+const MAX_TAGS = 32;
+
+/**
+ * Tags are reachable as server actions by anyone, so every call re-checks the
+ * session, the file id format and the caller's access to that file before it
+ * touches KV. Without this an anonymous caller could write arbitrary
+ * `zee_tags:*` keys and grow them without a limit (security report 1).
+ */
+async function assertTagAccess(fileId: string) {
+  const t = await getTranslations("ServerActions");
+  const session = await getVerifiedSession();
+  if (!session?.user?.email) throw new Error(t("accessDenied"));
+  if (!FILE_ID_RE.test(fileId)) throw new Error(t("invalidInput"));
+  if (await isAccessRestricted(fileId, [], session.user.email)) {
+    throw new Error(t("accessDenied"));
+  }
+  return t;
+}
 
 export async function getTags(fileId: string) {
-  const t = await getTranslations("ServerActions");
-  if (!fileId) throw new Error(t("missingFileId"));
-
+  await assertTagAccess(fileId);
   const tags = await kv.smembers(`${TAGS_PREFIX}${fileId}`);
   return { tags: tags || [] };
 }
 
 export async function addTag(fileId: string, tag: string) {
-  const t = await getTranslations("ServerActions");
-  if (!fileId || !tag) throw new Error(t("missingData"));
+  const t = await assertTagAccess(fileId);
+  const clean = tag.trim();
+  if (!clean || clean.length > MAX_TAG_LEN) throw new Error(t("invalidInput"));
 
   const key = `${TAGS_PREFIX}${fileId}`;
-  await kv.sadd(key, tag);
+  if ((await kv.scard(key)) >= MAX_TAGS) throw new Error(t("tagLimit"));
+  await kv.sadd(key, clean);
 
   revalidateTag(`tags:${fileId}`, "max");
   return { success: true };
 }
 
 export async function removeTag(fileId: string, tag: string) {
-  const t = await getTranslations("ServerActions");
-  if (!fileId || !tag) throw new Error(t("missingData"));
+  await assertTagAccess(fileId);
+  const clean = tag.trim();
+  if (!clean) return { success: true };
 
-  const key = `${TAGS_PREFIX}${fileId}`;
-  await kv.srem(key, tag);
+  await kv.srem(`${TAGS_PREFIX}${fileId}`, clean);
 
   revalidateTag(`tags:${fileId}`, "max");
   return { success: true };

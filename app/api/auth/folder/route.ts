@@ -48,10 +48,10 @@ export const POST = createPublicRoute(
         Buffer.from(paddedId, "utf8"),
         Buffer.from(paddedConfigId, "utf8"),
       );
-      const isPasswordValid = await bcrypt.compare(
-        password,
-        folderConfig.password,
-      );
+      // Check the id before hashing: bcrypt work on a wrong id is a timing
+      // oracle for the id, even though the final answer is the same.
+      const isPasswordValid =
+        isIdValid && (await bcrypt.compare(password, folderConfig.password));
       if (isIdValid && isPasswordValid) {
         const secret = new TextEncoder().encode(process.env.SHARE_SECRET_KEY!);
         const token = await new SignJWT({ folderId: folderId })

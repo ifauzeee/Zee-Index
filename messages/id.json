@@ -1289,7 +1289,8 @@
     "pinRemoved": "Pin folder dilepas.",
     "folderIdRequired": "Folder ID diperlukan.",
     "missingFileId": "FileId tidak ada",
-    "missingData": "Data tidak lengkap"
+    "missingData": "Data tidak lengkap",
+    "tagLimit": "Batas jumlah tag tercapai."
   },
   "FileErrors": {
     "protectedFolder": "Folder membutuhkan autentikasi.",

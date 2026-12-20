@@ -1289,7 +1289,8 @@
     "pinRemoved": "Pin folder removed.",
     "folderIdRequired": "Folder ID is required.",
     "missingFileId": "Missing fileId",
-    "missingData": "Missing data"
+    "missingData": "Missing data",
+    "tagLimit": "Tag limit reached."
   },
   "FileErrors": {
     "protectedFolder": "This folder requires authentication.",
