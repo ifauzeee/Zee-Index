@@ -259,7 +259,7 @@ async function handleDownload(request: NextRequest) {
       if (isPreview) {
         applyPreviewResponseHeaders(headHeaders, mimeType);
       }
-      return new Response(new Blob([]), { status: 200, headers: headHeaders });
+      return new Response(null, { status: 200, headers: headHeaders });
     }
 
     const controller = new AbortController();
