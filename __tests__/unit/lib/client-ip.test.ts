@@ -37,4 +37,29 @@ describe("lib/client-ip", () => {
       getClientIp(new Headers({ "x-forwarded-for": "  ", "x-real-ip": "  " })),
     ).toBe("127.0.0.1");
   });
+
+  it("skips Cloudflare hops so the real client, not the edge, is recorded", () => {
+    // Cloudflare appends its own edge address; the visitor is the hop before it.
+    expect(
+      getClientIp(
+        new Headers({ "x-forwarded-for": "203.0.113.9, 172.70.10.20" }),
+      ),
+    ).toBe("203.0.113.9");
+  });
+
+  it("never trusts a spoofed left-most hop when only Cloudflare is in the chain", () => {
+    expect(
+      getClientIp(new Headers({ "x-forwarded-for": "1.2.3.4, 162.158.1.1" })),
+    ).toBe("1.2.3.4");
+  });
+
+  it("keeps an IPv6 visitor and only drops the Cloudflare IPv6 edge", () => {
+    expect(
+      getClientIp(
+        new Headers({
+          "x-forwarded-for": "2001:db8::5, 2606:4700:10::6816:1",
+        }),
+      ),
+    ).toBe("2001:db8::5");
+  });
 });

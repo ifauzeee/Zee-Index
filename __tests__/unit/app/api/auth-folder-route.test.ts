@@ -224,4 +224,23 @@ describe("app/api/auth/folder POST", () => {
       error: "Invalid ID or password.",
     });
   });
+
+  it("does not run the password hash check when the id is wrong", async () => {
+    // bcrypt work before the id check is a timing oracle for the id.
+    mockGetProtectedFolderCredentials.mockResolvedValueOnce({
+      id: "correct-id",
+      password: "hashed-password",
+    });
+
+    const response = await POST(
+      createPostRequest({
+        folderId: "folder-1",
+        id: "wrong-id",
+        password: "secret",
+      }),
+    );
+
+    expect(response.status).toBe(401);
+    expect(mockCompare).not.toHaveBeenCalled();
+  });
 });
