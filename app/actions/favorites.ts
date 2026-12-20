@@ -9,6 +9,7 @@ import { getTranslations } from "next-intl/server";
 
 const FAVORITES_MAX_ITEMS = 200;
 const FAVORITES_BATCH_SIZE = 10;
+const FILE_ID_RE = /^[A-Za-z0-9_-]{1,128}$/;
 
 /** Process items in sequential batches with concurrent execution per batch. */
 async function batchDriveFetch<T>(
@@ -90,11 +91,15 @@ export async function addFavorite(fileId: string) {
     throw new Error(t("accessDenied"));
   }
 
-  if (!fileId) {
-    throw new Error(t("fileIdRequired"));
+  if (!FILE_ID_RE.test(fileId)) {
+    throw new Error(t("invalidInput"));
   }
 
   const userFavoritesKey = `user:${session.user.email}:favorites`;
+  // Same cap as the read path: without it the set grows forever.
+  if ((await kv.scard(userFavoritesKey)) >= FAVORITES_MAX_ITEMS) {
+    throw new Error(t("favoritesLimit"));
+  }
   await kv.sadd(userFavoritesKey, fileId);
   revalidateTag(`favorites`, "max");
 
@@ -108,8 +113,8 @@ export async function removeFavorite(fileId: string) {
     throw new Error(t("accessDenied"));
   }
 
-  if (!fileId) {
-    throw new Error(t("fileIdRequired"));
+  if (!FILE_ID_RE.test(fileId)) {
+    throw new Error(t("invalidInput"));
   }
 
   const userFavoritesKey = `user:${session.user.email}:favorites`;
