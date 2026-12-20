@@ -1290,7 +1290,8 @@
     "folderIdRequired": "Folder ID diperlukan.",
     "missingFileId": "FileId tidak ada",
     "missingData": "Data tidak lengkap",
-    "tagLimit": "Batas jumlah tag tercapai."
+    "tagLimit": "Batas jumlah tag tercapai.",
+    "favoritesLimit": "Batas jumlah favorit tercapai."
   },
   "FileErrors": {
     "protectedFolder": "Folder membutuhkan autentikasi.",

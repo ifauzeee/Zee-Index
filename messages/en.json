@@ -1290,7 +1290,8 @@
     "folderIdRequired": "Folder ID is required.",
     "missingFileId": "Missing fileId",
     "missingData": "Missing data",
-    "tagLimit": "Tag limit reached."
+    "tagLimit": "Tag limit reached.",
+    "favoritesLimit": "Favorites limit reached."
   },
   "FileErrors": {
     "protectedFolder": "This folder requires authentication.",

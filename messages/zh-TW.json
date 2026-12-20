@@ -1290,7 +1290,8 @@
     "folderIdRequired": "需要資料夾 ID",
     "missingFileId": "缺少 fileId",
     "missingData": "缺少數據",
-    "tagLimit": "已達到標籤數量上限。"
+    "tagLimit": "已達到標籤數量上限。",
+    "favoritesLimit": "已達到收藏數量上限。"
   },
   "FileErrors": {
     "protectedFolder": "此資料夾需要驗證。",
