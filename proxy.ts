@@ -298,14 +298,11 @@ export default async function proxy(request: NextRequest) {
         );
       }
     } else {
-      const isAuthMutation =
-        pathnameWithoutLocale.startsWith("/api/auth") &&
-        (request.method === "POST" || request.method === "PUT");
+      // AUTH is counted by the routes themselves; counting it here as well
+      // would halve the documented limit.
       const type: RateLimitType = pathnameWithoutLocale.startsWith("/api/admin")
         ? "ADMIN"
-        : isAuthMutation
-          ? "AUTH"
-          : "API";
+        : "API";
       const ratelimitResult = await checkRateLimit(request, type);
       if (!ratelimitResult.success) {
         return applyCsp(
