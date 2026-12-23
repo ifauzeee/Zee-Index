@@ -5,6 +5,8 @@ const { mockKv, mockEmitValidated } = vi.hoisted(() => ({
   mockKv: {
     zadd: vi.fn().mockResolvedValue(1),
     zremrangebyscore: vi.fn().mockResolvedValue(0),
+    zremrangebyrank: vi.fn().mockResolvedValue(0),
+    expire: vi.fn().mockResolvedValue(1),
     zrange: vi.fn().mockResolvedValue([]),
     del: vi.fn().mockResolvedValue(1),
   },

@@ -374,6 +374,26 @@ export class InMemoryKV implements KVClient {
     return removed;
   }
 
+  async zremrangebyrank(
+    key: string,
+    start: number,
+    stop: number,
+  ): Promise<number> {
+    const zset = this.sortedSets.get(key);
+    if (!zset) return 0;
+
+    const from = start < 0 ? Math.max(0, zset.size + start) : start;
+    const to = stop < 0 ? zset.size + stop : stop;
+    // Skip the sort when there is nothing to remove: callers trim on each write.
+    if (to < from) return 0;
+
+    const doomed = Array.from(zset.entries())
+      .sort((a, b) => a[1] - b[1])
+      .slice(from, to + 1);
+    for (const [member] of doomed) zset.delete(member);
+    return doomed.length;
+  }
+
   async zcard(key: string): Promise<number> {
     const zset = this.sortedSets.get(key);
     return zset?.size ?? 0;

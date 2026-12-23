@@ -56,6 +56,7 @@ interface RedisClientLike {
   zrevrange(key: string, start: number, stop: number): Promise<string[]>;
   zrange(key: string, start: number, stop: number): Promise<string[]>;
   zremrangebyscore(key: string, min: number, max: number): Promise<number>;
+  zremrangebyrank(key: string, start: number, stop: number): Promise<number>;
   zcard(key: string): Promise<number>;
   zrem(key: string, ...members: string[]): Promise<number>;
   zscore(key: string, member: string): Promise<string | null>;
@@ -398,6 +399,14 @@ export class RedisKV implements KVClient {
     max: number,
   ): Promise<number> {
     return await this.client.zremrangebyscore(key, min, max);
+  }
+
+  async zremrangebyrank(
+    key: string,
+    start: number,
+    stop: number,
+  ): Promise<number> {
+    return await this.client.zremrangebyrank(key, start, stop);
   }
 
   async zcard(key: string): Promise<number> {

@@ -4,7 +4,8 @@ import { logger } from "@/lib/logger";
 import { eventBus } from "@/lib/events/eventBus";
 import { appEventSchema, type AppEvent, type EventType } from "@/lib/telemetry";
 
-const EVENT_RETENTION_MS = 90 * 24 * 60 * 60 * 1000;
+const EVENT_RETENTION_SECONDS = 90 * 24 * 60 * 60;
+export const MAX_HISTORY_ENTRIES = 10_000;
 
 export const EVENT_PIPELINE_KEYS = {
   activityLog: "zee-index:activity-log",
@@ -388,12 +389,18 @@ const activityEventMap: Partial<Record<ActivityType, ActivityEventMapping>> = {
   },
 };
 
-async function trimHistory(
+/**
+ * Bounds a history sorted set by age and size, and gives it a TTL: Redis runs
+ * with volatile-lru, so a key without one can never be evicted.
+ */
+export async function trimHistory(
   key: string,
   newestTimestamp: number,
 ): Promise<void> {
-  const cutoff = newestTimestamp - EVENT_RETENTION_MS;
+  const cutoff = newestTimestamp - EVENT_RETENTION_SECONDS * 1000;
   await kv.zremrangebyscore(key, 0, cutoff);
+  await kv.zremrangebyrank(key, 0, -(MAX_HISTORY_ENTRIES + 1));
+  await kv.expire(key, EVENT_RETENTION_SECONDS);
 }
 
 async function appendActivityLogToPipeline(log: ActivityLog) {

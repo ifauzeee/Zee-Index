@@ -38,6 +38,7 @@ export interface KVClient {
     options?: { rev?: boolean; byScore?: boolean },
   ): Promise<T[]>;
   zremrangebyscore(key: string, min: number, max: number): Promise<number>;
+  zremrangebyrank(key: string, start: number, stop: number): Promise<number>;
   zcard(key: string): Promise<number>;
   zrem(key: string, ...members: string[]): Promise<number>;
   zscore(key: string, member: string): Promise<number | null>;
