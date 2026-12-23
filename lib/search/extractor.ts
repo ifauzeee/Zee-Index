@@ -146,5 +146,26 @@ export function isExtractable(mimeType: string): boolean {
   );
 }
 
+/**
+ * Prisma filter matching the same types as `isExtractable`, so batches are not
+ * filled with files that can never be extracted.
+ */
+export const EXTRACTABLE_MIME_FILTER = [
+  {
+    mimeType: {
+      in: [
+        "application/pdf",
+        "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+        "application/rtf",
+      ],
+    },
+  },
+  ...TEXT_MIME_PREFIXES.map((prefix) => ({
+    mimeType: { startsWith: prefix },
+  })),
+  { mimeType: { endsWith: "+xml" } },
+  { mimeType: { endsWith: "+json" } },
+];
+
 /** Max file size for extraction (used for filtering in indexer). */
 export { MAX_EXTRACT_SIZE };

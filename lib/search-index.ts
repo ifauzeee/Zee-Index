@@ -134,6 +134,16 @@ export async function searchIndexedFiles(opts: {
 }
 
 const BATCH_SIZE = 100;
+const MAX_INT4 = 2_147_483_647;
+
+/**
+ * Drive reports sizes as strings. The column is a 32-bit integer, so larger
+ * files are stored as unknown: one overflow would fail the whole batch.
+ */
+function toIndexedSize(size: string | undefined): number | null {
+  const bytes = Number(size);
+  return Number.isInteger(bytes) && bytes <= MAX_INT4 ? bytes : null;
+}
 
 export async function reindexDrive(): Promise<{
   indexed: number;
@@ -210,7 +220,7 @@ export async function reindexDrive(): Promise<{
               folderId,
               source: "google-drive",
               modifiedTime: file.modifiedTime,
-              size: typeof file.size === "number" ? file.size : null,
+              size: toIndexedSize(file.size),
             });
             if (pending.length >= BATCH_SIZE) {
               const batch = pending.splice(0, BATCH_SIZE);
