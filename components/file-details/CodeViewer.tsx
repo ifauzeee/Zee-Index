@@ -1,10 +1,14 @@
 "use client";
 
 import React, { useState } from "react";
-import Editor from "@monaco-editor/react";
+import Editor, { loader } from "@monaco-editor/react";
 import { cn } from "@/lib/utils";
 import { Copy, Check, FileCode } from "lucide-react";
 import { useAppStore } from "@/lib/store";
+import { MONACO_CDN } from "@/lib/constants";
+
+// Same pinned version the CSP allows, whatever the loader's default is.
+loader.config({ paths: { vs: `${MONACO_CDN}/min/vs` } });
 
 interface CodeViewerProps {
   content: string;

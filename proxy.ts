@@ -7,7 +7,7 @@ import {
   type RateLimitType,
 } from "@/lib/ratelimit";
 import { validateApiKey } from "@/lib/api-key";
-import { ERROR_MESSAGES, SWAGGER_UI_CDN } from "@/lib/constants";
+import { ERROR_MESSAGES, MONACO_CDN, SWAGGER_UI_CDN } from "@/lib/constants";
 import { isAppConfigured } from "@/lib/config";
 import { announceSetupToken } from "@/lib/setup-token";
 import {
@@ -99,11 +99,11 @@ export function createContentSecurityPolicy(
 
   return [
     "default-src 'self'",
-    `script-src 'self' 'nonce-${nonce}'${scriptEval} ${SWAGGER_UI_CDN}/ https://www.google-analytics.com`,
-    `script-src-elem 'self' 'nonce-${nonce}'${scriptEval} ${SWAGGER_UI_CDN}/ https://www.google-analytics.com`,
+    `script-src 'self' 'nonce-${nonce}'${scriptEval} ${SWAGGER_UI_CDN}/ ${MONACO_CDN}/ https://www.google-analytics.com`,
+    `script-src-elem 'self' 'nonce-${nonce}'${scriptEval} ${SWAGGER_UI_CDN}/ ${MONACO_CDN}/ https://www.google-analytics.com`,
     // blob: lets epub.js apply a book's own stylesheets, which it loads as
     // blob URLs into the sandboxed (script-free) reader iframe.
-    `style-src 'self' 'unsafe-inline' blob: https://fonts.googleapis.com ${SWAGGER_UI_CDN}/`,
+    `style-src 'self' 'unsafe-inline' blob: https://fonts.googleapis.com ${SWAGGER_UI_CDN}/ ${MONACO_CDN}/`,
     "font-src 'self' data: https://fonts.gstatic.com",
     "img-src 'self' data: blob: https://*.googleusercontent.com https://drive.google.com https://images.unsplash.com https://image.tmdb.org",
     "media-src 'self' blob: https://*.googleapis.com",

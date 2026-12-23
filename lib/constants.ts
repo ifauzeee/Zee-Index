@@ -108,6 +108,9 @@ export const ARCHIVE_PREVIEW_MAX_BYTES = 50 * 1024 * 1024;
 export const SWAGGER_UI_CDN =
   "https://cdn.jsdelivr.net/npm/swagger-ui-dist@5.17.14";
 
+/** Pinned Monaco editor build; the CSP allows exactly this version. */
+export const MONACO_CDN = "https://cdn.jsdelivr.net/npm/monaco-editor@0.55.1";
+
 export const RATE_LIMITS = {
   API: {
     LIMIT: 500,
