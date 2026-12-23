@@ -50,7 +50,7 @@ export const POST = createAdminRoute(
       };
 
       const response = await fetch(
-        "https://www.googleapis.com/drive/v3/files",
+        "https://www.googleapis.com/drive/v3/files?supportsAllDrives=true",
         {
           method: "POST",
           headers: {

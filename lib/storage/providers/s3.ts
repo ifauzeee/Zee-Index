@@ -398,8 +398,27 @@ export class S3StorageProvider implements StorageProvider {
   }
 
   async deleteFile(fileId: string): Promise<boolean> {
-    const key = this.toKey(fileId);
+    // Not toKey(): that builds folder prefixes and appends a slash, and S3
+    // reports success when asked to delete a key that does not exist.
+    const key = fileId.startsWith(ID_PREFIX)
+      ? fileId.slice(ID_PREFIX.length)
+      : fileId;
+    if (!key) return false;
     try {
+      if (key.endsWith("/")) {
+        // Deleting the marker of a folder with content would remove nothing.
+        const res = await this.client.send(
+          new ListObjectsV2Command({
+            Bucket: this.bucket,
+            Prefix: key,
+            MaxKeys: 2,
+          }),
+        );
+        if (res.Contents?.some((obj) => obj.Key !== key)) {
+          logger.warn({ key }, "S3 delete refused: folder is not empty");
+          return false;
+        }
+      }
       await this.client.send(
         new DeleteObjectCommand({ Bucket: this.bucket, Key: key }),
       );

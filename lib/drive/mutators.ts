@@ -22,14 +22,17 @@ export async function restoreTrash(fileId: string | string[]) {
   const accessToken = await getAccessToken();
 
   const results = await runLimited(ids, (id) =>
-    fetch(`https://www.googleapis.com/drive/v3/files/${id}`, {
-      method: "PATCH",
-      headers: {
-        Authorization: `Bearer ${accessToken}`,
-        "Content-Type": "application/json",
+    fetch(
+      `https://www.googleapis.com/drive/v3/files/${id}?supportsAllDrives=true`,
+      {
+        method: "PATCH",
+        headers: {
+          Authorization: `Bearer ${accessToken}`,
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({ trashed: false }),
       },
-      body: JSON.stringify({ trashed: false }),
-    }),
+    ),
   );
   results.forEach((res) => {
     if (!res.ok) {
@@ -44,10 +47,13 @@ export async function deleteForever(fileId: string | string[]) {
   const accessToken = await getAccessToken();
 
   const results = await runLimited(ids, (id) =>
-    fetch(`https://www.googleapis.com/drive/v3/files/${id}`, {
-      method: "DELETE",
-      headers: { Authorization: `Bearer ${accessToken}` },
-    }),
+    fetch(
+      `https://www.googleapis.com/drive/v3/files/${id}?supportsAllDrives=true`,
+      {
+        method: "DELETE",
+        headers: { Authorization: `Bearer ${accessToken}` },
+      },
+    ),
   );
   results.forEach((res) => {
     if (!res.ok) {

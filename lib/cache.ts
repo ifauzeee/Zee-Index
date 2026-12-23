@@ -1,6 +1,7 @@
 import { kv } from "@/lib/kv";
 import { memoryCache } from "@/lib/memory-cache";
 import { logger } from "@/lib/logger";
+import { REDIS_KEYS } from "@/lib/constants";
 
 const SEARCH_CACHE_VERSION_KEY = "search:cache-version";
 
@@ -34,7 +35,8 @@ export async function invalidateFolderCache(folderId: string) {
 
   try {
     const patterns = [
-      `zee-index:folder-content-v3:${folderId}:*`,
+      // The key is `<prefix><credential hash>:<folder>:<page>`.
+      `${REDIS_KEYS.FOLDER_CONTENT}*:${folderId}:*`,
       `zee-index:folder-path-v7:*`,
       `zee-index:folder-tree*`,
     ];

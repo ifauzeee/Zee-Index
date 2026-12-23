@@ -36,7 +36,7 @@ export const POST = createEditorRoute(
       const parentId = fileDetails.parents[0];
 
       const accessToken = await getAccessToken();
-      const uploadUrl = `https://www.googleapis.com/upload/drive/v3/files/${fileId}?uploadType=media`;
+      const uploadUrl = `https://www.googleapis.com/upload/drive/v3/files/${fileId}?uploadType=media&supportsAllDrives=true`;
 
       const response = await fetch(uploadUrl, {
         method: "PATCH",

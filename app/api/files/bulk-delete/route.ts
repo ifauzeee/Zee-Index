@@ -22,10 +22,13 @@ export const POST = createAdminRoute(
       const accessToken = await getAccessToken();
 
       const batch = fileIds.map((fileId) => {
-        return fetch(`https://www.googleapis.com/drive/v3/files/${fileId}`, {
-          method: "DELETE",
-          headers: { Authorization: `Bearer ${accessToken}` },
-        });
+        return fetch(
+          `https://www.googleapis.com/drive/v3/files/${fileId}?supportsAllDrives=true`,
+          {
+            method: "DELETE",
+            headers: { Authorization: `Bearer ${accessToken}` },
+          },
+        );
       });
 
       const results = await Promise.all(batch);

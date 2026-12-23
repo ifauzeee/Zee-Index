@@ -3,7 +3,12 @@ import { logger } from "@/lib/logger";
 import { getAccessToken } from "@/lib/drive";
 import { GOOGLE_DRIVE_API_BASE_URL } from "@/lib/constants";
 import { fetchWithRetry } from "@/lib/drive/client";
-import { extractText, isExtractable, MAX_EXTRACT_SIZE } from "./extractor";
+import {
+  EXTRACTABLE_MIME_FILTER,
+  extractText,
+  isExtractable,
+  MAX_EXTRACT_SIZE,
+} from "./extractor";
 
 /* ------- public API ---------------------------------------------------- */
 
@@ -85,13 +90,15 @@ export async function indexFileContent(
   if (!buffer) return false;
 
   const text = await extractText(buffer, mimeType, buffer.length);
-  if (!text) return false;
 
   try {
+    // Store "" when there is no usable text (e.g. a scanned PDF). Left as null
+    // it would stay pending and take a slot in every later batch.
     await db.fileIndex.update({
       where: { id: fileId },
-      data: { contentText: text },
+      data: { contentText: text ?? "" },
     });
+    if (!text) return false;
 
     logger.info(
       { fileId, fileName, length: text.length },
@@ -125,6 +132,7 @@ export async function indexAllPendingContent(): Promise<{
       where: {
         contentText: null,
         size: { lte: MAX_EXTRACT_SIZE },
+        OR: EXTRACTABLE_MIME_FILTER,
       },
       take: 200, // process in batches
     });
@@ -134,7 +142,6 @@ export async function indexAllPendingContent(): Promise<{
     }
 
     for (const file of pending) {
-      // Filter by extractable types in memory (Prisma doesn't have this filter)
       if (!isExtractable(file.mimeType)) {
         skipped++;
         continue;

@@ -349,7 +349,7 @@ export async function getFolderPath(
     iterations++;
 
     if (shortcutMap.has(currentId)) {
-      const driveUrl = `${GOOGLE_DRIVE_API_BASE_URL}/files/${currentId}?fields=id,name`;
+      const driveUrl = `${GOOGLE_DRIVE_API_BASE_URL}/files/${currentId}?fields=id,name&supportsAllDrives=true`;
       try {
         const response = await fetchWithRetry(driveUrl, {
           headers: { Authorization: `Bearer ${accessToken}` },

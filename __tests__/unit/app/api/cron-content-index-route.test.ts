@@ -2,11 +2,13 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { NextRequest } from "next/server";
 
 const {
+  mockReindexDrive,
   mockIndexAllPendingContent,
   mockKvAcquireLock,
   mockKvRenewLock,
   mockKvReleaseLock,
 } = vi.hoisted(() => ({
+  mockReindexDrive: vi.fn(),
   mockIndexAllPendingContent: vi.fn(),
   mockKvAcquireLock: vi.fn(),
   mockKvRenewLock: vi.fn(),
@@ -16,6 +18,8 @@ const {
 vi.mock("@/lib/search/indexer", () => ({
   indexAllPendingContent: mockIndexAllPendingContent,
 }));
+
+vi.mock("@/lib/search-index", () => ({ reindexDrive: mockReindexDrive }));
 
 vi.mock("@/lib/kv", () => ({
   kv: {
@@ -40,6 +44,7 @@ describe("app/api/cron/content-index route", () => {
     mockKvAcquireLock.mockResolvedValue(true);
     mockKvRenewLock.mockResolvedValue(true);
     mockKvReleaseLock.mockResolvedValue(true);
+    mockReindexDrive.mockResolvedValue({ indexed: 20, failed: 0 });
     mockIndexAllPendingContent.mockResolvedValue({
       indexed: 10,
       skipped: 2,
@@ -76,6 +81,20 @@ describe("app/api/cron/content-index route", () => {
       skipped: 2,
       failed: 0,
     });
+  });
+
+  it("lists Drive files before extracting their content", async () => {
+    mockReindexDrive.mockResolvedValue({ indexed: 0, failed: 1 });
+
+    const response = await GET(
+      createCronRequest(`Bearer ${process.env.CRON_SECRET}`),
+    );
+
+    expect(mockReindexDrive.mock.invocationCallOrder[0]).toBeLessThan(
+      mockIndexAllPendingContent.mock.invocationCallOrder[0],
+    );
+    // A failed listing must not look like a clean run.
+    expect(response.status).toBe(503);
   });
 
   it("returns 503 when indexing has partial failures", async () => {

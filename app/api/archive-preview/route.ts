@@ -55,7 +55,7 @@ export const GET = createUserRoute(async ({ request, session }) => {
 
   try {
     const accessToken = await getAccessToken();
-    const driveUrl = `https://www.googleapis.com/drive/v3/files/${fileId}?alt=media`;
+    const driveUrl = `https://www.googleapis.com/drive/v3/files/${fileId}?alt=media&supportsAllDrives=true`;
     const fileResponse = await fetch(driveUrl, {
       headers: { Authorization: `Bearer ${accessToken}` },
     });

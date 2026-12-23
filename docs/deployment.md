@@ -141,7 +141,7 @@ Cron endpoints require `Authorization: Bearer $CRON_SECRET`.
 | `/api/cron/storage-check`    | Compares usage with `STORAGE_LIMIT_GB` and emails a warning once          | Yes, by `cron-monitor`             |
 | `/api/cron/activity-cleanup` | Deletes old activity log entries                                          | Yes, by `cron-monitor`             |
 | `/api/cron/weekly-report`    | Emails a weekly activity summary to admins                                | No: schedule it yourself           |
-| `/api/cron/content-index`    | Extracts text from documents into the full-text search index              | No: schedule it yourself           |
+| `/api/cron/content-index`    | Lists Drive files and extracts document text into the search index        | No: schedule it yourself           |
 
 Example host crontab for the two optional jobs:
 

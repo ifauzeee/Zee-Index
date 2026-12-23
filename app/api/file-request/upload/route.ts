@@ -169,7 +169,7 @@ export const POST = createPublicRoute(
               const escapedSubfolder =
                 escapeDriveQueryValue(sanitizedSubfolder);
               const queryStr = `name = '${escapedSubfolder}' and mimeType = 'application/vnd.google-apps.folder' and '${targetFolderId}' in parents and trashed = false`;
-              const searchUrl = `https://www.googleapis.com/drive/v3/files?q=${encodeURIComponent(queryStr)}&fields=files(id)`;
+              const searchUrl = `https://www.googleapis.com/drive/v3/files?q=${encodeURIComponent(queryStr)}&fields=files(id)&supportsAllDrives=true&includeItemsFromAllDrives=true`;
               const searchRes = await fetch(searchUrl, {
                 headers: { Authorization: `Bearer ${accessToken}` },
               });
@@ -185,7 +185,7 @@ export const POST = createPublicRoute(
                 targetFolderId = existingFolderId;
               } else {
                 const createRes = await fetch(
-                  "https://www.googleapis.com/drive/v3/files",
+                  "https://www.googleapis.com/drive/v3/files?supportsAllDrives=true",
                   {
                     method: "POST",
                     headers: {
@@ -224,7 +224,7 @@ export const POST = createPublicRoute(
         };
 
         const response = await fetch(
-          "https://www.googleapis.com/upload/drive/v3/files?uploadType=resumable",
+          "https://www.googleapis.com/upload/drive/v3/files?uploadType=resumable&supportsAllDrives=true",
           {
             method: "POST",
             headers: {
