@@ -1,4 +1,5 @@
 import { useState, useCallback } from "react";
+import { useTranslations } from "next-intl";
 import type { InfiniteData } from "@tanstack/react-query";
 import type { DriveFile } from "@/lib/drive";
 import { getErrorMessage } from "@/lib/errors";
@@ -34,6 +35,7 @@ interface FileListPage {
 type FileListQueryData = InfiniteData<FileListPage>;
 
 export function useFileActions(currentFolderId: string) {
+  const t = useTranslations("FileActions");
   const queryClient = useQueryClient();
   const { addToast, triggerRefresh } = useAppStore();
   const { data: favoriteFiles = [] } = useFavoritesQuery();
@@ -106,7 +108,10 @@ export function useFileActions(currentFolderId: string) {
     }
     const fileToCopy = contextMenu.file;
     setContextMenu(null);
-    addToast({ message: `Copying "${fileToCopy.name}"...`, type: "info" });
+    addToast({
+      message: t("copying", { name: fileToCopy.name }),
+      type: "info",
+    });
     try {
       const response = await fetch("/api/files/copy", {
         method: "POST",
@@ -114,13 +119,12 @@ export function useFileActions(currentFolderId: string) {
         body: JSON.stringify({ fileId: fileToCopy.id }),
       });
       const result = await response.json();
-      if (!response.ok)
-        throw new Error(result.error || "Failed to create copy.");
-      addToast({ message: "File successfully copied!", type: "success" });
+      if (!response.ok) throw new Error(result.error || t("copyFailed"));
+      addToast({ message: t("copied"), type: "success" });
       triggerRefresh();
     } catch (error: unknown) {
       addToast({
-        message: getErrorMessage(error, "Failed to create copy."),
+        message: getErrorMessage(error, t("copyFailed")),
         type: "error",
       });
     }
@@ -148,14 +152,14 @@ export function useFileActions(currentFolderId: string) {
         body: JSON.stringify({ fileId: fileToRename.id, newName }),
       });
       const data = await response.json();
-      if (!response.ok) throw new Error(data.error || "Failed to rename");
+      if (!response.ok) throw new Error(data.error || t("renameFailed"));
 
-      addToast({ message: "Name successfully changed!", type: "success" });
+      addToast({ message: t("renamed"), type: "success" });
       triggerRefresh();
     } catch (error: unknown) {
       restore();
       addToast({
-        message: getErrorMessage(error, "Failed to rename"),
+        message: getErrorMessage(error, t("renameFailed")),
         type: "error",
       });
     }
@@ -177,14 +181,14 @@ export function useFileActions(currentFolderId: string) {
         body: JSON.stringify({ fileId: fileToDelete.id }),
       });
       const data = await response.json();
-      if (!response.ok) throw new Error(data.error || "Failed to delete file");
+      if (!response.ok) throw new Error(data.error || t("deleteFailed"));
 
-      addToast({ message: "File successfully deleted!", type: "success" });
+      addToast({ message: t("deleted"), type: "success" });
       triggerRefresh();
     } catch (error: unknown) {
       restore();
       addToast({
-        message: getErrorMessage(error, "Failed to delete file"),
+        message: getErrorMessage(error, t("deleteFailed")),
         type: "error",
       });
     }
@@ -211,14 +215,14 @@ export function useFileActions(currentFolderId: string) {
         }),
       });
       const data = await response.json();
-      if (!response.ok) throw new Error(data.error || "Failed to move file");
+      if (!response.ok) throw new Error(data.error || t("moveFailed"));
 
-      addToast({ message: "File successfully moved!", type: "success" });
+      addToast({ message: t("moved"), type: "success" });
       triggerRefresh();
     } catch (error: unknown) {
       restore();
       addToast({
-        message: getErrorMessage(error, "Failed to move file"),
+        message: getErrorMessage(error, t("moveFailed")),
         type: "error",
       });
     }

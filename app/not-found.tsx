@@ -1,7 +1,13 @@
 import Link from "next/link";
+import { cookies } from "next/headers";
 import { SearchX } from "lucide-react";
+import { messagesFor } from "@/lib/messages";
 
-export default function RootNotFound() {
+export default async function RootNotFound() {
+  // Outside /[locale], so the visitor's language comes from next-intl's cookie.
+  const locale = (await cookies()).get("NEXT_LOCALE")?.value;
+  const messages = messagesFor(locale).FilePage;
+
   return (
     <main className="bg-background text-foreground min-h-screen flex items-center justify-center p-4">
       <div className="max-w-md w-full space-y-6 text-center">
@@ -12,18 +18,16 @@ export default function RootNotFound() {
         </div>
 
         <h1 className="text-3xl font-bold tracking-tighter sm:text-4xl">
-          Page Not Found
+          {messages.notFoundTitle}
         </h1>
 
-        <p className="text-muted-foreground">
-          The page you are looking for does not exist.
-        </p>
+        <p className="text-muted-foreground">{messages.notFoundMessage}</p>
 
         <Link
           href="/"
           className="inline-flex h-10 items-center justify-center rounded-md bg-primary px-8 text-sm font-medium text-primary-foreground shadow transition-colors hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50"
         >
-          Go Home
+          {messages.goHome}
         </Link>
       </div>
     </main>

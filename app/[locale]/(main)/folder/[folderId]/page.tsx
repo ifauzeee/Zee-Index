@@ -8,6 +8,7 @@ import { getAllowedRootIds, isAccessRestricted } from "@/lib/securityUtils";
 import { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { logger } from "@/lib/logger";
+import { messagesFor } from "@/lib/messages";
 
 export const revalidate = 3600;
 
@@ -18,7 +19,7 @@ async function getUnifiedPath(folderId: string, locale: string) {
     const pathNodes = [
       {
         id: "local-storage:",
-        name: locale === "id" ? "Penyimpanan Lokal" : "Local Storage",
+        name: messagesFor(locale).FolderPath.localStorage,
       },
     ];
 
@@ -84,6 +85,7 @@ export async function generateMetadata(props: {
   params: Promise<{ folderId: string; locale: string }>;
 }): Promise<Metadata> {
   const params = await props.params;
+  const messages = messagesFor(params.locale).FolderPath;
   const folderId = decodeURIComponent(params.folderId);
   // Metadata is public and cached, so only name folders an anonymous
   // visitor could open (Z2-11).
@@ -91,13 +93,13 @@ export async function generateMetadata(props: {
   const path = restricted
     ? []
     : ((await tryGetUnifiedPath(folderId, params.locale)) ?? []);
-  const folderName = path[path.length - 1]?.name || "Folder";
+  const folderName = path[path.length - 1]?.name || messages.folder;
   const appName = process.env.NEXT_PUBLIC_APP_NAME || "Zee Index";
 
-  const description =
-    params.locale === "id"
-      ? `Lihat isi folder ${folderName} di ${appName}. Streaming cepat dan navigasi instan.`
-      : `Explore ${folderName} on ${appName}. High-speed streaming and instant navigation.`;
+  const description = messages.description
+    .replace("{folderName}", () => folderName)
+    .replace("{appName}", () => appName);
+  const image = `/api/og?title=${encodeURIComponent(folderName)}&id=${encodeURIComponent(folderId)}&locale=${params.locale}`;
 
   return {
     title: `${folderName} - ${appName}`,
@@ -107,7 +109,7 @@ export async function generateMetadata(props: {
       description,
       images: [
         {
-          url: `/api/og?title=${encodeURIComponent(folderName)}&id=${encodeURIComponent(folderId)}`,
+          url: image,
           width: 1200,
           height: 630,
         },
@@ -117,9 +119,7 @@ export async function generateMetadata(props: {
       card: "summary_large_image",
       title: `${folderName} - ${appName}`,
       description,
-      images: [
-        `/api/og?title=${encodeURIComponent(folderName)}&id=${encodeURIComponent(folderId)}`,
-      ],
+      images: [image],
     },
   };
 }

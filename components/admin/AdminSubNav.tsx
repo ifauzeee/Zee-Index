@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { useTranslations } from "next-intl";
 import {
   LayoutDashboard,
   Link2,
@@ -15,16 +16,17 @@ import { cn } from "@/lib/utils";
 import { stripLocaleFromPathname } from "@/lib/i18n-config";
 
 const NAV_ITEMS = [
-  { href: "/admin", label: "Dashboard", icon: LayoutDashboard },
-  { href: "/admin/share-links", label: "Share Links", icon: Link2 },
-  { href: "/admin/api-keys", label: "API Keys", icon: Key },
-  { href: "/admin/audit", label: "Audit Trail", icon: ScrollText },
-  { href: "/admin/protected-folders", label: "Protected Folders", icon: Lock },
-  { href: "/admin/incidents", label: "Incidents", icon: ShieldAlert },
-  { href: "/admin/logs", label: "Activity Logs", icon: Clock },
-];
+  { href: "/admin", label: "navDashboard", icon: LayoutDashboard },
+  { href: "/admin/share-links", label: "shareLinks", icon: Link2 },
+  { href: "/admin/api-keys", label: "apiKeys", icon: Key },
+  { href: "/admin/audit", label: "auditTrail", icon: ScrollText },
+  { href: "/admin/protected-folders", label: "protectedFolders", icon: Lock },
+  { href: "/admin/incidents", label: "incidents", icon: ShieldAlert },
+  { href: "/admin/logs", label: "activityLogs", icon: Clock },
+] as const;
 
 export default function AdminSubNav() {
+  const t = useTranslations("AdminPage");
   const pathname = stripLocaleFromPathname(usePathname() ?? "");
 
   if (!pathname.startsWith("/admin")) return null;
@@ -52,7 +54,7 @@ export default function AdminSubNav() {
                 )}
               >
                 <Icon size={15} />
-                {item.label}
+                {t(item.label)}
               </Link>
             );
           })}

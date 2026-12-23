@@ -1,3 +1,4 @@
+import { messagesFor } from "@/lib/messages";
 import { kv } from "@/lib/kv";
 import { memoryCache, CACHE_TTL } from "@/lib/memory-cache";
 import { getAccessToken } from "./auth";
@@ -403,7 +404,7 @@ export async function getFolderPath(
     if (d && d.id) shortcutMap.set(d.id.trim(), d.name || "");
   });
 
-  const driveFallback = locale === "id" ? "Drive Bersama" : "Shared Drive";
+  const driveFallback = messagesFor(locale).FolderPath.sharedDrive;
 
   // An incomplete walk (Drive error mid-way) must not be cached: callers use
   // the topmost node to decide whether the folder is inside an allowed root.

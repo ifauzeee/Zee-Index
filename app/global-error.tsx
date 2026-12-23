@@ -3,9 +3,19 @@
 import { useEffect } from "react";
 import Link from "next/link";
 import { AlertTriangle } from "lucide-react";
-import idMessages from "@/messages/id.json";
-import enMessages from "@/messages/en.json";
+import { DEFAULT_LOCALE, LOCALES, isLocale } from "@/lib/i18n-config";
+import { messagesFor } from "@/lib/messages";
 import { logger } from "@/lib/logger";
+
+function currentLocale() {
+  if (typeof window === "undefined") return DEFAULT_LOCALE;
+  const fromPath = window.location.pathname.split("/")[1];
+  if (isLocale(fromPath)) return fromPath;
+  const language = navigator.language.slice(0, 2);
+  return (
+    LOCALES.find((locale) => locale.startsWith(language)) ?? DEFAULT_LOCALE
+  );
+}
 
 export default function GlobalError({
   error,
@@ -14,19 +24,16 @@ export default function GlobalError({
   error: Error & { digest?: string };
   reset: () => void;
 }) {
-  const locale =
-    typeof navigator !== "undefined" && navigator.language.startsWith("id")
-      ? "id"
-      : "en";
-  const messages =
-    locale === "id" ? idMessages.GlobalError : enMessages.GlobalError;
+  // This replaces the root layout, so there is no next-intl provider.
+  const locale = currentLocale();
+  const messages = messagesFor(locale).GlobalError;
 
   useEffect(() => {
     logger.error({ err: error }, "[GlobalError] Unhandled error");
   }, [error]);
 
   return (
-    <html>
+    <html lang={locale}>
       <body className="bg-background text-foreground min-h-screen flex items-center justify-center p-4">
         <div className="max-w-md w-full space-y-6 text-center">
           <div className="flex justify-center">

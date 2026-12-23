@@ -1,8 +1,7 @@
 import { logger } from "@/lib/logger";
 import { ImageResponse } from "next/og";
 import { createPublicRoute } from "@/lib/api-middleware";
-import idMessages from "@/messages/id.json";
-import enMessages from "@/messages/en.json";
+import { messagesFor } from "@/lib/messages";
 
 export const runtime = "nodejs";
 
@@ -23,9 +22,7 @@ export const GET = createPublicRoute(
       const { searchParams } = new URL(request.url);
       const title = clampOgTitle(searchParams.get("title"));
       const appName = process.env.NEXT_PUBLIC_APP_NAME || "Zee Index";
-      const locale = searchParams.get("locale") === "id" ? "id" : "en";
-      const messages =
-        locale === "id" ? idMessages.OgImage : enMessages.OgImage;
+      const messages = messagesFor(searchParams.get("locale")).OgImage;
 
       return new ImageResponse(
         <div

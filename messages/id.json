@@ -2,6 +2,34 @@
   "LocaleSwitcher": {
     "label": "Bahasa"
   },
+  "CodeViewer": {
+    "copy": "Salin",
+    "copied": "Tersalin",
+    "copiedToast": "Kode disalin ke papan klip",
+    "smallerText": "Perkecil teks",
+    "largerText": "Perbesar teks"
+  },
+  "FileActions": {
+    "copying": "Menyalin \"{name}\"...",
+    "copied": "File berhasil disalin.",
+    "copyFailed": "Gagal menyalin file.",
+    "renamed": "Nama berhasil diubah.",
+    "renameFailed": "Gagal mengubah nama.",
+    "deleted": "File berhasil dihapus.",
+    "deleteFailed": "Gagal menghapus file.",
+    "moved": "File berhasil dipindahkan.",
+    "moveFailed": "Gagal memindahkan file."
+  },
+  "FolderPath": {
+    "home": "Beranda",
+    "localStorage": "Penyimpanan Lokal",
+    "sharedDrive": "Drive Bersama",
+    "lockedFolder": "Folder terkunci",
+    "folderIdMissing": "Parameter folderId tidak ditemukan.",
+    "notFound": "Folder tidak ditemukan.",
+    "folder": "Folder",
+    "description": "Lihat isi folder {folderName} di {appName}. Streaming cepat dan navigasi instan."
+  },
   "FileBrowser": {
     "sortName": "Nama",
     "sortDate": "Tanggal",
@@ -24,6 +52,11 @@
     "errorFallback": "Gagal mengambil data file."
   },
   "Common": {
+    "confirmTitle": "Konfirmasi",
+    "noticeTitle": "Pemberitahuan",
+    "confirmAction": "Ya, Lanjutkan",
+    "cancel": "Batal",
+    "ok": "OK",
     "loading": "Memuat...",
     "error": "Kesalahan",
     "light": "Terang",
@@ -183,6 +216,7 @@
     "emptyFile": "File kosong tidak bisa diunggah"
   },
   "MoveModal": {
+    "backToParent": "Kembali ke folder induk",
     "title": "Pindahkan <b>{itemName}</b>",
     "selectDest": "Pilih folder tujuan:",
     "noSubfolders": "Tidak ada subfolder",
@@ -209,6 +243,7 @@
     "week1": "1 Minggu"
   },
   "FileDetail": {
+    "confidentialView": "Tampilan Rahasia",
     "back": "Kembali",
     "save": "Simpan",
     "saving": "Menyimpan...",
@@ -226,12 +261,16 @@
     "loadFailed": "Gagal memuat isi file"
   },
   "RenameModal": {
+    "nameLabel": "Nama baru",
     "title": "Ganti Nama File",
     "save": "Simpan",
     "saving": "Menyimpan...",
     "cancel": "Batal"
   },
   "InfoPanel": {
+    "removeTag": "Hapus tag {tag}",
+    "submitTag": "Tambah tag",
+    "removeSubtitle": "Hapus subtitle {label}",
     "editImage": "Edit Gambar",
     "history": "Riwayat",
     "fileInfo": "Informasi File",
@@ -389,6 +428,58 @@
     "browseAllFiles": "Jelajahi Semua File"
   },
   "AdminPage": {
+    "navDashboard": "Dasbor",
+    "apiKeys": "API Key",
+    "auditTrail": "Jejak Audit",
+    "protectedFolders": "Folder Terlindungi",
+    "incidents": "Insiden",
+    "activityLogs": "Log Aktivitas",
+    "permissions": "Izin",
+    "permFullAccess": "Akses Penuh",
+    "permReadFiles": "Baca File",
+    "permWriteFiles": "Tulis File",
+    "permSearch": "Pencarian",
+    "permDownload": "Unduh",
+    "keyPrefix": "Awalan",
+    "keyRevoked": "Dicabut",
+    "copyKey": "Salin API key",
+    "close": "Tutup",
+    "item": "Item",
+    "path": "Lokasi",
+    "hoursLeft": "{hours} jam lagi",
+    "daysLeft": "{days} hari lagi",
+    "incidentMonitor": "Pemantau Insiden",
+    "incidentOpenCount": "{count} terbuka",
+    "evaluateRules": "Jalankan Aturan",
+    "refresh": "Muat Ulang",
+    "incidentOpen": "Terbuka",
+    "incidentAcknowledged": "Diketahui",
+    "incidentResolved": "Selesai",
+    "severityWarning": "Peringatan",
+    "severityError": "Error",
+    "severityCritical": "Kritis",
+    "incidentRule": "Aturan:",
+    "incidentTriggered": "Terpicu:",
+    "incidentAcknowledgedBy": "Diketahui oleh: {name}",
+    "incidentResolvedBy": "Diselesaikan oleh: {name}",
+    "acknowledge": "Tandai Diketahui",
+    "resolve": "Selesaikan",
+    "pageRange": "{from}–{to} dari {total}",
+    "previousPage": "Halaman sebelumnya",
+    "nextPage": "Halaman berikutnya",
+    "removeEditorConfirm": "Yakin ingin menghapus {email} dari daftar editor?",
+    "adminAdded": "Admin ditambahkan.",
+    "adminRemoved": "Admin dihapus.",
+    "adminAddFailed": "Gagal menambahkan admin.",
+    "adminRemoveFailed": "Gagal menghapus admin.",
+    "editorAdded": "Editor ditambahkan.",
+    "editorRemoved": "Editor dihapus.",
+    "editorAddFailed": "Gagal menambahkan editor.",
+    "editorRemoveFailed": "Gagal menghapus editor.",
+    "shareLinkDeleted": "Tautan dihapus.",
+    "requestLinkDeleted": "Tautan permintaan dihapus.",
+    "requestLinkDeleteFailed": "Gagal menghapus tautan permintaan.",
+    "configSaveFailed": "Gagal menyimpan pengaturan.",
     "title": "Dasbor Admin",
     "subtitle": "Kelola file dan pengguna",
     "summary": "Ringkasan",
@@ -737,6 +828,7 @@
     "delete": "Hapus"
   },
   "UserFolderAccessManager": {
+    "refresh": "Muat Ulang",
     "accessManagement": "Manajemen Akses",
     "requests": "Permintaan Masuk",
     "activeAccess": "Akses Aktif",
@@ -762,6 +854,7 @@
     "processFailed": "Gagal memproses"
   },
   "ManualDrivesManager": {
+    "loadFailed": "Gagal memuat daftar drive.",
     "title": "Manajemen Drive Bersama",
     "addShortcut": "Tambah Shortcut Manual",
     "folderId": "Folder ID",
@@ -1046,6 +1139,14 @@
     "errorId": "Error ID"
   },
   "AuditDashboard": {
+    "totalLogs": "Total Log",
+    "last24h": "24 Jam Terakhir",
+    "last7Days": "7 Hari Terakhir",
+    "errors": "Error",
+    "breakdown": "Rincian Aktivitas",
+    "entryCount": "{count} entri log",
+    "entryCountFiltered": "{filtered} dari {count} entri log",
+    "loadFailed": "Gagal memuat log audit",
     "title": "Log Audit",
     "subtitle": "Pantau aktivitas sistem dan akses file",
     "refresh": "Segarkan",
@@ -1250,6 +1351,17 @@
     "resetZoom": "Reset Zoom"
   },
   "GlobalAudioPlayer": {
+    "closeQueue": "Tutup antrean",
+    "toggleQueue": "Antrean putar",
+    "removeFromQueue": "Hapus {name} dari antrean",
+    "seek": "Posisi putar",
+    "previous": "Lagu sebelumnya",
+    "next": "Lagu berikutnya",
+    "play": "Putar",
+    "pause": "Jeda",
+    "mute": "Bisukan",
+    "unmute": "Bunyikan",
+    "close": "Tutup pemutar",
     "queue": "Antrean Putar ({count})",
     "loadFailed": "Gagal memuat audio"
   },
@@ -1317,6 +1429,8 @@
     "moveSuccess": "Item berhasil dipindahkan"
   },
   "FolderReadme": {
+    "edit": "Edit",
+    "toggle": "Tampilkan atau sembunyikan README",
     "loadFailed": "Gagal memuat README",
     "saveSuccess": "README berhasil disimpan",
     "saveFailed": "Gagal menyimpan README",

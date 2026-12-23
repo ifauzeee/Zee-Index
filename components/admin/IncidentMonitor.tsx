@@ -53,42 +53,38 @@ interface ListResponse {
 
 type StatusFilter = "all" | IncidentStatus;
 
-const SEVERITY_CONFIG: Record<
-  IncidentSeverity,
-  { icon: typeof AlertTriangle; label: string; class: string }
-> = {
+const SEVERITY_CONFIG = {
   warning: {
     icon: AlertTriangle,
-    label: "Warning",
+    label: "severityWarning",
     class: "text-amber-500 bg-amber-500/10 border-amber-500/20",
   },
   error: {
     icon: AlertCircle,
-    label: "Error",
+    label: "severityError",
     class: "text-orange-500 bg-orange-500/10 border-orange-500/20",
   },
   critical: {
     icon: AlertOctagon,
-    label: "Critical",
+    label: "severityCritical",
     class: "text-red-500 bg-red-500/10 border-red-500/20",
   },
-};
+} as const satisfies Record<IncidentSeverity, object>;
 
-const STATUS_CONFIG: Record<IncidentStatus, { label: string; class: string }> =
-  {
-    open: {
-      label: "Open",
-      class: "text-red-400 bg-red-900/30 border-red-800/30",
-    },
-    acknowledged: {
-      label: "Acknowledged",
-      class: "text-amber-400 bg-amber-900/30 border-amber-800/30",
-    },
-    resolved: {
-      label: "Resolved",
-      class: "text-emerald-400 bg-emerald-900/30 border-emerald-800/30",
-    },
-  };
+const STATUS_CONFIG = {
+  open: {
+    label: "incidentOpen",
+    class: "text-red-400 bg-red-900/30 border-red-800/30",
+  },
+  acknowledged: {
+    label: "incidentAcknowledged",
+    class: "text-amber-400 bg-amber-900/30 border-amber-800/30",
+  },
+  resolved: {
+    label: "incidentResolved",
+    class: "text-emerald-400 bg-emerald-900/30 border-emerald-800/30",
+  },
+} as const satisfies Record<IncidentStatus, object>;
 
 const ITEMS_PER_PAGE = 20;
 
@@ -182,7 +178,7 @@ export default function IncidentMonitor() {
         <div className="flex items-center justify-between mb-8">
           <div>
             <h1 className="text-3xl font-bold text-white tracking-tight">
-              Incident Monitor
+              {t("incidentMonitor")}
             </h1>
             <p className="text-gray-400 mt-1">{t("incidentSubtitle")}</p>
           </div>
@@ -191,7 +187,7 @@ export default function IncidentMonitor() {
             {openCount > 0 && (
               <div className="flex items-center gap-1.5 px-3 py-1.5 bg-red-900/30 border border-red-800/30 rounded-lg text-red-300 text-sm">
                 <Bell className="w-4 h-4" />
-                <span className="font-semibold">{openCount}</span> open
+                {t("incidentOpenCount", { count: openCount })}
               </div>
             )}
             <button
@@ -204,7 +200,7 @@ export default function IncidentMonitor() {
               ) : (
                 <Play className="w-4 h-4" />
               )}
-              Evaluate Rules
+              {t("evaluateRules")}
             </button>
             <button
               onClick={fetchIncidents}
@@ -214,7 +210,7 @@ export default function IncidentMonitor() {
               <RefreshCw
                 className={`w-4 h-4 ${loading ? "animate-spin" : ""}`}
               />
-              Refresh
+              {t("refresh")}
             </button>
           </div>
         </div>
@@ -238,10 +234,7 @@ export default function IncidentMonitor() {
                   : "bg-gray-800 text-gray-400 hover:bg-gray-700"
               }`}
             >
-              {s === "all" && t("all")}
-              {s === "open" && "Open"}
-              {s === "acknowledged" && "Acknowledged"}
-              {s === "resolved" && "Resolved"}
+              {t(s === "all" ? "all" : STATUS_CONFIG[s].label)}
             </button>
           ))}
         </div>
@@ -281,12 +274,12 @@ export default function IncidentMonitor() {
                           <span
                             className={`text-[10px] font-semibold px-2 py-0.5 rounded-full border ${sevCfg.class}`}
                           >
-                            {SEVERITY_CONFIG[inc.severity].label}
+                            {t(sevCfg.label)}
                           </span>
                           <span
                             className={`text-[10px] font-semibold px-2 py-0.5 rounded-full border ${statusCfg.class}`}
                           >
-                            {statusCfg.label}
+                            {t(statusCfg.label)}
                           </span>
                         </div>
                         <p className="text-gray-400 text-sm mt-1 line-clamp-2">
@@ -294,13 +287,13 @@ export default function IncidentMonitor() {
                         </p>
                         <div className="flex items-center gap-4 mt-2 text-xs text-gray-500">
                           <span>
-                            Rule:{" "}
+                            {t("incidentRule")}{" "}
                             <code className="text-gray-400 font-mono">
                               {inc.ruleId}
                             </code>
                           </span>
                           <span>
-                            Triggered:{" "}
+                            {t("incidentTriggered")}{" "}
                             {format(
                               new Date(inc.lastTriggeredAt),
                               "dd MMM HH:mm",
@@ -308,10 +301,18 @@ export default function IncidentMonitor() {
                             (x{inc.triggerCount})
                           </span>
                           {inc.acknowledgedBy && (
-                            <span>By: {inc.acknowledgedBy}</span>
+                            <span>
+                              {t("incidentAcknowledgedBy", {
+                                name: inc.acknowledgedBy,
+                              })}
+                            </span>
                           )}
                           {inc.resolvedBy && (
-                            <span>Resolved by: {inc.resolvedBy}</span>
+                            <span>
+                              {t("incidentResolvedBy", {
+                                name: inc.resolvedBy,
+                              })}
+                            </span>
                           )}
                         </div>
                       </div>
@@ -331,7 +332,7 @@ export default function IncidentMonitor() {
                           ) : (
                             <Eye className="w-3.5 h-3.5" />
                           )}
-                          Acknowledge
+                          {t("acknowledge")}
                         </button>
                       )}
                       {(inc.status === "open" ||
@@ -346,7 +347,7 @@ export default function IncidentMonitor() {
                           ) : (
                             <CheckCircle2 className="w-3.5 h-3.5" />
                           )}
-                          Resolve
+                          {t("resolve")}
                         </button>
                       )}
                     </div>
@@ -361,14 +362,21 @@ export default function IncidentMonitor() {
         {totalPages > 1 && !loading && (
           <div className="flex items-center justify-between mt-6 pt-4 border-t border-gray-800">
             <span className="text-sm text-gray-500">
-              {offset + 1}–{Math.min(offset + ITEMS_PER_PAGE, total)} of {total}
+              {t("pageRange", {
+                from: offset + 1,
+                to: Math.min(offset + ITEMS_PER_PAGE, total),
+                total,
+              })}
               {statusFilter === "all" && (
-                <span className="ml-2 text-gray-600">({openCount} open)</span>
+                <span className="ml-2 text-gray-600">
+                  ({t("incidentOpenCount", { count: openCount })})
+                </span>
               )}
             </span>
             <div className="flex items-center gap-2">
               <button
                 onClick={() => goToPage(currentPage - 1)}
+                aria-label={t("previousPage")}
                 disabled={currentPage === 1}
                 className="p-2 rounded-lg bg-gray-800 text-gray-400 hover:bg-gray-700 disabled:opacity-30 transition-colors"
               >
@@ -379,6 +387,7 @@ export default function IncidentMonitor() {
               </span>
               <button
                 onClick={() => goToPage(currentPage + 1)}
+                aria-label={t("nextPage")}
                 disabled={currentPage === totalPages}
                 className="p-2 rounded-lg bg-gray-800 text-gray-400 hover:bg-gray-700 disabled:opacity-30 transition-colors"
               >

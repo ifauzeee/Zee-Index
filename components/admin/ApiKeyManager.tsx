@@ -32,12 +32,12 @@ interface ApiKeyItem {
 }
 
 const AVAILABLE_PERMISSIONS = [
-  { id: "*", label: "Full Access" },
-  { id: "files:read", label: "Read Files" },
-  { id: "files:write", label: "Write Files" },
-  { id: "search", label: "Search" },
-  { id: "download", label: "Download" },
-];
+  { id: "*", label: "permFullAccess" },
+  { id: "files:read", label: "permReadFiles" },
+  { id: "files:write", label: "permWriteFiles" },
+  { id: "search", label: "permSearch" },
+  { id: "download", label: "permDownload" },
+] as const;
 
 export default function ApiKeyManager() {
   const [keys, setKeys] = useState<ApiKeyItem[]>([]);
@@ -175,7 +175,7 @@ export default function ApiKeyManager() {
         <div className="flex items-center justify-between mb-8">
           <div>
             <h1 className="text-3xl font-bold text-white tracking-tight flex items-center gap-3">
-              API Keys
+              {t("apiKeys")}
               {isRefetching && (
                 <Loader2 className="w-5 h-5 text-gray-400 animate-spin" />
               )}
@@ -220,6 +220,7 @@ export default function ApiKeyManager() {
               </code>
               <button
                 onClick={handleCopy}
+                aria-label={t("copyKey")}
                 className="p-2 bg-emerald-700 hover:bg-emerald-600 text-white rounded transition-colors"
               >
                 {copied ? (
@@ -245,6 +246,7 @@ export default function ApiKeyManager() {
               </h3>
               <button
                 onClick={() => setShowCreate(false)}
+                aria-label={t("close")}
                 className="p-1 hover:bg-gray-700 rounded"
               >
                 <X className="w-4 h-4 text-gray-400" />
@@ -252,10 +254,14 @@ export default function ApiKeyManager() {
             </div>
 
             <div className="mb-4">
-              <label className="block text-sm text-gray-300 mb-1">
+              <label
+                htmlFor="api-key-name"
+                className="block text-sm text-gray-300 mb-1"
+              >
                 {t("name")}
               </label>
               <input
+                id="api-key-name"
                 value={newName}
                 onChange={(e) => setNewName(e.target.value)}
                 placeholder={t("apiKeyNamePlaceholder")}
@@ -264,21 +270,22 @@ export default function ApiKeyManager() {
             </div>
 
             <div className="mb-4">
-              <label className="block text-sm text-gray-300 mb-2">
-                Permissions
-              </label>
+              <p className="block text-sm text-gray-300 mb-2">
+                {t("permissions")}
+              </p>
               <div className="flex flex-wrap gap-2">
                 {AVAILABLE_PERMISSIONS.map((p) => (
                   <button
                     key={p.id}
                     onClick={() => togglePerm(p.id)}
+                    aria-pressed={newPerms.includes(p.id)}
                     className={`px-3 py-1.5 rounded text-sm transition-colors ${
                       newPerms.includes(p.id)
                         ? "bg-indigo-600 text-white"
                         : "bg-gray-700 text-gray-300 hover:bg-gray-600"
                     }`}
                   >
-                    {p.label}
+                    {t(p.label)}
                   </button>
                 ))}
               </div>
@@ -305,7 +312,7 @@ export default function ApiKeyManager() {
             },
             {
               key: "keyPrefix",
-              header: "Prefix",
+              header: t("keyPrefix"),
               render: (key) => (
                 <span className="font-mono text-gray-400">
                   {key.keyPrefix}...
@@ -314,7 +321,7 @@ export default function ApiKeyManager() {
             },
             {
               key: "permissions",
-              header: "Permissions",
+              header: t("permissions"),
               render: (key) => (
                 <div className="flex flex-wrap gap-1">
                   {key.permissions.map((p) => (
@@ -354,9 +361,13 @@ export default function ApiKeyManager() {
               header: t("status"),
               render: (key) =>
                 key.revoked ? (
-                  <span className="text-red-400 text-xs">Revoked</span>
+                  <span className="text-red-400 text-xs">
+                    {t("keyRevoked")}
+                  </span>
                 ) : (
-                  <span className="text-emerald-400 text-xs">Active</span>
+                  <span className="text-emerald-400 text-xs">
+                    {t("active")}
+                  </span>
                 ),
             },
             {

@@ -132,10 +132,15 @@ export default function FolderReadme({ fileId }: FolderReadmeProps) {
               className="inline-flex items-center gap-1.5 rounded-md px-2 py-1 text-xs text-muted-foreground transition-colors hover:bg-background hover:text-foreground"
             >
               {isEditing ? <X size={14} /> : <Edit3 size={14} />}
-              {isEditing ? t("cancel") : "Edit"}
+              {isEditing ? t("cancel") : t("edit")}
             </button>
           )}
-          <button className="text-muted-foreground hover:text-foreground">
+          <button
+            type="button"
+            className="text-muted-foreground hover:text-foreground"
+            aria-label={t("toggle")}
+            aria-expanded={isExpanded}
+          >
             {isExpanded ? <ChevronUp size={16} /> : <ChevronDown size={16} />}
           </button>
         </div>
