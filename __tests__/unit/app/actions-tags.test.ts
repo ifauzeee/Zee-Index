@@ -1,24 +1,22 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const { mockGetVerifiedSession, mockIsAccessRestricted, mockKv } = vi.hoisted(
-  () => ({
-    mockGetVerifiedSession: vi.fn(),
-    mockIsAccessRestricted: vi.fn(),
-    mockKv: {
-      smembers: vi.fn(),
-      sadd: vi.fn(),
-      srem: vi.fn(),
-      scard: vi.fn(),
-    },
-  }),
-);
+const { mockGetVerifiedSession, mockIsRestricted, mockKv } = vi.hoisted(() => ({
+  mockGetVerifiedSession: vi.fn(),
+  mockIsRestricted: vi.fn(),
+  mockKv: {
+    smembers: vi.fn(),
+    sadd: vi.fn(),
+    srem: vi.fn(),
+    scard: vi.fn(),
+  },
+}));
 
 vi.mock("@/lib/verified-session", () => ({
   getVerifiedSession: mockGetVerifiedSession,
 }));
 
-vi.mock("@/lib/securityUtils", () => ({
-  isAccessRestricted: mockIsAccessRestricted,
+vi.mock("@/lib/viewer-access", () => ({
+  getViewerRestriction: async () => mockIsRestricted,
 }));
 
 vi.mock("@/lib/kv", () => ({ kv: mockKv }));
@@ -31,13 +29,13 @@ vi.mock("next-intl/server", () => ({
 
 import { addTag, getTags, removeTag } from "@/app/actions/tags";
 
-const SESSION = { user: { email: "user@example.com", role: "USER" } };
+const SESSION = { user: { email: "editor@example.com", role: "EDITOR" } };
 
 describe("app/actions/tags", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     mockGetVerifiedSession.mockResolvedValue(SESSION);
-    mockIsAccessRestricted.mockResolvedValue(false);
+    mockIsRestricted.mockResolvedValue(false);
     mockKv.scard.mockResolvedValue(0);
   });
 
@@ -52,11 +50,27 @@ describe("app/actions/tags", () => {
   });
 
   it("refuses access to a file the user cannot reach", async () => {
-    mockIsAccessRestricted.mockResolvedValue(true);
+    mockIsRestricted.mockResolvedValue(true);
 
     await expect(addTag("protected-id", "tag")).rejects.toThrow("accessDenied");
     expect(mockKv.sadd).not.toHaveBeenCalled();
   });
+
+  it.each(["USER", "GUEST"])(
+    "lets a %s read but not change tags",
+    async (role) => {
+      mockGetVerifiedSession.mockResolvedValue({
+        user: { email: "user@example.com", role },
+      });
+      mockKv.smembers.mockResolvedValue(["a"]);
+
+      await expect(getTags("file-1")).resolves.toEqual({ tags: ["a"] });
+      await expect(addTag("file-1", "b")).rejects.toThrow("accessDenied");
+      await expect(removeTag("file-1", "a")).rejects.toThrow("accessDenied");
+      expect(mockKv.sadd).not.toHaveBeenCalled();
+      expect(mockKv.srem).not.toHaveBeenCalled();
+    },
+  );
 
   it("rejects a file id that is not a plain Drive id", async () => {
     await expect(getTags("../../evil key")).rejects.toThrow("invalidInput");
