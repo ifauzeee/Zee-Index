@@ -35,6 +35,7 @@ vi.mock("@/lib/api-middleware", () => ({
 
 vi.mock("@/lib/auth", () => ({
   validateShareToken: mockValidateShareToken,
+  isPrivateFolder: (id: string) => id === "private-folder",
   collectAccessTokens: mockCollectAccessTokens,
 }));
 
@@ -96,6 +97,19 @@ describe("app/api/folderpath route", () => {
       { id: "local-storage:movies/", name: "movies" },
       { id: "local-storage:movies/action/", name: "action" },
     ]);
+  });
+
+  it("asks anonymous visitors to sign in for a private folder", async () => {
+    sessionRef.current = null;
+
+    const response = await GET(
+      new NextRequest(
+        "http://localhost:3000/api/folderpath?folderId=private-folder%2526x",
+      ),
+    );
+
+    expect(response.status).toBe(401);
+    expect(mockGetFolderPath).not.toHaveBeenCalled();
   });
 
   it("returns 400 when folderId is missing", async () => {
