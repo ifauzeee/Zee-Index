@@ -229,7 +229,7 @@ npx playwright install
 E2E_ADMIN_EMAIL=you@example.com E2E_ADMIN_PASSWORD=dev-password-123 pnpm test:e2e
 ```
 
-Playwright starts the app and runs Chromium, Firefox and WebKit locally (CI runs Chromium only). See `.github/workflows/ci.yml` for the environment CI uses.
+Playwright starts the app with the files in `e2e/fixtures/storage` as local storage and runs Chromium, Firefox and WebKit locally (CI runs Chromium only). See `.github/workflows/ci.yml` for the environment CI uses.
 
 ## Continuous integration
 
@@ -239,9 +239,9 @@ Playwright starts the app and runs Chromium, Firefox and WebKit locally (CI runs
 2. `pnpm audit --audit-level=high`
 3. `pnpm check:env`
 4. `prisma generate` and `prisma migrate deploy`
-5. lint, `check:i18n`, typecheck
+5. formatting, lint, `check:i18n`, typecheck
 6. unit tests (`pnpm test -- run`)
 7. production build and bundle budget (`check:bundle`)
-8. Playwright end-to-end tests (Chromium)
+8. Playwright end-to-end tests (Chromium) against that build
 
 A separate workflow builds the Docker image. Workflows run with `contents: read` permissions, and third-party actions are pinned by commit SHA.

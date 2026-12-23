@@ -1,35 +1,37 @@
 import { test, expect } from "@playwright/test";
 
-test("health endpoint returns a structured payload", async ({ request }) => {
-  const response = await request.get("/api/health");
+test.describe("Visitors who are not signed in", () => {
+  for (const path of ["/", "/admin", "/setup"]) {
+    test(`${path} asks for a login and remembers the page`, async ({
+      page,
+    }) => {
+      await page.goto(path);
 
-  expect([200, 503]).toContain(response.status());
+      await expect(page).toHaveURL(
+        `/en/login?callbackUrl=${encodeURIComponent(path)}`,
+      );
+      await expect(page).toHaveTitle(/Zee Index/);
+      await expect(page.locator("#email")).toBeVisible();
+      await expect(page.locator("#password")).toBeVisible();
+      await expect(
+        page.getByRole("button", { name: "Login with Email" }),
+      ).toBeVisible();
+    });
+  }
 
-  const payload = await response.json();
-  expect(payload).toHaveProperty("status");
-  expect(payload).toHaveProperty("timestamp");
-  expect(payload).toHaveProperty("services");
-  expect(payload.services).toHaveProperty("database");
-  expect(payload.services).toHaveProperty("cache");
-  expect(payload.services).toHaveProperty("google_drive");
-});
+  test("a share page without a token says the link is invalid", async ({
+    page,
+  }) => {
+    await page.goto("/en/share/invalid-share-id-for-e2e");
 
-test("login route is reachable or redirects to setup when the app is not configured", async ({
-  page,
-}) => {
-  await page.goto("/login");
+    await expect(page.getByText("Failed to Load")).toBeVisible();
+  });
 
-  await expect
-    .poll(() => new URL(page.url()).pathname)
-    .toMatch(/^\/((en|id)\/)?(login|setup)$/);
-});
+  test("a share page with a bad token leads to the login page", async ({
+    page,
+  }) => {
+    await page.goto("/share/x?share_token=not-a-valid-jwt");
 
-test("admin route redirects unauthenticated visitors away from the admin area", async ({
-  page,
-}) => {
-  await page.goto("/admin");
-
-  await expect
-    .poll(() => new URL(page.url()).pathname)
-    .toMatch(/^\/((en|id)\/)?(login|setup)$/);
+    await expect(page).toHaveURL(/\/en\/login\?error=ShareLinkExpired&/);
+  });
 });

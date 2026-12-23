@@ -69,11 +69,9 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
-      # Advisory only: registry outages (e.g. socket timeout) must not block
-      # merges. Dependabot (weekly) remains the enforcement backstop.
+      # A registry outage must not block merges, a known hole must.
       - name: Audit dependencies
-        continue-on-error: true
-        run: pnpm audit --audit-level=high
+        run: pnpm audit --audit-level=high --ignore-registry-errors
 
       - name: Check env sync
         run: pnpm check:env
@@ -83,6 +81,9 @@ jobs:
 
       - name: Apply database migrations
         run: pnpm prisma migrate deploy
+
+      - name: Check formatting
+        run: pnpm format:check
 
       - name: Lint
         run: pnpm lint
