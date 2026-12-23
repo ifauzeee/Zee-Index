@@ -56,7 +56,7 @@ export default function DriveList({ drives, t }: DriveListProps) {
                 key={drive.id}
                 onClick={() => {
                   setNavigatingId(drive.id);
-                  router.push(`/folder/${drive.id}`);
+                  router.push(`/folder/${encodeURIComponent(drive.id)}`);
                   if (window.innerWidth < 1024) setSidebarOpen(false);
                 }}
                 className={cn(

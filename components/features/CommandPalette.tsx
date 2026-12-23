@@ -1,4 +1,5 @@
 "use client";
+import { getItemHref } from "@/lib/file-location";
 import * as React from "react";
 import { Command } from "cmdk";
 import { useRouter } from "next/navigation";
@@ -122,21 +123,17 @@ export default function CommandPalette() {
                 value={`${file.name} ${file.id}`}
                 onSelect={() =>
                   runCommand(() => {
-                    if (
-                      file.mimeType === "application/vnd.google-apps.folder"
-                    ) {
-                      router.push(`/folder/${file.id}`);
-                    } else {
-                      const parentId =
-                        file.parents?.[0] ||
-                        process.env.NEXT_PUBLIC_ROOT_FOLDER_ID;
-                      const slug = encodeURIComponent(
-                        file.name.replace(/\s+/g, "-").toLowerCase(),
-                      );
-                      router.push(
-                        `/folder/${parentId}/file/${file.id}/${slug}`,
-                      );
-                    }
+                    const href = getItemHref({
+                      ...file,
+                      isFolder:
+                        file.mimeType === "application/vnd.google-apps.folder",
+                      parents:
+                        file.parents ??
+                        [process.env.NEXT_PUBLIC_ROOT_FOLDER_ID].filter(
+                          (id) => id !== undefined,
+                        ),
+                    });
+                    if (href) router.push(href);
                   })
                 }
                 className={itemClass}

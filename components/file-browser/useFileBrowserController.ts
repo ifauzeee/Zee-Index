@@ -293,7 +293,7 @@ export function useFileBrowserController({
       let folderUrl =
         folderId === process.env.NEXT_PUBLIC_ROOT_FOLDER_ID
           ? "/"
-          : `/folder/${folderId}`;
+          : `/folder/${encodeURIComponent(folderId)}`;
       if (shareToken) {
         folderUrl += `?share_token=${shareToken}`;
       }
@@ -344,7 +344,7 @@ export function useFileBrowserController({
         return;
       }
 
-      let destinationUrl = `/folder/${currentFolderId}/file/${file.id}/${createSlug(
+      let destinationUrl = `/folder/${encodeURIComponent(currentFolderId!)}/file/${encodeURIComponent(file.id)}/${createSlug(
         file.name,
       )}`;
       if (shareToken) {

@@ -35,7 +35,9 @@ export default function SubtitleSelectorModal({
   useEffect(() => {
     const fetchFiles = async () => {
       try {
-        const res = await fetch(`/api/files?folderId=${folderId}`);
+        const res = await fetch(
+          `/api/files?folderId=${encodeURIComponent(folderId)}`,
+        );
         if (res.ok) {
           const data = await res.json();
           const subFiles = (data.files || []).filter((f: DriveFile) => {

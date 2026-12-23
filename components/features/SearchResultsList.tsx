@@ -85,9 +85,9 @@ export default function SearchResultsList() {
       const parentFolder = file.parents?.[0] || currentFolderId;
 
       if (file.isFolder) {
-        destinationUrl = `/folder/${file.id}`;
+        destinationUrl = `/folder/${encodeURIComponent(file.id)}`;
       } else if (parentFolder) {
-        destinationUrl = `/folder/${parentFolder}/file/${file.id}/${createSlug(
+        destinationUrl = `/folder/${encodeURIComponent(parentFolder)}/file/${encodeURIComponent(file.id)}/${createSlug(
           file.name,
         )}`;
       } else {

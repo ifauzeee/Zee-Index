@@ -82,7 +82,9 @@ export default function AuthForm({
 
     const checkAccess = async () => {
       try {
-        const res = await fetch(`/api/files?folderId=${folderId}`);
+        const res = await fetch(
+          `/api/files?folderId=${encodeURIComponent(folderId)}`,
+        );
         if (res.ok) {
           addToast({
             message: t("accessGranted"),

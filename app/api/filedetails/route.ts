@@ -24,14 +24,13 @@ export const GET = createPublicRoute(
     }
 
     const { searchParams } = new URL(request.url);
-    const fileIdRaw = searchParams.get("fileId");
-    if (!fileIdRaw) {
+    const fileId = searchParams.get("fileId");
+    if (!fileId) {
       return NextResponse.json(
         { error: "Parameter fileId tidak ditemukan." },
         { status: 400 },
       );
     }
-    const fileId = decodeURIComponent(fileIdRaw);
     const normalizedFileId = fileId.startsWith("local-storage:")
       ? normalizeLocalStorageId(fileId)
       : fileId;

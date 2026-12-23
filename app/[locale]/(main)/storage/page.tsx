@@ -1,4 +1,5 @@
 "use client";
+import { getItemHref } from "@/lib/file-location";
 import { Suspense } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useSearchParams } from "next/navigation";
@@ -55,9 +56,6 @@ function StoragePageContent() {
   const searchParams = useSearchParams();
   const t = useTranslations("StoragePage");
   const shareToken = searchParams.get("share_token");
-
-  const createSlug = (name: string) =>
-    encodeURIComponent(name.replace(/\s+/g, "-").toLowerCase());
 
   const { data, isLoading, error } = useQuery<StorageDetails>({
     queryKey: ["storageDetails"],
@@ -244,7 +242,9 @@ function StoragePageContent() {
                         </div>
                       ) : (
                         <Link
-                          href={`/folder/${file.parents?.[0]}/file/${file.id}/${createSlug(file.name)}`}
+                          href={
+                            getItemHref({ ...file, isFolder: false }) ?? "#"
+                          }
                           className="flex items-center gap-4 p-3 rounded-xl hover:bg-muted/50 transition-all"
                         >
                           <div className="p-2 bg-background rounded-lg border shadow-sm group-hover:border-primary/50 group-hover:text-primary transition-colors text-muted-foreground">

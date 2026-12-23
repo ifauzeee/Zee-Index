@@ -73,7 +73,7 @@ export default function Search({ onSearchClose }: SearchProps) {
     !currentFolderId ||
     currentFolderId === process.env.NEXT_PUBLIC_ROOT_FOLDER_ID
       ? "/"
-      : `/folder/${currentFolderId}`;
+      : `/folder/${encodeURIComponent(currentFolderId)}`;
 
   const isPendingSearch =
     searchTerm.trim() !== "" &&
