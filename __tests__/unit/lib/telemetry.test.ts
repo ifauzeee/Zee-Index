@@ -7,6 +7,7 @@ import {
 } from "@/lib/telemetry";
 
 describe("lib/telemetry", () => {
+  // Entries written by older versions still hold ip and userAgent.
   it("parses serialized page view events with the shared schema", () => {
     const parsed = parseSchemaValue(
       JSON.stringify({
@@ -29,8 +30,6 @@ describe("lib/telemetry", () => {
       path: "/folder/test",
       timestamp: 123,
       visitorId: "visitor-1",
-      ip: "127.0.0.1",
-      userAgent: "UA",
       referrer: "",
       browser: "Chrome",
       os: "Windows",

@@ -2,14 +2,16 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { NextRequest } from "next/server";
 
 const {
-  mockKvZRange,
+  mockCount,
+  mockFindMany,
   mockSendMail,
   mockFormatBytes,
   mockKvAcquireLock,
   mockKvRenewLock,
   mockKvReleaseLock,
 } = vi.hoisted(() => ({
-  mockKvZRange: vi.fn(),
+  mockCount: vi.fn(),
+  mockFindMany: vi.fn(),
   mockSendMail: vi.fn(),
   mockFormatBytes: vi.fn(),
   mockKvAcquireLock: vi.fn(),
@@ -19,11 +21,13 @@ const {
 
 vi.mock("@/lib/kv", () => ({
   kv: {
-    zrange: mockKvZRange,
     acquireLock: mockKvAcquireLock,
     renewLock: mockKvRenewLock,
     releaseLock: mockKvReleaseLock,
   },
+}));
+vi.mock("@/lib/db", () => ({
+  db: { activityLog: { count: mockCount, findMany: mockFindMany } },
 }));
 vi.mock("@/lib/mailer", () => ({ sendMail: mockSendMail }));
 vi.mock("@/lib/utils", () => ({ formatBytes: mockFormatBytes }));
@@ -42,8 +46,9 @@ describe("app/api/cron/weekly-report route", () => {
     process.env.CRON_SECRET = "cron-secret-test";
     process.env.ADMIN_EMAILS = "admin@example.com";
     mockFormatBytes.mockImplementation((value: number) => value + "B");
-    mockKvZRange.mockResolvedValue([]);
-    mockSendMail.mockResolvedValue(undefined);
+    mockCount.mockResolvedValue(0);
+    mockFindMany.mockResolvedValue([]);
+    mockSendMail.mockResolvedValue(true);
     mockKvAcquireLock.mockResolvedValue(true);
     mockKvRenewLock.mockResolvedValue(true);
     mockKvReleaseLock.mockResolvedValue(true);
@@ -67,7 +72,7 @@ describe("app/api/cron/weekly-report route", () => {
   });
 
   it("returns no-admin message when admin emails are not configured", async () => {
-    delete process.env.ADMIN_EMAILS;
+    process.env.ADMIN_EMAILS = " , ";
     const response = await GET(
       createCronRequest("Bearer " + process.env.CRON_SECRET),
     );
@@ -79,10 +84,12 @@ describe("app/api/cron/weekly-report route", () => {
   });
 
   it("sends weekly report email with summarized activity", async () => {
-    mockKvZRange.mockResolvedValue([
-      JSON.stringify({ type: "UPLOAD", itemSize: "100" }),
-      JSON.stringify({ type: "UPLOAD", itemSize: "50" }),
-      JSON.stringify({ type: "DOWNLOAD", itemSize: "0" }),
+    mockCount.mockResolvedValue(7);
+    mockFindMany.mockResolvedValue([
+      { itemSize: "100" },
+      { itemSize: "50" },
+      { itemSize: null },
+      { itemSize: "unknown" },
     ]);
     const response = await GET(
       createCronRequest("Bearer " + process.env.CRON_SECRET),
@@ -99,10 +106,21 @@ describe("app/api/cron/weekly-report route", () => {
       }),
     );
     expect(mockFormatBytes).toHaveBeenCalledWith(150);
+    const { html } = mockSendMail.mock.calls[0][0];
+    expect(html).toContain("4 file");
+    expect(html).toContain("7 file");
+  });
+
+  it("reports a report that could not be e-mailed", async () => {
+    mockSendMail.mockResolvedValue(false);
+    const response = await GET(
+      createCronRequest("Bearer " + process.env.CRON_SECRET),
+    );
+    expect(response.status).toBe(502);
   });
 
   it("returns 500 when report generation fails", async () => {
-    mockKvZRange.mockRejectedValue(new Error("redis down"));
+    mockCount.mockRejectedValue(new Error("database down"));
     const errorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
     const response = await GET(
       createCronRequest("Bearer " + process.env.CRON_SECRET),
@@ -126,7 +144,7 @@ describe("app/api/cron/weekly-report route", () => {
       skipped: true,
       message: "Laporan mingguan sebelumnya masih dibuat.",
     });
-    expect(mockKvZRange).not.toHaveBeenCalled();
+    expect(mockCount).not.toHaveBeenCalled();
     expect(mockSendMail).not.toHaveBeenCalled();
   });
 });

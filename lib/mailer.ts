@@ -28,6 +28,10 @@ export async function sendMail({
       user: SMTP_USER,
       pass: SMTP_PASS,
     },
+    // Requests wait for this; the defaults allow several minutes.
+    connectionTimeout: 10_000,
+    greetingTimeout: 10_000,
+    socketTimeout: 30_000,
   });
 
   try {

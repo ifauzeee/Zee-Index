@@ -45,7 +45,6 @@ describe("lib/events/pipeline", () => {
         path: "/docs",
         referrer: "",
         visitorId: "v-1",
-        ip: "127.0.0.1",
       },
       category: "analytics",
       source: "analytics",
@@ -94,4 +93,19 @@ describe("lib/events/pipeline", () => {
       }),
     );
   });
+
+  it.each(["CONFIG_CHANGED", "ADMIN_ADDED", "ADMIN_REMOVED"] as const)(
+    "does not raise an error for routine admin work: %s",
+    async (type) => {
+      await publishActivityEvent({
+        id: "log-2",
+        type,
+        timestamp: 1700000001234,
+        severity: "critical",
+      });
+      expect(mockEmitValidated).toHaveBeenCalledWith(
+        expect.objectContaining({ type: "system:alert", severity: "info" }),
+      );
+    },
+  );
 });

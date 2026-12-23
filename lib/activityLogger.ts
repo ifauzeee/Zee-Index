@@ -31,6 +31,7 @@ export type ActivityType =
   | "PROTECTED_FOLDER_REMOVED"
   | "USER_ACCESS_GRANTED"
   | "USER_ACCESS_REVOKED"
+  | "ACCESS_REQUESTED"
   | "LOGIN_SUCCESS"
   | "LOGIN_FAILURE"
   | "LOGOUT"
@@ -133,7 +134,6 @@ const activityMetadataSchemas = {
   }),
   LOGIN_FAILURE: z.object({
     reason: z.string().optional(),
-    requestedFolderId: z.string().optional(),
   }),
   UNAUTHORIZED_ACCESS: z.object({
     resourceId: z.string().optional(),
@@ -204,6 +204,7 @@ const SEVERITY_MAP: Record<ActivityType, ActivityLog["severity"]> = {
   SHARE_LINK_CREATED: "info",
   SHARE_LINK_ACCESSED: "info",
   FILE_REQUEST_CREATED: "info",
+  ACCESS_REQUESTED: "info",
   LOGIN_SUCCESS: "info",
   LOGOUT: "info",
   "2FA_VERIFIED": "info",

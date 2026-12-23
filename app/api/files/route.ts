@@ -186,14 +186,23 @@ export const GET = createPublicRoute(
         nextPageToken: driveResponse.nextPageToken,
       };
 
-      import("@/lib/activityLogger").then((m) => {
-        m.logActivity("SHARE_LINK_ACCESSED", {
-          itemName: "Folder View",
-          itemId: folderId,
-          userEmail: session?.user?.email || "Guest",
-          status: "success",
+      // One entry per shared folder somebody opens: not for later pages, and
+      // not for folders the browser loads ahead of a click.
+      if (
+        searchParams.has("share_token") &&
+        !searchParams.get("pageToken") &&
+        !request.headers.has("x-prefetch")
+      ) {
+        import("@/lib/activityLogger").then((m) => {
+          m.logActivity("SHARE_LINK_ACCESSED", {
+            itemName: "Folder View",
+            itemId: folderId,
+            userEmail: session?.user?.email || "Guest",
+            status: "success",
+            metadata: { folderId, shareTokenPresent: true },
+          });
         });
-      });
+      }
 
       return NextResponse.json(responseData, {
         headers: {

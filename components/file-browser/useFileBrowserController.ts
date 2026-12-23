@@ -311,7 +311,7 @@ export function useFileBrowserController({
         .prefetchInfiniteQuery({
           queryKey,
           queryFn: async () => {
-            const headers = new Headers();
+            const headers = new Headers({ "X-Prefetch": "1" });
             if (folderTokens[folderId]) {
               headers.append(
                 "Authorization",

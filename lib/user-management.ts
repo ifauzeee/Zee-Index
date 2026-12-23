@@ -1,6 +1,7 @@
 import bcrypt from "bcryptjs";
 import { db } from "@/lib/db";
 import { kv } from "@/lib/kv";
+import { logger } from "@/lib/logger";
 import { REDIS_KEYS } from "@/lib/constants";
 import { getPasswordHash, setPasswordHash } from "@/lib/credentials";
 import { revokeSessions } from "@/lib/session-version";
@@ -33,6 +34,22 @@ export function normalizeAdminEmails(): string[] {
         .replace(/^["']|["']$/g, ""),
     )
     .filter(Boolean);
+}
+
+/** Everyone to notify: the env allowlist and the admins added in the panel. */
+export async function listAdminEmails(): Promise<string[]> {
+  let added: string[] = [];
+  try {
+    added = await kv.smembers(REDIS_KEYS.ADMIN_USERS);
+  } catch (err) {
+    logger.warn({ err }, "[Users] Failed to read the admin list from KV");
+  }
+  return [
+    ...new Set([
+      ...normalizeAdminEmails(),
+      ...added.map((email) => email.toLowerCase()),
+    ]),
+  ];
 }
 
 /** Highest role from the env allowlist, Postgres and the Redis role sets. */

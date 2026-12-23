@@ -49,6 +49,7 @@ describe("app/api/cron/storage-check route", () => {
     process.env.STORAGE_WARNING_THRESHOLD = "0.9";
     process.env.ADMIN_EMAILS = "admin1@example.com, admin2@example.com";
     mockFormatBytes.mockImplementation((value: number) => value + "B");
+    mockSendMail.mockResolvedValue(true);
     mockKvGet.mockResolvedValue(null);
     mockKvSet.mockResolvedValue("OK");
     mockKvAcquireLock.mockResolvedValue(true);
@@ -144,8 +145,18 @@ describe("app/api/cron/storage-check route", () => {
     );
   });
 
+  it("tries again next time when the warning could not be e-mailed", async () => {
+    mockGetStorageDetails.mockResolvedValue({ usage: 95, limit: 100 });
+    mockSendMail.mockResolvedValue(false);
+    const response = await GET(
+      createCronRequest("Bearer " + process.env.CRON_SECRET),
+    );
+    expect(response.status).toBe(502);
+    expect(mockKvSet).not.toHaveBeenCalled();
+  });
+
   it("returns 500 when no admin emails are configured", async () => {
-    delete process.env.ADMIN_EMAILS;
+    process.env.ADMIN_EMAILS = "";
     mockGetStorageDetails.mockResolvedValue({ usage: 95, limit: 100 });
     const errorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
     const response = await GET(

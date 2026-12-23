@@ -7,6 +7,7 @@ import { sendMail } from "@/lib/mailer";
 import { kv } from "@/lib/kv";
 import { logActivity } from "@/lib/activityLogger";
 import { REDIS_KEYS } from "@/lib/constants";
+import { listAdminEmails } from "@/lib/user-management";
 import { escapeHtml } from "@/lib/html-utils";
 import {
   accessRequestCreateSchema,
@@ -57,8 +58,8 @@ export const POST = createUserRoute(
 
       await kv.sadd(REDIS_KEYS.ACCESS_REQUESTS, requestData);
 
-      const adminEmails = await kv.smembers("zee-index:admins");
-      if (adminEmails && adminEmails.length > 0) {
+      const adminEmails = await listAdminEmails();
+      if (adminEmails.length > 0) {
         const safeEmail = escapeHtml(session.user.email);
         const safeFolderName = escapeHtml(folderName);
         const emailHtml = `
@@ -79,16 +80,11 @@ export const POST = createUserRoute(
         });
       }
 
-      void logActivity("LOGIN_FAILURE", {
+      void logActivity("ACCESS_REQUESTED", {
         itemName: folderName,
         itemId: folderId,
         userEmail: session.user.email,
-        status: "failure",
-        error: `REQUEST_ACCESS: Meminta akses ke folder ${folderId}`,
-        metadata: {
-          reason: "request_access",
-          requestedFolderId: folderId,
-        },
+        status: "success",
       });
 
       return NextResponse.json({

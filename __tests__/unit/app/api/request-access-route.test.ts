@@ -101,6 +101,7 @@ function createRequest(body?: Record<string, unknown>) {
 
 describe("app/api/request-access route", () => {
   beforeEach(() => {
+    process.env.ADMIN_EMAILS = "";
     mockKvIncr.mockResolvedValue(1);
     vi.clearAllMocks();
     mockKvSAdd.mockResolvedValue(1);
@@ -120,6 +121,7 @@ describe("app/api/request-access route", () => {
   });
 
   it("creates access request and sends email notification", async () => {
+    process.env.ADMIN_EMAILS = "owner@example.com";
     const response = await POST(
       createRequest({
         folderId: "folder1",
@@ -136,11 +138,14 @@ describe("app/api/request-access route", () => {
     expect(mockKvSMembers).toHaveBeenCalledWith("zee-index:admins");
     expect(mockSendMail).toHaveBeenCalledWith(
       expect.objectContaining({
-        to: ["admin@example.com"],
+        to: ["owner@example.com", "admin@example.com"],
         subject: expect.stringContaining("Restricted Docs"),
       }),
     );
-    expect(mockLogActivity).toHaveBeenCalled();
+    expect(mockLogActivity).toHaveBeenCalledWith(
+      "ACCESS_REQUESTED",
+      expect.objectContaining({ itemId: "folder1" }),
+    );
   });
 
   it("creates access request without email when no admins configured", async () => {
