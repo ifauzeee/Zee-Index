@@ -98,6 +98,9 @@ export const authConfig: NextAuthConfig = {
     Google({
       clientId: process.env.GOOGLE_CLIENT_ID ?? "",
       clientSecret: process.env.GOOGLE_CLIENT_SECRET ?? "",
+      // Invited users already have a row, so Google has to link to it. Safe
+      // because the signIn callback only accepts emails Google has verified.
+      allowDangerousEmailAccountLinking: true,
     }),
     Credentials({
       id: "credentials",
@@ -360,6 +363,9 @@ export const authConfig: NextAuthConfig = {
     error: "/login",
   },
   callbacks: {
+    signIn({ account, profile }) {
+      return account?.provider !== "google" || profile?.email_verified === true;
+    },
     async jwt({ token, profile, user, trigger, session }) {
       if (
         trigger === "update" &&

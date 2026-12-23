@@ -194,3 +194,22 @@ describe("session lifetime", () => {
     expect(authConfig.session?.updateAge).toBe(24 * 60 * 60);
   });
 });
+
+describe("Google sign-in linking", () => {
+  const signIn = authConfig.callbacks!.signIn as unknown as (args: {
+    account: { provider: string };
+    profile?: { email_verified?: boolean };
+  }) => boolean;
+
+  it("only accepts emails Google has verified", () => {
+    const account = { provider: "google" };
+    expect(signIn({ account, profile: { email_verified: true } })).toBe(true);
+    expect(signIn({ account, profile: { email_verified: false } })).toBe(false);
+    expect(signIn({ account, profile: {} })).toBe(false);
+  });
+
+  it("leaves password and guest sign-in alone", () => {
+    expect(signIn({ account: { provider: "credentials" } })).toBe(true);
+    expect(signIn({ account: { provider: "guest" } })).toBe(true);
+  });
+});
