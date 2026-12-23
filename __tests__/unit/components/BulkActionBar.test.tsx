@@ -1,5 +1,11 @@
 import { beforeEach, expect, it, vi } from "vitest";
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from "@testing-library/react";
 
 // The store persists to localStorage, which this environment lacks.
 vi.hoisted(() => {
@@ -76,4 +82,12 @@ it("reports copies that failed and keeps only those selected", async () => {
     type: "error",
   });
   expect(useAppStore.getState().selectedFiles.map((f) => f.id)).toEqual(["b"]);
+});
+
+it("leaves room below the page while the bar is visible", () => {
+  render(<BulkActionBar />);
+  expect(document.body).toHaveClass("bulk-action-bar-visible");
+
+  act(() => useAppStore.setState({ selectedFiles: [] }));
+  expect(document.body).not.toHaveClass("bulk-action-bar-visible");
 });

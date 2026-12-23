@@ -37,6 +37,14 @@ export function BulkActionBar() {
     setMounted(true);
   }, []);
 
+  // The bar floats over the page; leave room below the last items.
+  const isVisible = selectedFiles.length > 0;
+  React.useEffect(() => {
+    if (!isVisible) return;
+    document.body.classList.add("bulk-action-bar-visible");
+    return () => document.body.classList.remove("bulk-action-bar-visible");
+  }, [isVisible]);
+
   const handleDownload = async () => {
     const filesToDownload = selectedFiles.filter(
       (f) => f.mimeType !== "application/vnd.google-apps.folder",
@@ -181,7 +189,7 @@ export function BulkActionBar() {
 
   const isAdmin = user?.role === "ADMIN";
 
-  if (!mounted || selectedFiles.length === 0) return null;
+  if (!mounted || !isVisible) return null;
 
   return (
     <>
