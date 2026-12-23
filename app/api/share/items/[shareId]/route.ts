@@ -1,10 +1,11 @@
 import { logger } from "@/lib/logger";
 import { NextResponse } from "next/server";
-import { kv } from "@/lib/kv";
 import { createPublicRoute } from "@/lib/api-middleware";
-import { REDIS_KEYS } from "@/lib/constants";
-import { parseShareCollectionItems } from "@/lib/link-payloads";
-import { resolveShareGrant, type ShareGrantResult } from "@/lib/share-grant";
+import {
+  getShareCollectionItems,
+  resolveShareGrant,
+  type ShareGrantResult,
+} from "@/lib/share-grant";
 
 export const dynamic = "force-dynamic";
 
@@ -52,9 +53,7 @@ export const GET = createPublicRoute(
         );
       }
 
-      const items = parseShareCollectionItems(
-        await kv.get(`${REDIS_KEYS.SHARE_ITEMS}${shareId}`),
-      );
+      const items = await getShareCollectionItems(grant.record);
       if (!items) {
         return NextResponse.json(
           { error: "Collection not found or expired." },

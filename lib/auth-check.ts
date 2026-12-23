@@ -50,7 +50,10 @@ export function handleAuthRedirect(
   }
 
   const loginUrl = new URL("/login", request.url);
-  loginUrl.searchParams.set("callbackUrl", pathname);
+  loginUrl.searchParams.set(
+    "callbackUrl",
+    `${pathname}${request.nextUrl.search}`,
+  );
   if (error) {
     loginUrl.searchParams.set("error", error);
   }

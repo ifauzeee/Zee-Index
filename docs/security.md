@@ -102,14 +102,14 @@ Admins skip these checks.
 
 Share links are created by admins from a file, a folder, or a selection (a **collection**).
 
-| Option           | Effect                                                                                                          |
-| ---------------- | --------------------------------------------------------------------------------------------------------------- |
-| Expiry           | `1h`, `7d`, `30d`, and so on. The link stops working after that.                                                |
-| Login required   | Only signed-in users can open it.                                                                               |
-| Max uses         | Counted on the server, once per viewer (user or IP) per 10 minutes, so one person reloading does not use it up. |
-| Prevent download | Preview only.                                                                                                   |
-| Direct download  | The link downloads the file instead of showing the preview page.                                                |
-| Watermark        | Text stamped on images and PDFs before they are sent.                                                           |
+| Option           | Effect                                                                                                                                        |
+| ---------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
+| Expiry           | `1h`, `7d`, `30d`, up to 365 days. Editing the date applies to links already sent out.                                                        |
+| Login required   | Only users with an account can open it. Guests cannot.                                                                                        |
+| Max uses         | Counted on the server, once per viewer (user or IP) per 10 minutes, so one person reloading does not use it up.                               |
+| Prevent download | Hides the download button and refuses direct downloads. Like any preview, it cannot stop a technical user from saving what the browser shows. |
+| Direct download  | The link downloads the file instead of showing the preview page.                                                                              |
+| Watermark        | Text stamped on images and PDFs before they are sent. Video, Office files and archives are sent unmarked.                                     |
 
 How a link grants access:
 
@@ -185,14 +185,14 @@ The CSP is built in `proxy.ts` (the Next.js 16 name for middleware, running on N
 
 ## Where data is stored
 
-| Data                                                                            | Store                             |
-| ------------------------------------------------------------------------------- | --------------------------------- |
-| Users, roles, password hashes, 2FA, session versions                            | PostgreSQL                        |
-| Share links, protected folders, access grants, API keys                         | PostgreSQL                        |
-| Activity log, file index, app settings                                          | PostgreSQL                        |
-| Admin/editor sets, manual drives, file requests, access requests, revoked links | Redis (persistent, never evicted) |
-| Caches, rate-limit counters, short-lived tokens                                 | Redis (with TTL, evictable)       |
-| Google refresh token and all other secrets                                      | `.env` only                       |
+| Data                                                             | Store                             |
+| ---------------------------------------------------------------- | --------------------------------- |
+| Users, roles, password hashes, 2FA, session versions             | PostgreSQL                        |
+| Share links, protected folders, access grants, API keys          | PostgreSQL                        |
+| Activity log, file index, app settings                           | PostgreSQL                        |
+| Admin/editor sets, manual drives, file requests, access requests | Redis (persistent, never evicted) |
+| Caches, rate-limit counters, short-lived tokens                  | Redis (with TTL, evictable)       |
+| Google refresh token and all other secrets                       | `.env` only                       |
 
 ## Dependency advisories
 

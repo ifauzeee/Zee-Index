@@ -1,8 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { jwtVerify } from "jose";
 import { checkAuth, handleAuthRedirect } from "@/lib/auth-check";
-import { REDIS_KEYS } from "@/lib/constants";
-import { kv } from "@/lib/kv";
+import { findActiveShareLink, readShareTokenId } from "@/lib/share-grant";
 
 export async function validateDownloadTokenSignature(
   request: NextRequest,
@@ -19,22 +18,12 @@ export async function validateDownloadTokenSignature(
 
   const shareSecretKey = process.env.SHARE_SECRET_KEY;
 
-  if (shareToken) {
-    if (!shareSecretKey || shareSecretKey.length < 32) {
-      return NextResponse.json(
-        { error: "Invalid share token signature" },
-        { status: 401 },
-      );
-    }
-    try {
-      const secret = new TextEncoder().encode(shareSecretKey);
-      await jwtVerify(shareToken, secret);
-    } catch {
-      return NextResponse.json(
-        { error: "Invalid share token signature" },
-        { status: 401 },
-      );
-    }
+  // Whether the link is still active is decided by the download service.
+  if (shareToken && !(await readShareTokenId(shareToken))) {
+    return NextResponse.json(
+      { error: "Invalid share token signature" },
+      { status: 401 },
+    );
   }
 
   if (token) {
@@ -65,32 +54,15 @@ export async function validateShareToken(
   isApi: boolean,
 ): Promise<Response | null> {
   try {
-    const shareSecretKey = process.env.SHARE_SECRET_KEY;
-    if (!shareSecretKey || shareSecretKey.length < 32) {
-      return handleAuthRedirect(request, pathname);
-    }
+    const link = await findActiveShareLink(shareToken);
+    if (!link.ok) throw new Error(`share link ${link.reason}`);
 
-    const secret = new TextEncoder().encode(shareSecretKey);
-    const { payload } = await jwtVerify(shareToken, secret);
-
-    const isBlocked = await kv.get(`${REDIS_KEYS.SHARE_BLOCKED}${payload.jti}`);
-    if (isBlocked) {
-      throw new Error("share link blocked");
-    }
-
-    const liveConfig = await kv.get<{ loginRequired: boolean }>(
-      `share:link:${payload.jti}`,
-    );
-    const loginRequired = liveConfig
-      ? liveConfig.loginRequired
-      : !!payload.loginRequired;
-
-    if (loginRequired) {
-      const { isAuthenticated } = await checkAuth(
+    if (link.record.loginRequired) {
+      const { isAuthenticated, isGuest } = await checkAuth(
         request,
         process.env.NEXTAUTH_SECRET,
       );
-      if (!isAuthenticated) {
+      if (!isAuthenticated || isGuest) {
         return handleAuthRedirect(request, pathname, "GuestAccessDenied");
       }
     }

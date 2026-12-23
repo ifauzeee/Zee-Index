@@ -27,7 +27,6 @@ export const GET = createPublicRoute(
         title: requestData.title,
         folderName: requestData.folderName,
         expiresAt: requestData.expiresAt,
-        folderId: requestData.folderId,
       });
     } catch {
       return NextResponse.json(

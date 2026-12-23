@@ -51,6 +51,18 @@ vi.mock("@/lib/kv", () => ({
   kv: { get: mockKvGet },
 }));
 
+vi.mock("@/lib/db", () => ({
+  db: {
+    shareLink: {
+      findUnique: vi.fn(async () => ({
+        revokedAt: null,
+        expiresAt: new Date(Date.now() + 3_600_000),
+        loginRequired: false,
+      })),
+    },
+  },
+}));
+
 import middlewareDefault, {
   createContentSecurityPolicy,
   isPublicApiPath,

@@ -1,19 +1,13 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { NextRequest } from "next/server";
 
-const {
-  mockKvSet,
-  mockShareLinkCreate,
-  mockSendMail,
-  mockDecodeJwt,
-  mockSign,
-} = vi.hoisted(() => ({
-  mockKvSet: vi.fn(),
-  mockShareLinkCreate: vi.fn(),
-  mockSendMail: vi.fn(),
-  mockDecodeJwt: vi.fn(),
-  mockSign: vi.fn(),
-}));
+const { mockLogActivity, mockShareLinkCreate, mockSendMail, mockSign } =
+  vi.hoisted(() => ({
+    mockLogActivity: vi.fn(),
+    mockShareLinkCreate: vi.fn(),
+    mockSendMail: vi.fn(),
+    mockSign: vi.fn(),
+  }));
 
 vi.mock("@/lib/api-middleware", () => ({
   createAdminRoute: (
@@ -87,12 +81,6 @@ vi.mock("@/lib/api-middleware", () => ({
   },
 }));
 
-vi.mock("@/lib/kv", () => ({
-  kv: {
-    set: mockKvSet,
-  },
-}));
-
 vi.mock("@/lib/db", () => ({
   db: {
     shareLink: {
@@ -100,6 +88,8 @@ vi.mock("@/lib/db", () => ({
     },
   },
 }));
+
+vi.mock("@/lib/activityLogger", () => ({ logActivity: mockLogActivity }));
 
 vi.mock("@/lib/mailer", () => ({
   sendMail: mockSendMail,
@@ -136,7 +126,6 @@ vi.mock("jose", () => ({
       return mockSign();
     }
   },
-  decodeJwt: mockDecodeJwt,
 }));
 
 import { POST } from "@/app/api/share/route";
@@ -156,10 +145,6 @@ describe("app/api/share POST", () => {
       "test-share-secret-key-with-at-least-32-chars";
     process.env.ADMIN_EMAILS = "admin@example.com";
     mockSign.mockResolvedValue("signed-share-token");
-    mockDecodeJwt.mockReturnValue({
-      exp: Math.floor(Date.now() / 1000) + 3600,
-    });
-    mockKvSet.mockResolvedValue("OK");
     mockShareLinkCreate.mockResolvedValue({
       id: "share-id",
       path: "/folder/demo",
@@ -189,22 +174,25 @@ describe("app/api/share POST", () => {
     expect(payload.error).toBe("Invalid request body.");
   });
 
-  it("returns 400 for invalid expiration formats", async () => {
-    const response = await POST(
-      createPostRequest({
-        path: "/folder/demo",
-        itemName: "Demo File",
-        type: "timed",
-        expiresIn: "tomorrow",
-      }),
-    );
+  it.each(["tomorrow", "0d", "366d", "9999w"])(
+    "returns 400 for the duration %s",
+    async (expiresIn) => {
+      const response = await POST(
+        createPostRequest({
+          path: "/folder/demo",
+          itemName: "Demo File",
+          type: "timed",
+          expiresIn,
+        }),
+      );
 
-    expect(response.status).toBe(400);
-    await expect(response.json()).resolves.toEqual({
-      error:
-        "Format expiresIn tidak valid. Gunakan format seperti: 1h, 7d, 30d",
-    });
-  });
+      expect(response.status).toBe(400);
+      await expect(response.json()).resolves.toEqual({
+        error:
+          "Format expiresIn tidak valid. Gunakan format seperti 1h, 7d, 30d, paling lama 365d.",
+      });
+    },
+  );
 
   it("creates a share link and returns the share payload", async () => {
     const response = await POST(
@@ -273,7 +261,7 @@ describe("app/api/share POST", () => {
     expect(html).toContain("&lt;script&gt;alert(1)&lt;/script&gt;.pdf");
   });
 
-  it("stores collection items in kv for collection shares", async () => {
+  it("stores collection items with the link and logs the share", async () => {
     const items = [
       {
         id: "file-1",
@@ -298,6 +286,10 @@ describe("app/api/share POST", () => {
     );
 
     expect(response.status).toBe(200);
-    expect(mockKvSet).toHaveBeenCalled();
+    expect(mockShareLinkCreate.mock.calls[0][0].data.items).toEqual(items);
+    expect(mockLogActivity).toHaveBeenCalledWith(
+      "SHARE_LINK_CREATED",
+      expect.objectContaining({ userEmail: "admin@example.com" }),
+    );
   });
 });

@@ -1,12 +1,17 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { NextRequest } from "next/server";
 
-const { mockCleanupOldActivityLogs } = vi.hoisted(() => ({
+const { mockCleanupOldActivityLogs, mockDeleteLinks } = vi.hoisted(() => ({
+  mockDeleteLinks: vi.fn(),
   mockCleanupOldActivityLogs: vi.fn(),
 }));
 
 vi.mock("@/lib/activity-cleanup", () => ({
   cleanupOldActivityLogs: mockCleanupOldActivityLogs,
+}));
+
+vi.mock("@/lib/db", () => ({
+  db: { shareLink: { deleteMany: mockDeleteLinks } },
 }));
 
 import { GET } from "@/app/api/cron/activity-cleanup/route";
@@ -22,6 +27,7 @@ describe("app/api/cron/activity-cleanup route", () => {
     vi.clearAllMocks();
     process.env.CRON_SECRET = "cron-secret-test";
     mockCleanupOldActivityLogs.mockResolvedValue(42);
+    mockDeleteLinks.mockResolvedValue({ count: 3 });
   });
 
   it("returns 401 when authorization header is missing", async () => {
@@ -40,8 +46,12 @@ describe("app/api/cron/activity-cleanup route", () => {
     await expect(response.json()).resolves.toEqual({
       success: true,
       deletedCount: 42,
-      message: "Cleaned up 42 old activity log entries.",
+      deletedShareLinks: 3,
+      message:
+        "Cleaned up 42 old activity log entries and 3 expired share links.",
     });
+    const { expiresAt } = mockDeleteLinks.mock.calls[0][0].where;
+    expect(Date.now() - expiresAt.lt).toBeGreaterThanOrEqual(30 * 86_400_000);
   });
 
   it("returns 500 when cleanup throws", async () => {

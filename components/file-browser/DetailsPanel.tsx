@@ -90,7 +90,7 @@ function DetailsPanelInner({ file, onClose }: DetailsPanelProps) {
     ? parseInt(file.videoMediaMetadata.durationMillis, 10)
     : undefined;
 
-  const { addToast, sharePolicy } = useAppStore();
+  const { addToast, sharePolicy, shareToken, folderTokens } = useAppStore();
   const user = useUser();
   const { hideAuthor } = usePublicConfig();
 
@@ -136,7 +136,7 @@ function DetailsPanelInner({ file, onClose }: DetailsPanelProps) {
         const parentId = file.parents[0];
         const data: FolderPathItem[] = await fetchFolderPathApi(
           parentId,
-          undefined,
+          shareToken,
           locale,
         );
         const path = data.map((pathItem) => pathItem.name).join(" / ");
@@ -149,13 +149,13 @@ function DetailsPanelInner({ file, onClose }: DetailsPanelProps) {
       }
     };
     fetchPath();
-  }, [file.id, file.parents, t, locale]);
+  }, [file.id, file.parents, t, locale, shareToken]);
 
   const handleCopyLink = useCallback(() => {
-    const url = buildDownloadUrl(file.id);
+    const url = buildDownloadUrl(file.id, { shareToken });
     navigator.clipboard.writeText(`${window.location.origin}${url}`);
     addToast({ message: t("linkDownloadCopied"), type: "success" });
-  }, [file.id, addToast, t]);
+  }, [file.id, shareToken, addToast, t]);
 
   const onDragEnd = async (
     event: MouseEvent | TouchEvent | PointerEvent,
@@ -267,7 +267,10 @@ function DetailsPanelInner({ file, onClose }: DetailsPanelProps) {
                 <motion.a
                   whileHover={{ scale: 1.02 }}
                   whileTap={{ scale: 0.98 }}
-                  href={buildDownloadUrl(file.id)}
+                  href={buildDownloadUrl(file.id, {
+                    shareToken,
+                    accessToken: folderTokens[file.parents?.[0] ?? ""],
+                  })}
                   download
                   className="flex flex-col items-center justify-center gap-2 p-4 rounded-2xl bg-secondary text-secondary-foreground font-semibold text-sm hover:bg-secondary/80 transition-colors border border-border/50"
                 >

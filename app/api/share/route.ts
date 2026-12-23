@@ -3,30 +3,25 @@ export const dynamic = "force-dynamic";
 
 import { NextResponse } from "next/server";
 import { createAdminRoute } from "@/lib/api-middleware";
-import { SignJWT, decodeJwt } from "jose";
+import { SignJWT } from "jose";
 import crypto from "crypto";
-import { kv } from "@/lib/kv";
 import { db } from "@/lib/db";
 import type { ShareLink } from "@/lib/store";
 import { sendMail } from "@/lib/mailer";
 import { buildDownloadUrl, getBaseUrl } from "@/lib/utils";
 import {
+  parseShareDuration,
   shareCreateRequestSchema,
   type ShareCreateRequest,
 } from "@/lib/link-payloads";
-import { REDIS_KEYS } from "@/lib/constants";
+import { idFromSharePath } from "@/lib/share-grant";
+import { logActivity } from "@/lib/activityLogger";
 import { escapeHtml } from "@/lib/html-utils";
 import { getTranslations } from "next-intl/server";
-
-function extractFileIdFromPath(path: string): string | null {
-  const match = path.match(/\/file\/([^/]+)/);
-  return match ? match[1] : null;
-}
 
 type ShareTranslationKey =
   | "securityPolicySensitive"
   | "invalidExpire"
-  | "tokenExpired"
   | "createFail"
   | "emailSubject"
   | "collection"
@@ -50,8 +45,7 @@ const SHARE_MESSAGES_ID: Record<ShareTranslationKey, string> = {
   securityPolicySensitive:
     "Kebijakan Keamanan: Dokumen sensitif wajib login untuk dibagikan.",
   invalidExpire:
-    "Format expiresIn tidak valid. Gunakan format seperti: 1h, 7d, 30d",
-  tokenExpired: "Token kedaluwarsa atau tidak valid.",
+    "Format expiresIn tidak valid. Gunakan format seperti 1h, 7d, 30d, paling lama 365d.",
   createFail: "Gagal membuat tautan berbagi.",
   emailSubject: "Notifikasi {type} baru dibuat",
   collection: "Koleksi",
@@ -71,8 +65,8 @@ const SHARE_MESSAGES_ID: Record<ShareTranslationKey, string> = {
 const SHARE_MESSAGES_EN: Record<ShareTranslationKey, string> = {
   securityPolicySensitive:
     "Security Policy: Sensitive documents require login before sharing.",
-  invalidExpire: "Invalid expiresIn format. Use format like: 1h, 7d, 30d",
-  tokenExpired: "Token expired or invalid.",
+  invalidExpire:
+    "Invalid expiresIn format. Use a format like 1h, 7d or 30d, up to 365d.",
   createFail: "Failed to create share link.",
   emailSubject: "New {type} has been created",
   collection: "Collection",
@@ -173,8 +167,8 @@ export const POST = createAdminRoute(
         );
       }
 
-      const validExpireFormats = /^\d+[smhdw]$/;
-      if (!validExpireFormats.test(expiresIn)) {
+      const durationSeconds = parseShareDuration(expiresIn);
+      if (!durationSeconds) {
         return NextResponse.json(
           {
             error: t("invalidExpire"),
@@ -185,6 +179,7 @@ export const POST = createAdminRoute(
 
       const secret = new TextEncoder().encode(process.env.SHARE_SECRET_KEY!);
       const jti = crypto.randomUUID();
+      const expiresAtDate = new Date(Date.now() + durationSeconds * 1000);
 
       const sharePath = isCollection ? `/share/${jti}` : path!;
       const shareName = itemName;
@@ -199,13 +194,13 @@ export const POST = createAdminRoute(
       })
         .setProtectedHeader({ alg: "HS256" })
         .setIssuedAt()
-        .setExpirationTime(expiresIn)
+        .setExpirationTime(expiresAtDate)
         .setJti(jti)
         .sign(secret);
 
       let shareableUrl: string;
       if (directDownload && !isCollection && path) {
-        const fileId = extractFileIdFromPath(path);
+        const fileId = path.includes("/file/") ? idFromSharePath(path) : null;
         if (fileId) {
           shareableUrl = `${getBaseUrl()}${buildDownloadUrl(fileId, { shareToken: token })}`;
         } else {
@@ -214,20 +209,6 @@ export const POST = createAdminRoute(
       } else {
         shareableUrl = `${getBaseUrl()}${sharePath}?share_token=${token}`;
       }
-
-      const decodedToken = decodeJwt(token);
-      if (!decodedToken.exp) {
-        throw new Error(t("tokenExpired"));
-      }
-
-      if (isCollection) {
-        const expiresInSeconds = (decodedToken.exp * 1000 - Date.now()) / 1000;
-        await kv.set(`${REDIS_KEYS.SHARE_ITEMS}${jti}`, items, {
-          ex: Math.ceil(expiresInSeconds) + 3600,
-        });
-      }
-
-      const expiresAtDate = new Date(decodedToken.exp * 1000);
 
       const shareLinkRecord = await db.shareLink.create({
         data: {
@@ -239,6 +220,7 @@ export const POST = createAdminRoute(
           loginRequired: loginRequired ?? false,
           itemName: shareName,
           isCollection: isCollection,
+          items: isCollection ? items : undefined,
           maxUses: maxUses ?? null,
           preventDownload: preventDownload ?? false,
           directDownload: directDownload ?? false,
@@ -248,21 +230,13 @@ export const POST = createAdminRoute(
         },
       });
 
-      await kv.set(
-        `share:link:${jti}`,
-        {
-          loginRequired: loginRequired ?? false,
-          preventDownload: preventDownload ?? false,
-          directDownload: directDownload ?? false,
-          hasWatermark: hasWatermark ?? false,
-          watermarkText: watermarkText || null,
-          maxUses: maxUses ?? null,
-          expiresAt: expiresAtDate.toISOString(),
-        },
-        {
-          ex: Math.ceil((expiresAtDate.getTime() - Date.now()) / 1000) + 3600,
-        },
-      );
+      void logActivity("SHARE_LINK_CREATED", {
+        itemName: shareName,
+        userEmail: session.user?.email,
+        userRole: "ADMIN",
+        status: "success",
+        metadata: { shareId: jti, sharePath },
+      });
 
       const newShareLink: ShareLink = {
         id: shareLinkRecord.id,

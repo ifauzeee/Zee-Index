@@ -124,7 +124,6 @@ registry.registerPath({
           schema: z.object({
             id: z.string().min(1),
             jti: z.string().min(1),
-            expiresAt: z.string().min(1),
           }),
         },
       },
@@ -158,7 +157,6 @@ registry.registerPath({
         "application/json": {
           schema: z.object({
             jti: z.string().min(1),
-            expiresAt: z.string().min(1),
           }),
         },
       },

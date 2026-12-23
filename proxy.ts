@@ -399,7 +399,10 @@ export default async function proxy(request: NextRequest) {
         );
       }
       const verifyUrl = new URL("/verify-2fa", request.url);
-      verifyUrl.searchParams.set("callbackUrl", pathname);
+      verifyUrl.searchParams.set(
+        "callbackUrl",
+        `${pathname}${request.nextUrl.search}`,
+      );
       return applyCsp(request, NextResponse.redirect(verifyUrl));
     }
 
@@ -460,7 +463,10 @@ export default async function proxy(request: NextRequest) {
       );
     }
     const verifyUrl = new URL("/verify-2fa", request.url);
-    verifyUrl.searchParams.set("callbackUrl", pathname);
+    verifyUrl.searchParams.set(
+      "callbackUrl",
+      `${pathname}${request.nextUrl.search}`,
+    );
     return applyCsp(request, NextResponse.redirect(verifyUrl));
   }
 

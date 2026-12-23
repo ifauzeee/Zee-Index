@@ -126,7 +126,7 @@ export default function ShareLinkManager() {
       const res = await fetch("/api/share/revoke", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ jti: link.jti, expiresAt: link.expiresAt }),
+        body: JSON.stringify({ jti: link.jti }),
       });
       if (!res.ok) throw new Error("Failed to revoke");
       await fetchLinks(true);
@@ -160,7 +160,6 @@ export default function ShareLinkManager() {
         body: JSON.stringify({
           id: link.id,
           jti: link.jti,
-          expiresAt: link.expiresAt,
         }),
       });
       if (!res.ok) throw new Error("Failed to delete");

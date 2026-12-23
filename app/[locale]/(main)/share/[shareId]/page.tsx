@@ -68,7 +68,8 @@ function SharedCollectionPage() {
 
         if (!response.ok) {
           if (response.status === 401) {
-            router.push(`/login?callbackUrl=${window.location.pathname}`);
+            const here = window.location.pathname + window.location.search;
+            router.push(`/login?callbackUrl=${encodeURIComponent(here)}`);
           }
           throw new Error(data.error || t("loadError"));
         }

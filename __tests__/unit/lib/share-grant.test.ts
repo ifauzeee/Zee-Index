@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 const mocks = vi.hoisted(() => ({
   jwtVerify: vi.fn(),
   kvGet: vi.fn(),
+  kvSet: vi.fn(),
   kvIncr: vi.fn(),
   kvExpire: vi.fn(),
   findUnique: vi.fn(),
@@ -12,8 +13,14 @@ const mocks = vi.hoisted(() => ({
 
 vi.mock("jose", () => ({ jwtVerify: mocks.jwtVerify }));
 vi.mock("@/lib/kv", () => ({
-  kv: { get: mocks.kvGet, incr: mocks.kvIncr, expire: mocks.kvExpire },
+  kv: {
+    get: mocks.kvGet,
+    set: mocks.kvSet,
+    incr: mocks.kvIncr,
+    expire: mocks.kvExpire,
+  },
 }));
+vi.mock("next/headers", () => ({ headers: async () => new Headers() }));
 vi.mock("@/lib/db", () => ({
   db: {
     shareLink: { findUnique: mocks.findUnique, update: mocks.update },
@@ -21,6 +28,7 @@ vi.mock("@/lib/db", () => ({
   },
 }));
 
+import type { Session } from "next-auth";
 import {
   idFromSharePath,
   isShareGrantFor,
@@ -35,6 +43,7 @@ const RECORD = {
   path: "/folder/parent/file/file-1/report.pdf",
   isCollection: false,
   revokedAt: null,
+  expiresAt: new Date(Date.now() + 3_600_000),
   maxUses: null,
   views: 0,
   loginRequired: false,
@@ -120,7 +129,15 @@ describe("resolveShareGrant", () => {
 
   it.each([
     ["invalid", () => mocks.jwtVerify.mockRejectedValue(new Error("bad"))],
-    ["revoked", () => mocks.kvGet.mockResolvedValue("blocked")],
+    ["revoked", () => mocks.findUnique.mockResolvedValue(null)],
+    [
+      "invalid",
+      () =>
+        mocks.findUnique.mockResolvedValue({
+          ...RECORD,
+          expiresAt: new Date(Date.now() - 1000),
+        }),
+    ],
     [
       "revoked",
       () =>
@@ -144,6 +161,42 @@ describe("resolveShareGrant", () => {
     expect(await resolveShareGrant("token", null)).toEqual({
       ok: false,
       reason,
+    });
+  });
+});
+
+describe("resolveShareGrant viewers", () => {
+  const session = (user: object) => ({ user }) as unknown as Session;
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    mocks.jwtVerify.mockResolvedValue({ payload: { jti: "jti-1" } });
+  });
+
+  it("keeps a used-up link open for the viewer who was just counted", async () => {
+    mocks.findUnique.mockResolvedValue({ ...RECORD, maxUses: 1, views: 1 });
+    mocks.kvGet.mockImplementation(
+      async (key: string) => key === "share:counted:jti-1:a@example.com",
+    );
+
+    const viewer = session({ email: "a@example.com", role: "USER" });
+    const other = session({ email: "b@example.com", role: "USER" });
+    expect(await resolveShareGrant("token", viewer)).toMatchObject({
+      ok: true,
+    });
+    expect(await resolveShareGrant("token", other)).toEqual({
+      ok: false,
+      reason: "max_uses",
+    });
+  });
+
+  it("does not accept a guest where an account is required", async () => {
+    mocks.findUnique.mockResolvedValue({ ...RECORD, loginRequired: true });
+
+    const guest = session({ email: "g@guest.local", role: "GUEST" });
+    expect(await resolveShareGrant("token", guest)).toEqual({
+      ok: false,
+      reason: "login_required",
     });
   });
 });

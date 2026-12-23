@@ -37,7 +37,6 @@ export const EXPORT_TYPE_MAP = {
 export const REDIS_KEYS = {
   ACCESS_TOKEN: "google:access-token",
   CREDENTIALS: "zee-index:credentials",
-  SHARE_BLOCKED: "zee-index:blocked:",
   SHARE_ITEMS: "zee-index:share-items:",
   FILE_REQUESTS: "zee-index:file-requests",
   ACCESS_REQUESTS: "zee-index:access-requests:v3",

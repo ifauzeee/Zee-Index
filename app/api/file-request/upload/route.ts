@@ -76,6 +76,39 @@ export function isUploadTargetWithinRequest(
   return upload === request || upload.startsWith(`${request}/`);
 }
 
+const MAX_SUBFOLDERS_PER_REQUEST = 50;
+const subfoldersKey = (token: string) => `file-request:subfolders:${token}`;
+
+/** Remember a subfolder of this link. False once the link has too many. */
+export async function registerSubfolder(
+  request: FileRequestLink,
+  name: string,
+): Promise<boolean> {
+  const key = subfoldersKey(request.token);
+  if (await kv.sismember(key, name)) return true;
+  await kv.sadd(key, name);
+  await kv.expire(
+    key,
+    Math.max(1, Math.ceil((request.expiresAt - Date.now()) / 1000)),
+  );
+  if ((await kv.scard(key)) <= MAX_SUBFOLDERS_PER_REQUEST) return true;
+  await kv.srem(key, name);
+  return false;
+}
+
+/** The chunk URL is client-supplied, so it may only name a known subfolder. */
+export async function isRegisteredTarget(
+  request: FileRequestLink,
+  uploadFolderId: string,
+): Promise<boolean> {
+  const upload = normalizeLocalStorageId(uploadFolderId);
+  const root = normalizeLocalStorageId(request.folderId);
+  if (upload === null || root === null) return false;
+  if (upload === root) return true;
+  const name = upload.slice(root.length).replace(/^\//, "");
+  return (await kv.sismember(subfoldersKey(request.token), name)) === 1;
+}
+
 import { escapeHtml } from "@/lib/html-utils";
 
 export { escapeHtml };
@@ -137,8 +170,6 @@ export const POST = createPublicRoute(
     }
 
     try {
-      const accessToken = await getAccessToken();
-
       if (uploadType === "init") {
         const parsedBody = fileRequestUploadInitSchema.safeParse(
           await request.json(),
@@ -153,6 +184,8 @@ export const POST = createPublicRoute(
         const { name, mimeType, size, subfolder } = parsedBody.data;
 
         let targetFolderId = requestData.folderId;
+        const isLocal = targetFolderId.startsWith("local-storage:");
+        const accessToken = isLocal ? null : await getAccessToken();
         if (subfolder && subfolder.trim()) {
           const sanitizedSubfolder = subfolder.trim().replace(/[\/\\]/g, "_");
           if (sanitizedSubfolder) {
@@ -162,7 +195,13 @@ export const POST = createPublicRoute(
                 { status: 400 },
               );
             }
-            if (targetFolderId.startsWith("local-storage:")) {
+            if (!(await registerSubfolder(requestData, sanitizedSubfolder))) {
+              return NextResponse.json(
+                { error: "Too many subfolders for this link." },
+                { status: 429 },
+              );
+            }
+            if (isLocal) {
               targetFolderId = `${targetFolderId}/${sanitizedSubfolder}`;
             } else {
               // Google Drive folder search/create
@@ -209,7 +248,7 @@ export const POST = createPublicRoute(
           }
         }
 
-        if (targetFolderId.startsWith("local-storage:")) {
+        if (isLocal) {
           return NextResponse.json({
             uploadUrl: `local-storage-upload://${encodeURIComponent(
               targetFolderId,
@@ -256,7 +295,10 @@ export const POST = createPublicRoute(
           const parentIdEncoded = parsed.substring(0, parsed.indexOf("/"));
           const rawParentId = decodeURIComponent(parentIdEncoded);
 
-          if (!isUploadTargetWithinRequest(rawParentId, requestData.folderId)) {
+          if (
+            !isUploadTargetWithinRequest(rawParentId, requestData.folderId) ||
+            !(await isRegisteredTarget(requestData, rawParentId))
+          ) {
             return NextResponse.json(
               { error: "Folder tujuan upload tidak valid." },
               { status: 403 },

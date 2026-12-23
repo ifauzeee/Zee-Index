@@ -20,6 +20,7 @@ import { srtToVtt } from "@/lib/subtitleUtils";
 import type { SubtitleTrack } from "@/lib/subtitles";
 import { fetchFolderPathApi } from "@/hooks/useFileFetching";
 import { logger } from "@/lib/logger";
+import { useAppStore } from "@/lib/store";
 
 interface FolderPathItem {
   id: string;
@@ -68,6 +69,7 @@ export default function InfoPanel({
   onRemoveSubtitle,
   tmdbGenres = [],
 }: InfoPanelProps) {
+  const shareToken = useAppStore((state) => state.shareToken);
   const [newTag, setNewTag] = useState("");
   const [isAddingTag, setIsAddingTag] = useState(false);
   const [isShowingSubtitleSelector, setIsShowingSubtitleSelector] =
@@ -142,7 +144,10 @@ export default function InfoPanel({
       setPathLoading(true);
       try {
         const parentId = file.parents[0];
-        const data: FolderPathItem[] = await fetchFolderPathApi(parentId);
+        const data: FolderPathItem[] = await fetchFolderPathApi(
+          parentId,
+          shareToken,
+        );
         const path = data.map((pathItem) => pathItem.name).join(" / ");
         setPathString(path || "Root");
       } catch (error) {
@@ -154,7 +159,7 @@ export default function InfoPanel({
     };
 
     fetchPath();
-  }, [file.id, file.parents, t]);
+  }, [file.id, file.parents, t, shareToken]);
 
   return (
     <div className="mt-8 lg:mt-0 lg:col-span-1 lg:overflow-y-auto">
