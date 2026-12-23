@@ -4,10 +4,11 @@ import { NextResponse } from "next/server";
 import { createAdminRoute } from "@/lib/api-middleware";
 import { getAccessToken } from "@/lib/drive";
 import { invalidateFolderCache } from "@/lib/cache";
+import { logActivity } from "@/lib/activityLogger";
 import { getErrorMessage } from "@/lib/errors";
 import { isDriveId } from "@/lib/drive/ids";
 
-export const PATCH = createAdminRoute(async ({ request }) => {
+export const PATCH = createAdminRoute(async ({ request, session }) => {
   try {
     const formData = await request.formData();
     const file = formData.get("file") as File;
@@ -38,11 +39,19 @@ export const PATCH = createAdminRoute(async ({ request }) => {
 
     if (!response.ok) throw new Error("Failed to update media");
 
+    const data = await response.json();
+    void logActivity("FILE_UPDATED", {
+      itemName: data.name,
+      itemId: fileId,
+      userEmail: session?.user?.email,
+      status: "success",
+    });
+
     if (parentId) {
       await invalidateFolderCache(parentId);
     }
+    await invalidateFolderCache(fileId);
 
-    const data = await response.json();
     return NextResponse.json({ success: true, data });
   } catch (error: unknown) {
     const message = getErrorMessage(error, "Unknown error");
