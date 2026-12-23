@@ -61,6 +61,15 @@ describe("app/actions/favorites mutations", () => {
     mockIsRestricted.mockResolvedValue(false);
   });
 
+  it("stores nothing for guests", async () => {
+    mockGetVerifiedSession.mockResolvedValue({
+      user: { email: "guest_1@guest.local", role: "GUEST", isGuest: true },
+    });
+
+    await expect(addFavorite("file-1")).rejects.toThrow("accessDenied");
+    expect(mockFavorite.createMany).not.toHaveBeenCalled();
+  });
+
   it("refuses anonymous callers", async () => {
     mockGetVerifiedSession.mockResolvedValue(null);
 

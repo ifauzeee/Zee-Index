@@ -97,29 +97,31 @@ const FileItemActions: React.FC<FileItemActionsProps> = ({
               <Download size={16} />
             </button>
           )}
-          <button
-            onClick={(e) => {
-              e.preventDefault();
-              e.stopPropagation();
-              onToggleFavorite?.(createActionEvent(e), file);
-            }}
-            title={
-              file.isFavorite ? t("removeFromFavorites") : t("addToFavorites")
-            }
-            aria-label={
-              file.isFavorite ? t("removeFromFavorites") : t("addToFavorites")
-            }
-            className="p-2 rounded-full hover:bg-muted select-none"
-          >
-            <Star
-              size={16}
-              className={
-                file.isFavorite
-                  ? "text-yellow-400 fill-yellow-400"
-                  : "text-muted-foreground"
+          {onToggleFavorite && (
+            <button
+              onClick={(e) => {
+                e.preventDefault();
+                e.stopPropagation();
+                onToggleFavorite(createActionEvent(e), file);
+              }}
+              title={
+                file.isFavorite ? t("removeFromFavorites") : t("addToFavorites")
               }
-            />
-          </button>
+              aria-label={
+                file.isFavorite ? t("removeFromFavorites") : t("addToFavorites")
+              }
+              className="p-2 rounded-full hover:bg-muted select-none"
+            >
+              <Star
+                size={16}
+                className={
+                  file.isFavorite
+                    ? "text-yellow-400 fill-yellow-400"
+                    : "text-muted-foreground"
+                }
+              />
+            </button>
+          )}
           {onShowDetails && (
             <button
               onClick={(e) => {

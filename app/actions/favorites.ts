@@ -83,6 +83,11 @@ export async function addFavorite(fileId: string) {
     throw new Error(t("accessDenied"));
   }
 
+  // A guest gets a new identity on every visit, so nothing could read it back.
+  if (session.user.isGuest) {
+    throw new Error(t("accessDenied"));
+  }
+
   if (!FILE_ID_RE.test(fileId)) {
     throw new Error(t("invalidInput"));
   }

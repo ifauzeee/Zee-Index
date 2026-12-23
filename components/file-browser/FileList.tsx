@@ -1,3 +1,4 @@
+import { useUser } from "@/hooks/useUser";
 import { useAppStore } from "@/lib/store";
 import React, { useRef, useMemo } from "react";
 import { useToggleFavoriteMutation } from "@/hooks/useFavorites";
@@ -61,6 +62,7 @@ export default function FileList({
     setSelectedFiles,
     setBulkMode,
   } = useAppStore();
+  const user = useUser();
   const toggleFavorite = useToggleFavoriteMutation();
   const { data: shareLinks = [] } = useShareLinksQuery(isAdmin);
 
@@ -152,7 +154,8 @@ export default function FileList({
     onShareClick,
     onDetailsClick,
     onDownloadClick,
-    onToggleFavorite: handleToggleFavoriteWrapper,
+    // Guests have no lasting identity to keep favorites for.
+    onToggleFavorite: user?.isGuest ? undefined : handleToggleFavoriteWrapper,
     isAdmin,
     onDragStart,
     onFileDrop,

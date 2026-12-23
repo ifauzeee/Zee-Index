@@ -91,7 +91,9 @@ export default function GalleryView({
                   onShare={onShareClick}
                   onShowDetails={onDetailsClick}
                   onDownload={onDownloadClick}
-                  onToggleFavorite={(e) => onToggleFavorite?.(e, file)}
+                  onToggleFavorite={
+                    onToggleFavorite && ((e) => onToggleFavorite(e, file))
+                  }
                   isAdmin={isAdmin}
                   onDragStart={onDragStart}
                   onFileDrop={onFileDrop}
