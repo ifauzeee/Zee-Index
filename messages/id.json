@@ -179,7 +179,8 @@
     "chunkFailed": "Gagal mengunggah bagian file",
     "uploadError": "Gagal mengunggah {fileName}",
     "destNotFound": "Folder tujuan tidak ditemukan.",
-    "accessDenied": "Akses ditolak: Anda bukan Admin."
+    "accessDenied": "Akses ditolak: Anda bukan Admin.",
+    "emptyFile": "File kosong tidak bisa diunggah"
   },
   "MoveModal": {
     "title": "Pindahkan {itemName}",
@@ -1168,7 +1169,9 @@
     "uploadsComplete": "{count} unggahan selesai",
     "uploadingProgress": "{progress}% - Mengunggah...",
     "uploaded": "Berhasil diunggah",
-    "uploadFailed": "Gagal mengunggah"
+    "uploadFailed": "Gagal mengunggah",
+    "cancelUpload": "Batalkan unggahan {fileName}",
+    "dismiss": "Tutup {fileName}"
   },
   "GlobalError": {
     "title": "Terjadi Kesalahan Fatal",

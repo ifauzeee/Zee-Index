@@ -179,7 +179,8 @@
     "chunkFailed": "上傳檔案分段失敗",
     "uploadError": "上傳 {fileName} 失敗",
     "destNotFound": "找不到目標資料夾。",
-    "accessDenied": "存取被拒：你不是管理員。"
+    "accessDenied": "存取被拒：你不是管理員。",
+    "emptyFile": "無法上傳空白檔案"
   },
   "MoveModal": {
     "title": "移動 {itemName}",
@@ -1168,7 +1169,9 @@
     "uploadsComplete": "{count} 筆上傳完成",
     "uploadingProgress": "{progress}% - 上傳中...",
     "uploaded": "上傳成功",
-    "uploadFailed": "上傳失敗"
+    "uploadFailed": "上傳失敗",
+    "cancelUpload": "取消上傳 {fileName}",
+    "dismiss": "關閉 {fileName}"
   },
   "GlobalError": {
     "title": "發生錯誤",

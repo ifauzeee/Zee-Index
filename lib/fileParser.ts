@@ -1,3 +1,5 @@
+import { logger } from "@/lib/logger";
+
 export interface FileEntry {
   file: File;
   path: string;
@@ -11,11 +13,17 @@ interface FileSystemEntryLike {
 
 interface FileSystemFileEntryLike extends FileSystemEntryLike {
   isFile: true;
-  file: (callback: (file: File) => void) => void;
+  file: (
+    callback: (file: File) => void,
+    onError: (error: unknown) => void,
+  ) => void;
 }
 
 interface FileSystemDirectoryReaderLike {
-  readEntries: (callback: (entries: FileSystemEntryLike[]) => void) => void;
+  readEntries: (
+    callback: (entries: FileSystemEntryLike[]) => void,
+    onError: (error: unknown) => void,
+  ) => void;
 }
 
 interface FileSystemDirectoryEntryLike extends FileSystemEntryLike {
@@ -23,46 +31,56 @@ interface FileSystemDirectoryEntryLike extends FileSystemEntryLike {
   createReader: () => FileSystemDirectoryReaderLike;
 }
 
+async function readDirectory(
+  reader: FileSystemDirectoryReaderLike,
+): Promise<FileSystemEntryLike[]> {
+  const entries: FileSystemEntryLike[] = [];
+  // readEntries returns the listing in batches; an empty one marks the end.
+  while (true) {
+    const batch = await new Promise<FileSystemEntryLike[]>((resolve, reject) =>
+      reader.readEntries(resolve, reject),
+    );
+    if (batch.length === 0) return entries;
+    entries.push(...batch);
+  }
+}
+
 async function traverseFileTree(
   item: FileSystemEntryLike,
-  path: string = "",
+  path: string,
+  onUnreadable: (name: string) => void,
 ): Promise<FileEntry[]> {
-  if (item.isFile) {
-    const fileItem = item as FileSystemFileEntryLike;
-    return new Promise((resolve) => {
-      fileItem.file((file: File) => {
-        const fullPath = path + file.name;
-        resolve([{ file, path: fullPath }]);
-      });
-    });
-  } else if (item.isDirectory) {
-    const directoryItem = item as FileSystemDirectoryEntryLike;
-    const dirReader = directoryItem.createReader();
-    const entries: FileEntry[] = [];
-    const readEntries = async (): Promise<FileEntry[]> => {
-      return new Promise((resolve) => {
-        dirReader.readEntries(async (results: FileSystemEntryLike[]) => {
-          if (results.length === 0) {
-            resolve(entries);
-          } else {
-            const promises = results.map((entry) =>
-              traverseFileTree(entry, path + directoryItem.name + "/"),
-            );
-            const recursiveEntries = await Promise.all(promises);
-            entries.push(...recursiveEntries.flat());
-            // The recursive call resolves to the same accumulated array.
-            resolve(await readEntries());
-          }
-        });
-      });
-    };
-    return readEntries();
+  try {
+    if (item.isFile) {
+      const file = await new Promise<File>((resolve, reject) =>
+        (item as FileSystemFileEntryLike).file(resolve, reject),
+      );
+      return [{ file, path: path + file.name }];
+    }
+    if (item.isDirectory) {
+      const children = await readDirectory(
+        (item as FileSystemDirectoryEntryLike).createReader(),
+      );
+      const nested = await Promise.all(
+        children.map((child) =>
+          traverseFileTree(child, `${path}${item.name}/`, onUnreadable),
+        ),
+      );
+      return nested.flat();
+    }
+  } catch (error) {
+    logger.error(
+      { err: error, path: path + item.name },
+      "[Upload] Skipped an entry the browser could not read",
+    );
+    onUnreadable(item.name);
   }
   return [];
 }
 
 export async function parseDroppedItems(
   dataTransfer: DataTransfer,
+  onUnreadable: (name: string) => void,
 ): Promise<FileEntry[]> {
   // The browser empties the item list once the drop event returns, so every
   // entry has to be collected before the first await.
@@ -72,7 +90,7 @@ export async function parseDroppedItems(
 
   const files: FileEntry[] = [];
   for (const entry of entries) {
-    files.push(...(await traverseFileTree(entry)));
+    files.push(...(await traverseFileTree(entry, "", onUnreadable)));
   }
   return files;
 }

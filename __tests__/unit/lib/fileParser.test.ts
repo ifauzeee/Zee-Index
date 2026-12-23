@@ -1,4 +1,4 @@
-import { expect, it } from "vitest";
+import { expect, it, vi } from "vitest";
 import { parseDroppedItems } from "@/lib/fileParser";
 
 const file = (name: string) => ({
@@ -33,8 +33,10 @@ function drop(...entries: unknown[]): DataTransfer {
   } as unknown as DataTransfer;
 }
 
+const onUnreadable = vi.fn();
+
 const paths = async (transfer: DataTransfer) =>
-  (await parseDroppedItems(transfer)).map((entry) => entry.path);
+  (await parseDroppedItems(transfer, onUnreadable)).map((entry) => entry.path);
 
 it("returns each file of a nested folder once, across batches", async () => {
   const tree = directory(
@@ -56,4 +58,17 @@ it("keeps every item when several are dropped together", async () => {
       drop(file("1.txt"), directory("d", [file("2.txt")]), file("3.txt")),
     ),
   ).toEqual(["1.txt", "d/2.txt", "3.txt"]);
+});
+
+it("skips what the browser cannot read and keeps the rest", async () => {
+  const fail = (_: unknown, reject: (e: Error) => void) => reject(new Error());
+  const brokenFile = { ...file("bad.txt"), file: fail };
+  const brokenDirectory = {
+    ...directory("locked"),
+    createReader: () => ({ readEntries: fail }),
+  };
+  const tree = directory("root", [brokenFile, brokenDirectory, file("a.txt")]);
+
+  expect(await paths(drop(tree))).toEqual(["root/a.txt"]);
+  expect(onUnreadable.mock.calls).toEqual([["bad.txt"], ["locked"]]);
 });

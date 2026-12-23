@@ -121,7 +121,7 @@ export default function FileList({
           !realFileNames.has(upload.name),
       )
       .map((upload): BrowserFile => ({
-        id: `upload-${upload.name}`,
+        id: upload.id,
         name: upload.name,
         mimeType: "application/octet-stream",
         size: "0",

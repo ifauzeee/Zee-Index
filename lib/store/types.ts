@@ -66,11 +66,13 @@ interface SortState {
 }
 
 export interface UploadItem {
+  id: string;
   name: string;
   parentId: string;
   progress: number;
   status: "uploading" | "success" | "error";
   error?: string;
+  cancel: () => void;
 }
 
 export interface UISlice {
@@ -131,14 +133,8 @@ export interface FileSlice {
   videoProgress: Record<string, number>;
   setVideoProgress: (fileId: string, time: number) => void;
   uploads: Record<string, UploadItem>;
-  updateUploadProgress: (
-    fileName: string,
-    parentId: string,
-    progress: number,
-    status: "uploading" | "success" | "error",
-    error?: string,
-  ) => void;
-  removeUpload: (fileName: string) => void;
+  setUpload: (upload: UploadItem) => void;
+  removeUpload: (id: string) => void;
 }
 
 export interface AudioSlice {

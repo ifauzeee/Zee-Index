@@ -1,6 +1,6 @@
 import { StateCreator } from "zustand";
 import type { DriveFile } from "@/lib/drive";
-import { AppState, FileSlice, ShareTokenPayload } from "../types";
+import { AppState, FileSlice, ShareTokenPayload, UploadItem } from "../types";
 import { shareTokenPayloadSchema } from "@/lib/link-payloads";
 
 function parseJwt(token: string): ShareTokenPayload | null {
@@ -96,23 +96,14 @@ export const createFileSlice: StateCreator<AppState, [], [], FileSlice> = (
       videoProgress: { ...state.videoProgress, [fileId]: time },
     })),
   uploads: {},
-  updateUploadProgress: (
-    fileName: string,
-    parentId: string,
-    progress: number,
-    status: "uploading" | "success" | "error",
-    error?: string,
-  ) =>
+  setUpload: (upload: UploadItem) =>
     set((state: AppState) => ({
-      uploads: {
-        ...state.uploads,
-        [fileName]: { name: fileName, parentId, progress, status, error },
-      },
+      uploads: { ...state.uploads, [upload.id]: upload },
     })),
-  removeUpload: (fileName: string) =>
+  removeUpload: (id: string) =>
     set((state: AppState) => {
       const newUploads = { ...state.uploads };
-      delete newUploads[fileName];
+      delete newUploads[id];
       return { uploads: newUploads };
     }),
 });

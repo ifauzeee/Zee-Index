@@ -179,7 +179,8 @@
     "chunkFailed": "Failed to upload file chunk",
     "uploadError": "Failed to upload {fileName}",
     "destNotFound": "Target folder not found.",
-    "accessDenied": "Access denied: You are not an Admin."
+    "accessDenied": "Access denied: You are not an Admin.",
+    "emptyFile": "Empty files cannot be uploaded"
   },
   "MoveModal": {
     "title": "Move {itemName}",
@@ -1168,7 +1169,9 @@
     "uploadsComplete": "{count} uploads complete",
     "uploadingProgress": "{progress}% - Uploading...",
     "uploaded": "Uploaded successfully",
-    "uploadFailed": "Upload failed"
+    "uploadFailed": "Upload failed",
+    "cancelUpload": "Cancel upload of {fileName}",
+    "dismiss": "Dismiss {fileName}"
   },
   "GlobalError": {
     "title": "Fatal Error",
