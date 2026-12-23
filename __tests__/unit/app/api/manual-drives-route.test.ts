@@ -1,7 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { NextRequest } from "next/server";
 
-const { mockKvGet } = vi.hoisted(() => ({
+const { mockKvGet, mockIsRestricted } = vi.hoisted(() => ({
+  mockIsRestricted: vi.fn(),
   mockKvGet: vi.fn(),
 }));
 
@@ -9,6 +10,12 @@ vi.mock("@/lib/kv", () => ({
   kv: {
     get: mockKvGet,
   },
+}));
+
+vi.mock("@/auth", () => ({ auth: vi.fn().mockResolvedValue(null) }));
+
+vi.mock("@/lib/viewer-access", () => ({
+  getViewerRestriction: async () => mockIsRestricted,
 }));
 
 vi.mock("@/lib/ratelimit", () => ({
@@ -26,6 +33,7 @@ function makeRequest() {
 describe("app/api/manual-drives route", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    mockIsRestricted.mockResolvedValue(false);
   });
 
   it("returns sanitized manual drives", async () => {
@@ -47,6 +55,20 @@ describe("app/api/manual-drives route", () => {
     await expect(response.json()).resolves.toEqual([
       { id: "drive_1", name: "Drive One", isProtected: true },
       { id: "drive-2", name: "Drive Two" },
+    ]);
+  });
+
+  it("leaves out drives the caller may not open", async () => {
+    mockKvGet.mockResolvedValue([
+      { id: "open", name: "Open" },
+      { id: "locked", name: "Locked", isProtected: true },
+    ]);
+    mockIsRestricted.mockImplementation(async (id: string) => id === "locked");
+
+    const response = await GET(makeRequest());
+
+    await expect(response.json()).resolves.toEqual([
+      { id: "open", name: "Open" },
     ]);
   });
 

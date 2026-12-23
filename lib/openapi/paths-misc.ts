@@ -10,7 +10,7 @@ registry.registerPath({
   tags: ["Misc"],
   summary: "List manual drives",
   description:
-    "Returns the list of manually configured drives (public, no auth required).",
+    "Returns the manually configured drives the caller may open. No auth required; drives with a password are left out until the caller has access.",
   responses: {
     200: {
       description: "Manual drives list",

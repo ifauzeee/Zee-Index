@@ -1114,7 +1114,7 @@
     "hideAuthor": "Hide Author",
     "hideAuthorDesc": "Hide \"Owner\" and \"Modified by\" information for non-admin users.",
     "disableGuestLogin": "Disable Guest Login",
-    "disableGuestLoginDesc": "Prevent new users from signing in as \"Guest\" on the login page.",
+    "disableGuestLoginDesc": "Removes the \"Guest\" option from the login page. Public folders stay visible without signing in; use a folder password or PRIVATE_FOLDER_IDS to hide them.",
     "saveSuccess": "Setting {setting} has been {status}.",
     "enabled": "enabled",
     "disabled": "disabled",

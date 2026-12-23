@@ -13,7 +13,6 @@ import { announceSetupToken } from "@/lib/setup-token";
 import type { ApiKeyData } from "@/lib/api-key";
 import {
   validateShareToken,
-  handleFindPath,
   validateDownloadTokenSignature,
 } from "@/lib/middleware-helpers";
 import {
@@ -463,10 +462,6 @@ export default async function proxy(request: NextRequest) {
     const verifyUrl = new URL("/verify-2fa", request.url);
     verifyUrl.searchParams.set("callbackUrl", pathname);
     return applyCsp(request, NextResponse.redirect(verifyUrl));
-  }
-
-  if (pathname.startsWith("/findpath")) {
-    return applyCsp(request, await handleFindPath(request));
   }
 
   return applyCsp(

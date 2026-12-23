@@ -1,6 +1,6 @@
 import { logger } from "@/lib/logger";
 import { NextResponse } from "next/server";
-import { checkGoogleDriveHealth } from "@/lib/services/health-service";
+import { getCachedDriveHealth } from "@/lib/services/health-service";
 import { createPublicRoute } from "@/lib/api-middleware";
 
 export const dynamic = "force-dynamic";
@@ -8,7 +8,7 @@ export const dynamic = "force-dynamic";
 export const GET = createPublicRoute(
   async () => {
     try {
-      const driveHealth = await checkGoogleDriveHealth();
+      const driveHealth = await getCachedDriveHealth();
 
       return NextResponse.json({
         status: driveHealth.status,

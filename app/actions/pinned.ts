@@ -6,6 +6,7 @@ import { getFileDetailsFromDrive, DriveFile } from "@/lib/drive";
 import { z } from "zod";
 import { revalidateTag } from "next/cache";
 import { getTranslations } from "next-intl/server";
+import { getViewerRestriction } from "@/lib/viewer-access";
 
 const PINNED_KEY = "zee-index:pinned-folders";
 const PINNED_BATCH_SIZE = 10;
@@ -35,6 +36,7 @@ export async function getPinnedFolders() {
     return [];
   }
 
+  const isRestricted = await getViewerRestriction(await getVerifiedSession());
   const results = await batchDriveFetch(
     pinnedIds,
     PINNED_BATCH_SIZE,
@@ -42,8 +44,9 @@ export async function getPinnedFolders() {
       const detail = await getFileDetailsFromDrive(id);
       if (!detail) {
         await kv.srem(PINNED_KEY, id);
+        return null;
       }
-      return detail;
+      return (await isRestricted(id)) ? null : detail;
     },
   );
 

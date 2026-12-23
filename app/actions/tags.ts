@@ -4,7 +4,7 @@ import { kv } from "@/lib/kv";
 import { revalidateTag } from "next/cache";
 import { getTranslations } from "next-intl/server";
 import { getVerifiedSession } from "@/lib/verified-session";
-import { isAccessRestricted } from "@/lib/securityUtils";
+import { getViewerRestriction } from "@/lib/viewer-access";
 
 const TAGS_PREFIX = "zee_tags:";
 const FILE_ID_RE = /^[A-Za-z0-9_-]{1,128}$/;
@@ -16,13 +16,18 @@ const MAX_TAGS = 32;
  * session, the file id format and the caller's access to that file before it
  * touches KV. Without this an anonymous caller could write arbitrary
  * `zee_tags:*` keys and grow them without a limit (security report 1).
+ * Tags are shared by everyone, so only editors and admins may change them.
  */
-async function assertTagAccess(fileId: string) {
+async function assertTagAccess(fileId: string, write = false) {
   const t = await getTranslations("ServerActions");
   const session = await getVerifiedSession();
   if (!session?.user?.email) throw new Error(t("accessDenied"));
+  if (write && !["ADMIN", "EDITOR"].includes(session.user.role ?? "")) {
+    throw new Error(t("accessDenied"));
+  }
   if (!FILE_ID_RE.test(fileId)) throw new Error(t("invalidInput"));
-  if (await isAccessRestricted(fileId, [], session.user.email)) {
+  const isRestricted = await getViewerRestriction(session);
+  if (await isRestricted(fileId)) {
     throw new Error(t("accessDenied"));
   }
   return t;
@@ -35,7 +40,7 @@ export async function getTags(fileId: string) {
 }
 
 export async function addTag(fileId: string, tag: string) {
-  const t = await assertTagAccess(fileId);
+  const t = await assertTagAccess(fileId, true);
   const clean = tag.trim();
   if (!clean || clean.length > MAX_TAG_LEN) throw new Error(t("invalidInput"));
 
@@ -48,7 +53,7 @@ export async function addTag(fileId: string, tag: string) {
 }
 
 export async function removeTag(fileId: string, tag: string) {
-  await assertTagAccess(fileId);
+  await assertTagAccess(fileId, true);
   const clean = tag.trim();
   if (!clean) return { success: true };
 

@@ -5,6 +5,7 @@ import { db } from "@/lib/db";
 import { mapDbActivityLog } from "@/lib/activityLogger";
 import type { ActivityLog } from "@/lib/activityLogger";
 import { getStorageDetails } from "@/lib/drive";
+import { getTranslations } from "next-intl/server";
 
 export interface DashboardData {
   recentActivity: ActivityLog[];
@@ -15,15 +16,17 @@ export interface DashboardData {
 export async function getDashboardData(): Promise<DashboardData> {
   const session = await getVerifiedSession();
   const userEmail = session?.user?.email;
+  if (!userEmail || session.user.role === "GUEST") {
+    const t = await getTranslations("ServerActions");
+    throw new Error(t("accessDenied"));
+  }
 
   const [activityLogs, storageDetails] = await Promise.all([
-    userEmail
-      ? db.activityLog.findMany({
-          where: { userEmail },
-          orderBy: { timestamp: "desc" },
-          take: 20,
-        })
-      : Promise.resolve([]),
+    db.activityLog.findMany({
+      where: { userEmail },
+      orderBy: { timestamp: "desc" },
+      take: 20,
+    }),
     getStorageDetails(),
   ]);
 

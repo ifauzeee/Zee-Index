@@ -140,6 +140,22 @@ describe("app/api/files route", () => {
     expect(response.status).toBe(200);
   });
 
+  it.each([
+    ["ADMIN", false],
+    ["EDITOR", false],
+    ["USER", true],
+  ])("refresh=true for %s leaves useCache at %s", async (role, useCache) => {
+    mockSession.current = { user: { email: "u@t.com", role } };
+
+    await GET(
+      makeRequest("http://localhost:3000/api/files?folderId=abc&refresh=true"),
+    );
+
+    expect(mockListAllFiles).toHaveBeenCalledWith(
+      expect.objectContaining({ useCache }),
+    );
+  });
+
   it("sets cache-control headers", async () => {
     const response = await GET(
       makeRequest("http://localhost:3000/api/files?folderId=abc123"),

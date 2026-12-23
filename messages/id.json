@@ -1114,7 +1114,7 @@
     "hideAuthor": "Sembunyikan Author",
     "hideAuthorDesc": "Sembunyikan info \"Pemilik\" dan \"Diubah oleh\" untuk pengguna non-Admin.",
     "disableGuestLogin": "Nonaktifkan Login Tamu",
-    "disableGuestLoginDesc": "Mencegah pengguna baru masuk sebagai \"Tamu\" di halaman login.",
+    "disableGuestLoginDesc": "Menghapus pilihan \"Tamu\" dari halaman login. Folder publik tetap terlihat tanpa login; pakai password folder atau PRIVATE_FOLDER_IDS untuk menyembunyikannya.",
     "saveSuccess": "Pengaturan {setting} berhasil {status}.",
     "enabled": "diaktifkan",
     "disabled": "dinonaktifkan",

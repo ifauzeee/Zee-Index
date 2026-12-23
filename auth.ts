@@ -235,7 +235,9 @@ export const authConfig: NextAuthConfig = {
             return null;
           }
         } catch (error) {
+          // The admin may have turned guests off; do not guess.
           logger.error({ err: error }, "[Auth] Guest config check failed");
+          return null;
         }
 
         const guestId = generateGuestId();

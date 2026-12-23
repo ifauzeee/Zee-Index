@@ -1114,7 +1114,7 @@
     "hideAuthor": "隱藏作者",
     "hideAuthorDesc": "對非管理員使用者隱藏「擁有者」與「修改者」資訊。",
     "disableGuestLogin": "停用訪客登入",
-    "disableGuestLoginDesc": "禁止新使用者在登入頁面以「訪客」身分登入。",
+    "disableGuestLoginDesc": "從登入頁面移除「訪客」選項。公開資料夾仍可在未登入時瀏覽；若要隱藏，請使用資料夾密碼或 PRIVATE_FOLDER_IDS。",
     "saveSuccess": "設定 {setting} 已{status}。",
     "enabled": "啟用",
     "disabled": "停用",

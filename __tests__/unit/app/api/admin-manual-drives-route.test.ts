@@ -8,6 +8,7 @@ const {
   mockBcryptHash,
   mockDbProtectedFolderUpsert,
   mockDbProtectedFolderDelete,
+  mockInvalidate,
 } = vi.hoisted(() => ({
   mockKvGet: vi.fn(),
   mockKvSet: vi.fn(),
@@ -15,6 +16,7 @@ const {
   mockBcryptHash: vi.fn(),
   mockDbProtectedFolderUpsert: vi.fn(),
   mockDbProtectedFolderDelete: vi.fn(),
+  mockInvalidate: vi.fn(),
 }));
 
 type RouteHandler = (ctx: {
@@ -51,6 +53,10 @@ vi.mock("@/lib/kv", () => ({
     set: mockKvSet,
     del: mockKvDel,
   },
+}));
+
+vi.mock("@/lib/securityUtils", () => ({
+  invalidateProtectedFolderCache: mockInvalidate,
 }));
 
 vi.mock("bcryptjs", () => ({
@@ -151,6 +157,7 @@ describe("app/api/admin/manual-drives POST", () => {
     expect(response.status).toBe(200);
     expect(mockBcryptHash).toHaveBeenCalledWith("secret123", 10);
     expect(mockDbProtectedFolderUpsert).toHaveBeenCalled();
+    expect(mockInvalidate).toHaveBeenCalledTimes(1);
   });
 
   it("returns 400 for duplicate id", async () => {
@@ -187,6 +194,7 @@ describe("app/api/admin/manual-drives DELETE", () => {
     const body = await response.json();
     expect(body.success).toBe(true);
     expect(body.drives).toEqual([{ id: "drive2", name: "Drive 2" }]);
+    expect(mockInvalidate).toHaveBeenCalledTimes(1);
   });
 
   it("returns 500 on error", async () => {

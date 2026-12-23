@@ -211,7 +211,7 @@ Remove an entry as soon as a fixed version is available. When a new advisory app
 - [ ] Use long random values for `NEXTAUTH_SECRET`, `SHARE_SECRET_KEY`, `CRON_SECRET`, `POSTGRES_PASSWORD`.
 - [ ] Use `ADMIN_PASSWORD_HASH` outside Docker Compose. With Compose, use a long plaintext `ADMIN_PASSWORD` without `$`.
 - [ ] Turn on 2FA for every admin.
-- [ ] Disable guest login if the instance is not meant to be public.
+- [ ] Protect folders that must not be public. Disabling guest login only removes the "Guest" button; public folders stay visible without signing in.
 - [ ] Keep `.env` readable only by you (`chmod 600 .env`). Never commit it.
 - [ ] Enable Dependabot alerts and code scanning on your fork (enabled on the main repository).
 - [ ] Back up PostgreSQL **and** the Redis volume (see [Deployment](deployment.md#backups-and-restore)).

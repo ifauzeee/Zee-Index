@@ -61,6 +61,7 @@ vi.mock("@/lib/app-config", () => ({
 vi.mock("@/lib/activityLogger", () => ({ logActivity: vi.fn() }));
 
 import { authConfig } from "@/auth";
+import { getPublicAppConfig } from "@/lib/app-config";
 
 type JwtCallback = (params: { token: JWT }) => Promise<JWT | null>;
 const jwt = authConfig.callbacks!.jwt as unknown as JwtCallback;
@@ -129,6 +130,26 @@ describe("jwt callback session revocation (Z2-06)", () => {
       }),
     ).not.toBeNull();
     expect(mocks.getSessionVersion).not.toHaveBeenCalled();
+  });
+});
+
+describe("guest authorize", () => {
+  const guest = authConfig.providers.find(
+    (p) => (p as { id?: string }).id === "guest",
+  ) as unknown as { authorize: () => Promise<unknown> };
+
+  it("lets guests in when they are allowed", async () => {
+    expect(await guest.authorize()).toMatchObject({ role: "GUEST" });
+  });
+
+  it("refuses guests when the setting is off or cannot be read", async () => {
+    vi.mocked(getPublicAppConfig).mockResolvedValueOnce({
+      disableGuestLogin: true,
+    } as Awaited<ReturnType<typeof getPublicAppConfig>>);
+    expect(await guest.authorize()).toBeNull();
+
+    vi.mocked(getPublicAppConfig).mockRejectedValueOnce(new Error("db down"));
+    expect(await guest.authorize()).toBeNull();
   });
 });
 
