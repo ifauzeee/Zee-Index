@@ -108,7 +108,7 @@ export async function setupAccessError(
  * visits Google, keyed by the OAuth `state`. The browser only keeps the state,
  * so the client secret and setup token never sit in browser storage.
  */
-export interface PendingSetup {
+interface PendingSetup {
   clientId?: string;
   clientSecret?: string;
   rootFolderId?: string;
@@ -137,4 +137,29 @@ export async function takePendingSetup(
   if (!value) return null;
   await kv.del(key);
   return value;
+}
+
+export function escapeEnvValue(value: string): string {
+  return value
+    .replace(/\\/g, "\\\\")
+    .replace(/"/g, '\\"')
+    .replace(/\r/g, "")
+    .replace(/\n/g, "");
+}
+
+/** Rewrite or append one `KEY="value"` line in an .env document. */
+export function writeEnvValue(
+  envContent: string,
+  key: string,
+  value: string,
+): string {
+  const safeValue = escapeEnvValue(value);
+  // A replacer function is required: a string replacement would let `$&` and
+  // friends in the value expand to parts of the match.
+  const line = () => `${key}="${safeValue}"`;
+  const regex = new RegExp(`^${key}=.*$`, "m");
+
+  return regex.test(envContent)
+    ? envContent.replace(regex, line)
+    : `${envContent}\n${line()}`;
 }

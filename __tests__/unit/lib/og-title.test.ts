@@ -1,14 +1,6 @@
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it } from "vitest";
 
-vi.mock("next/og", () => ({
-  ImageResponse: vi.fn(),
-}));
-
-vi.mock("@/lib/api-middleware", () => ({
-  createPublicRoute: vi.fn(() => vi.fn()),
-}));
-
-import { clampOgTitle } from "@/app/api/og/route";
+import { clampOgTitle } from "@/lib/og-title";
 
 describe("clampOgTitle", () => {
   it("returns the default for missing titles", () => {

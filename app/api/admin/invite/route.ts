@@ -19,8 +19,6 @@ const inviteSchema = z.object({
     .optional(),
 });
 
-export { inviteSchema };
-
 const ROLE_RANK: Record<UserRole, number> = { USER: 0, EDITOR: 1, ADMIN: 2 };
 
 export const POST = createAdminRoute(

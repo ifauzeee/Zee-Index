@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import type { ZodType } from "zod";
 import { NextRequest, NextResponse } from "next/server";
 
 const { mockUpsertUser, mockResolveRole, mockSendMail } = vi.hoisted(() => ({
@@ -22,13 +23,14 @@ const handlers = vi.hoisted(() => ({
   POST: undefined as unknown as RouteHandler,
 }));
 vi.mock("@/lib/api-middleware", () => ({
-  createAdminRoute: (handler: RouteHandler) => {
+  createAdminRoute: (
+    handler: RouteHandler,
+    options: { bodySchema: ZodType },
+  ) => {
     handlers.POST = handler;
     return async (request: NextRequest) => {
       const raw = await request.json().catch(() => undefined);
-      const parsed = (
-        await import("@/app/api/admin/invite/route")
-      ).inviteSchema.safeParse(raw);
+      const parsed = options.bodySchema.safeParse(raw);
       if (!parsed.success) {
         return new NextResponse(JSON.stringify({ error: "invalid" }), {
           status: 400,

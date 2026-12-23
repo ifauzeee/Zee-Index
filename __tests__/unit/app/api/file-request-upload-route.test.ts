@@ -29,12 +29,12 @@ vi.mock("@/lib/activityLogger", () => ({
 }));
 
 import {
-  escapeHtml,
   isAllowedUploadSubfolder,
   isRegisteredTarget,
   isUploadTargetWithinRequest,
   registerSubfolder,
-} from "@/app/api/file-request/upload/route";
+} from "@/lib/file-request-upload";
+import { escapeHtml } from "@/lib/html-utils";
 
 describe("app/api/file-request/upload route", () => {
   it("escapes HTML before interpolating untrusted values into emails", () => {

@@ -48,13 +48,13 @@ vi.mock("@/lib/config", () => ({
   isAppConfigured: mockIsAppConfigured,
 }));
 
+import { POST } from "@/app/api/setup/finish/route";
 import {
-  POST,
   escapeEnvValue,
   writeEnvValue,
   hasPersistedSetupConfig,
   isAllowedSetupRequestOrigin,
-} from "@/app/api/setup/finish/route";
+} from "@/lib/setup-session";
 
 describe("app/api/setup/finish route", () => {
   beforeEach(() => {
