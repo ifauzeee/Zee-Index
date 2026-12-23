@@ -1,5 +1,4 @@
 import { z } from "zod";
-import { REDIS_KEYS } from "@/lib/constants";
 
 const manualDriveIdSchema = z
   .string()
@@ -9,8 +8,6 @@ const manualDriveIdSchema = z
   .regex(/^[a-zA-Z0-9_-]+$/, "Manual drive ID format is invalid.");
 
 const manualDriveNameSchema = z.string().trim().min(1).max(120);
-
-export const MANUAL_DRIVES_KEY = REDIS_KEYS.MANUAL_DRIVES;
 
 const manualDriveRecordSchema = z.object({
   id: manualDriveIdSchema,

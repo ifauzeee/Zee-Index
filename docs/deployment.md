@@ -167,7 +167,7 @@ docker compose start zee-index
 
 For a clean restore, drop and recreate the database first (`dropdb`/`createdb` inside the `postgres` container).
 
-**Redis** holds durable admin state (role sets, manual drives, file requests, access requests) in its append-only file. Back up the `redis_data` volume too:
+**Redis** holds durable admin state (role sets, analytics) in its append-only file. Back up the `redis_data` volume too:
 
 ```bash
 docker compose exec redis redis-cli BGSAVE

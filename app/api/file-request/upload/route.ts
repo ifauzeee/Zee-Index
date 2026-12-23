@@ -6,7 +6,7 @@ import { createPublicRoute } from "@/lib/api-middleware";
 import { getAccessToken } from "@/lib/drive";
 import { kv } from "@/lib/kv";
 import { logActivity } from "@/lib/activityLogger";
-import { REDIS_KEYS } from "@/lib/constants";
+import { getFileRequest } from "@/lib/durable-data";
 import {
   createLocalUploadUrl,
   normalizeLocalStorageId,
@@ -15,7 +15,6 @@ import {
 import { escapeDriveQueryValue } from "@/lib/drive/query";
 import {
   fileRequestUploadInitSchema,
-  parseFileRequestLink,
   type FileRequestLink,
 } from "@/lib/link-payloads";
 import {
@@ -148,9 +147,7 @@ export const POST = createPublicRoute(
     const uploadType = query.type;
     const token = query.token;
 
-    const requestData = parseFileRequestLink(
-      await kv.hget(REDIS_KEYS.FILE_REQUESTS, token),
-    );
+    const requestData = await getFileRequest(token);
     if (!requestData || Date.now() > requestData.expiresAt) {
       return NextResponse.json(
         { error: "Invalid or expired token" },

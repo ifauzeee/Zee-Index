@@ -5,30 +5,23 @@ import { db } from "@/lib/db";
 import { kv } from "@/lib/kv";
 import { memoryCache } from "@/lib/memory-cache";
 import { logActivity } from "@/lib/activityLogger";
-import { REDIS_KEYS } from "@/lib/constants";
-import {
-  accessRequestActionSchema,
-  parseAccessRequestRecord,
-  serializeAccessRequestRecord,
-  type AccessRequestRecord,
-} from "@/lib/link-payloads";
+import { durableDb } from "@/lib/durable-data";
+import { accessRequestActionSchema } from "@/lib/link-payloads";
 
 export const dynamic = "force-dynamic";
 
 export const GET = createAdminRoute(async () => {
   try {
-    const requests = await kv.smembers(REDIS_KEYS.ACCESS_REQUESTS);
+    const requests = await (
+      await durableDb()
+    ).accessRequest.findMany({ orderBy: { createdAt: "desc" } });
 
-    const parsedRequests = requests
-      .map((requestEntry) => parseAccessRequestRecord(requestEntry))
-      .filter(
-        (requestEntry): requestEntry is AccessRequestRecord =>
-          requestEntry !== null,
-      );
-
-    parsedRequests.sort((a, b) => b.timestamp - a.timestamp);
-
-    return NextResponse.json(parsedRequests);
+    return NextResponse.json(
+      requests.map(({ createdAt, ...rest }) => ({
+        ...rest,
+        timestamp: createdAt.getTime(),
+      })),
+    );
   } catch {
     return NextResponse.json({ error: "Failed to fetch" }, { status: 500 });
   }
@@ -39,25 +32,7 @@ export const POST = createAdminRoute(
     try {
       const { action, requestData } = body;
 
-      const allRequests = await kv.smembers(REDIS_KEYS.ACCESS_REQUESTS);
-
-      let targetToRemove: string | null = null;
-
-      for (const requestEntry of allRequests) {
-        const parsed = parseAccessRequestRecord(requestEntry);
-        if (!parsed) {
-          continue;
-        }
-
-        if (
-          parsed.folderId === requestData.folderId &&
-          parsed.email === requestData.email &&
-          parsed.timestamp === requestData.timestamp
-        ) {
-          targetToRemove = requestEntry;
-          break;
-        }
-      }
+      await durableDb();
 
       if (action === "approve") {
         const folderId = requestData.folderId.trim();
@@ -85,24 +60,9 @@ export const POST = createAdminRoute(
         });
       }
 
-      try {
-        if (targetToRemove) {
-          await kv.srem(REDIS_KEYS.ACCESS_REQUESTS, targetToRemove);
-        } else {
-          await kv.srem(
-            REDIS_KEYS.ACCESS_REQUESTS,
-            serializeAccessRequestRecord(requestData),
-          );
-        }
-      } catch {
-        // cleanup failure — non-critical
-      }
-
-      try {
-        await kv.srem(REDIS_KEYS.ACCESS_REQUESTS, "[object Object]");
-      } catch {
-        // cleanup failure — non-critical
-      }
+      await db.accessRequest.deleteMany({
+        where: { folderId: requestData.folderId, email: requestData.email },
+      });
 
       return NextResponse.json({ success: true });
     } catch {

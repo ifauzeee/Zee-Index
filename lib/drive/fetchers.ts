@@ -21,11 +21,8 @@ import {
 import { logger } from "@/lib/logger";
 import { escapeDriveQueryValue } from "@/lib/drive/query";
 import { assertDriveId, isDriveId } from "@/lib/drive/ids";
-import {
-  MANUAL_DRIVES_KEY,
-  parseManualDriveRecords,
-  parseManualDrivesFromEnv,
-} from "@/lib/manual-drives";
+import { listManualDrives } from "@/lib/durable-data";
+import { parseManualDrivesFromEnv } from "@/lib/manual-drives";
 import { getAppCredentials } from "@/lib/config";
 
 async function getCredentialHash(): Promise<string> {
@@ -390,7 +387,7 @@ export async function getFolderPath(
   const rootId = await getRootFolderId();
   const rootName = "Google Drive";
 
-  const dbDrives = parseManualDriveRecords(await kv.get(MANUAL_DRIVES_KEY));
+  const dbDrives = await listManualDrives();
   const envDrives = parseManualDrivesFromEnv(
     process.env.NEXT_PUBLIC_MANUAL_DRIVES,
   );

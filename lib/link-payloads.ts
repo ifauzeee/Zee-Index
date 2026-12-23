@@ -195,22 +195,10 @@ export function parseFileRequestLink(value: unknown): FileRequestLink | null {
   return parseSchemaValue(value, fileRequestLinkSchema);
 }
 
-export function serializeFileRequestLink(
-  value: FileRequestLink,
-): FileRequestLink {
-  return fileRequestLinkSchema.parse(value);
-}
-
 export function parseAccessRequestRecord(
   value: unknown,
 ): AccessRequestRecord | null {
   return parseSchemaValue(value, accessRequestRecordSchema);
-}
-
-export function serializeAccessRequestRecord(
-  value: AccessRequestRecord,
-): string {
-  return JSON.stringify(accessRequestRecordSchema.parse(value));
 }
 
 export function parseShareCollectionItems(value: unknown) {

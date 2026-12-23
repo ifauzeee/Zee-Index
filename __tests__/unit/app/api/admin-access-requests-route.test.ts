@@ -3,27 +3,21 @@ import { NextRequest, NextResponse } from "next/server";
 
 const {
   mockFolderAccessUpsert,
-  mockKvSmembers,
+  mockFindMany,
   mockKvSadd,
-  mockKvSrem,
+  mockDeleteMany,
   mockLogActivity,
   mockInvalidateSearchCache,
   mockMemoryCacheDelete,
 } = vi.hoisted(() => ({
   mockFolderAccessUpsert: vi.fn(),
-  mockKvSmembers: vi.fn(),
+  mockFindMany: vi.fn(),
   mockKvSadd: vi.fn(),
-  mockKvSrem: vi.fn(),
+  mockDeleteMany: vi.fn(),
   mockLogActivity: vi.fn(),
   mockInvalidateSearchCache: vi.fn(),
   mockMemoryCacheDelete: vi.fn(),
 }));
-
-const { mockParseAccessRequestRecord, mockSerializeAccessRequestRecord } =
-  vi.hoisted(() => ({
-    mockParseAccessRequestRecord: vi.fn(),
-    mockSerializeAccessRequestRecord: vi.fn(),
-  }));
 
 type RouteHandler = (ctx: {
   body?: unknown;
@@ -64,14 +58,15 @@ vi.mock("@/lib/api-middleware", () => ({
 
 vi.mock("@/lib/kv", () => ({
   kv: {
-    smembers: mockKvSmembers,
     sadd: mockKvSadd,
-    srem: mockKvSrem,
   },
 }));
 
 vi.mock("@/lib/db", () => ({
-  db: { folderAccess: { upsert: mockFolderAccessUpsert } },
+  db: {
+    folderAccess: { upsert: mockFolderAccessUpsert },
+    accessRequest: { findMany: mockFindMany, deleteMany: mockDeleteMany },
+  },
 }));
 
 vi.mock("@/lib/activityLogger", () => ({
@@ -88,18 +83,6 @@ vi.mock("@/lib/memory-cache", () => ({
   },
 }));
 
-vi.mock("@/lib/constants", () => ({
-  REDIS_KEYS: { ACCESS_REQUESTS: "zee-index:access-requests" },
-}));
-
-vi.mock("@/lib/link-payloads", () => ({
-  accessRequestActionSchema: {
-    safeParse: (d: unknown) => ({ success: true, data: d }),
-  },
-  parseAccessRequestRecord: mockParseAccessRequestRecord,
-  serializeAccessRequestRecord: mockSerializeAccessRequestRecord,
-}));
-
 import { GET, POST } from "@/app/api/admin/access-requests/route";
 
 function makeRequest(method: string, body?: unknown) {
@@ -113,44 +96,24 @@ function makeRequest(method: string, body?: unknown) {
 describe("app/api/admin/access-requests GET", () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    mockKvSmembers.mockResolvedValue([
-      '{"folderId":"f1","email":"user@example.com","timestamp":200}',
-      '{"folderId":"f2","email":"other@example.com","timestamp":100}',
+    mockFindMany.mockResolvedValue([
+      { folderId: "f1", email: "user@example.com", createdAt: new Date(200) },
+      { folderId: "f2", email: "other@example.com", createdAt: new Date(100) },
     ]);
-    mockParseAccessRequestRecord
-      .mockReturnValueOnce({
-        folderId: "f1",
-        email: "user@example.com",
-        timestamp: 200,
-      })
-      .mockReturnValueOnce({
-        folderId: "f2",
-        email: "other@example.com",
-        timestamp: 100,
-      });
   });
 
-  it("returns sorted access requests", async () => {
+  it("returns the requests with their time", async () => {
     const response = await GET(makeRequest("GET"));
     expect(response.status).toBe(200);
     const body = await response.json();
-    expect(body).toHaveLength(2);
-    expect(body[0].timestamp).toBe(200);
-    expect(body[1].timestamp).toBe(100);
-  });
-
-  it("filters out null parsed records", async () => {
-    mockParseAccessRequestRecord.mockReset();
-    mockParseAccessRequestRecord.mockReturnValue(null);
-    mockKvSmembers.mockResolvedValue(["invalid"]);
-    const response = await GET(makeRequest("GET"));
-    expect(response.status).toBe(200);
-    const body = await response.json();
-    expect(body).toEqual([]);
+    expect(body).toEqual([
+      { folderId: "f1", email: "user@example.com", timestamp: 200 },
+      { folderId: "f2", email: "other@example.com", timestamp: 100 },
+    ]);
   });
 
   it("returns 500 on error", async () => {
-    mockKvSmembers.mockRejectedValue(new Error("kv error"));
+    mockFindMany.mockRejectedValue(new Error("database error"));
     const response = await GET(makeRequest("GET"));
     expect(response.status).toBe(500);
   });
@@ -159,19 +122,8 @@ describe("app/api/admin/access-requests GET", () => {
 describe("app/api/admin/access-requests POST", () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    mockKvSmembers.mockResolvedValue([
-      '{"folderId":"f1","email":"user@example.com","timestamp":100}',
-    ]);
-    mockParseAccessRequestRecord.mockReturnValue({
-      folderId: "f1",
-      email: "user@example.com",
-      timestamp: 100,
-    });
-    mockSerializeAccessRequestRecord.mockReturnValue(
-      '{"folderId":"f1","email":"user@example.com","timestamp":100}',
-    );
     mockKvSadd.mockResolvedValue(1);
-    mockKvSrem.mockResolvedValue(1);
+    mockDeleteMany.mockResolvedValue({ count: 1 });
     mockLogActivity.mockResolvedValue(undefined);
     mockInvalidateSearchCache.mockResolvedValue(undefined);
   });
@@ -192,7 +144,9 @@ describe("app/api/admin/access-requests POST", () => {
     const body = await response.json();
     expect(body).toEqual({ success: true });
     expect(mockKvSadd).toHaveBeenCalled();
-    expect(mockKvSrem).toHaveBeenCalled();
+    expect(mockDeleteMany).toHaveBeenCalledWith({
+      where: { folderId: "f1", email: "user@example.com" },
+    });
     expect(mockLogActivity).toHaveBeenCalled();
   });
 
@@ -239,13 +193,15 @@ describe("app/api/admin/access-requests POST", () => {
     expect(response.status).toBe(200);
     expect(mockFolderAccessUpsert).not.toHaveBeenCalled();
     expect(mockKvSadd).not.toHaveBeenCalled();
-    expect(mockKvSrem).toHaveBeenCalled();
+    expect(mockDeleteMany).toHaveBeenCalledWith({
+      where: { folderId: "f1", email: "user@example.com" },
+    });
     expect(mockMemoryCacheDelete).not.toHaveBeenCalled();
     expect(mockInvalidateSearchCache).not.toHaveBeenCalled();
   });
 
   it("returns 500 on error", async () => {
-    mockKvSmembers.mockRejectedValue(new Error("kv error"));
+    mockFolderAccessUpsert.mockRejectedValueOnce(new Error("database error"));
     const response = await POST(
       makeRequest("POST", {
         action: "approve",

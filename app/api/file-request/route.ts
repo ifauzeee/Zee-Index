@@ -1,16 +1,12 @@
 import { logger } from "@/lib/logger";
 import { NextResponse } from "next/server";
 import { createAdminRoute } from "@/lib/api-middleware";
-import { kv } from "@/lib/kv";
 import crypto from "crypto";
 import { getBaseUrl } from "@/lib/utils";
-import { REDIS_KEYS } from "@/lib/constants";
+import { durableDb, listFileRequests } from "@/lib/durable-data";
 import {
   fileRequestCreateSchema,
   fileRequestDeleteSchema,
-  parseFileRequestLink,
-  serializeFileRequestLink,
-  type FileRequestLink,
 } from "@/lib/link-payloads";
 
 export const POST = createAdminRoute(
@@ -27,18 +23,18 @@ export const POST = createAdminRoute(
       const token = crypto.randomBytes(16).toString("hex");
       const expiresAt = Date.now() + expiresIn * 60 * 60 * 1000;
 
-      const requestData = serializeFileRequestLink({
-        token,
-        folderId,
-        folderName,
-        title,
-        createdAt: Date.now(),
-        expiresAt,
-        createdBy: session.user.email ?? undefined,
-        type: "file-request",
+      await (
+        await durableDb()
+      ).fileRequest.create({
+        data: {
+          token,
+          folderId,
+          folderName,
+          title,
+          expiresAt: new Date(expiresAt),
+          createdBy: session.user.email,
+        },
       });
-
-      await kv.hset(REDIS_KEYS.FILE_REQUESTS, { [token]: requestData });
 
       const publicUrl = `${getBaseUrl()}/request/${token}`;
 
@@ -58,21 +54,11 @@ export const dynamic = "force-dynamic";
 
 export const GET = createAdminRoute(async () => {
   try {
-    const requests = await kv.hgetall<Record<string, unknown>>(
-      REDIS_KEYS.FILE_REQUESTS,
-    );
-    const now = Date.now();
-    const activeRequests: FileRequestLink[] = [];
-    for (const [token, value] of Object.entries(requests || {})) {
-      const requestData = parseFileRequestLink(value);
-      if (requestData && requestData.expiresAt > now) {
-        activeRequests.push(requestData);
-      } else if (requestData) {
-        await kv.hdel(REDIS_KEYS.FILE_REQUESTS, token);
-      }
-    }
+    await (
+      await durableDb()
+    ).fileRequest.deleteMany({ where: { expiresAt: { lte: new Date() } } });
 
-    return NextResponse.json(activeRequests);
+    return NextResponse.json(await listFileRequests());
   } catch (error) {
     logger.error({ err: error }, "Get File Requests Error");
     return NextResponse.json(
@@ -85,7 +71,9 @@ export const GET = createAdminRoute(async () => {
 export const DELETE = createAdminRoute(
   async ({ body }) => {
     try {
-      await kv.hdel(REDIS_KEYS.FILE_REQUESTS, body.token);
+      await (
+        await durableDb()
+      ).fileRequest.deleteMany({ where: { token: body.token } });
       return NextResponse.json({ success: true });
     } catch (error) {
       logger.error({ err: error }, "Delete File Request Error");

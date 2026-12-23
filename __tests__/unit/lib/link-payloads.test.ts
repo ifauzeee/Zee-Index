@@ -3,14 +3,13 @@ import {
   parseAccessRequestRecord,
   parseFileRequestLink,
   parseShareCollectionItems,
-  serializeAccessRequestRecord,
   shareCreateRequestSchema,
   shareTokenPayloadSchema,
 } from "@/lib/link-payloads";
 
 describe("link payload schemas", () => {
-  it("serializes and parses access requests consistently", () => {
-    const raw = serializeAccessRequestRecord({
+  it("parses access requests stored as JSON", () => {
+    const raw = JSON.stringify({
       folderId: "folder-1",
       folderName: "Finance",
       email: "user@example.com",

@@ -1,6 +1,6 @@
 "use server";
 
-import { kv } from "@/lib/kv";
+import { durableDb } from "@/lib/durable-data";
 import { getVerifiedSession } from "@/lib/verified-session";
 import { getFileDetailsFromDrive, DriveFile } from "@/lib/drive";
 import { z } from "zod";
@@ -8,7 +8,6 @@ import { revalidateTag } from "next/cache";
 import { getTranslations } from "next-intl/server";
 import { getViewerRestriction } from "@/lib/viewer-access";
 
-const PINNED_KEY = "zee-index:pinned-folders";
 const PINNED_BATCH_SIZE = 10;
 
 async function batchDriveFetch<T>(
@@ -30,9 +29,11 @@ const pinSchema = z.object({
 });
 
 export async function getPinnedFolders() {
-  const pinnedIds: string[] = await kv.smembers(PINNED_KEY);
+  const { pinnedFolder } = await durableDb();
+  const pins = await pinnedFolder.findMany({ orderBy: { createdAt: "asc" } });
+  const pinnedIds = pins.map((pin) => pin.folderId);
 
-  if (!pinnedIds || pinnedIds.length === 0) {
+  if (pinnedIds.length === 0) {
     return [];
   }
 
@@ -43,7 +44,7 @@ export async function getPinnedFolders() {
     async (id) => {
       const detail = await getFileDetailsFromDrive(id);
       if (!detail) {
-        await kv.srem(PINNED_KEY, id);
+        await pinnedFolder.deleteMany({ where: { folderId: id } });
         return null;
       }
       return (await isRestricted(id)) ? null : detail;
@@ -70,7 +71,12 @@ export async function addPin(folderId: string) {
     throw new Error(t("invalidInput"));
   }
 
-  await kv.sadd(PINNED_KEY, validation.data.folderId);
+  await (
+    await durableDb()
+  ).pinnedFolder.createMany({
+    data: [{ folderId: validation.data.folderId }],
+    skipDuplicates: true,
+  });
   revalidateTag("pinned", "max");
 
   return { success: true, message: t("folderPinned") };
@@ -87,7 +93,7 @@ export async function removePin(folderId: string) {
     throw new Error(t("folderIdRequired"));
   }
 
-  await kv.srem(PINNED_KEY, folderId);
+  await (await durableDb()).pinnedFolder.deleteMany({ where: { folderId } });
   revalidateTag("pinned", "max");
 
   return { success: true, message: t("pinRemoved") };

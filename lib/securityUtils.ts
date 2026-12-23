@@ -13,11 +13,8 @@ import { memoryCache } from "@/lib/memory-cache";
 import { FOLDER_PASSWORD_CACHE_PREFIX } from "@/lib/unlock-tokens";
 import { getRootFolderId } from "@/lib/config";
 import { kv } from "@/lib/kv";
-import {
-  MANUAL_DRIVES_KEY,
-  parseManualDriveRecords,
-  parseManualDrivesFromEnv,
-} from "@/lib/manual-drives";
+import { listManualDrives } from "@/lib/durable-data";
+import { parseManualDrivesFromEnv } from "@/lib/manual-drives";
 import { getActiveProvider } from "@/lib/storage/providers";
 import { normalizePathId } from "@/lib/storage/path-id";
 import { isShareGrantFor, sharedItemIds } from "@/lib/share-grant";
@@ -93,9 +90,7 @@ export async function getAllowedRootIds(): Promise<Set<string>> {
     roots.add(drive.id);
   }
 
-  for (const drive of parseManualDriveRecords(
-    await kv.get(MANUAL_DRIVES_KEY),
-  )) {
+  for (const drive of await listManualDrives()) {
     roots.add(drive.id);
   }
 

@@ -1,21 +1,23 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { NextRequest, NextResponse } from "next/server";
 
+interface Drive {
+  id: string;
+  name: string;
+  isProtected?: boolean;
+}
+
 const {
-  mockKvGet,
-  mockKvSet,
-  mockKvDel,
+  drives,
+  mockFindMany,
   mockBcryptHash,
   mockDbProtectedFolderUpsert,
-  mockDbProtectedFolderDelete,
   mockInvalidate,
 } = vi.hoisted(() => ({
-  mockKvGet: vi.fn(),
-  mockKvSet: vi.fn(),
-  mockKvDel: vi.fn(),
+  drives: new Map<string, Drive>(),
+  mockFindMany: vi.fn(),
   mockBcryptHash: vi.fn(),
   mockDbProtectedFolderUpsert: vi.fn(),
-  mockDbProtectedFolderDelete: vi.fn(),
   mockInvalidate: vi.fn(),
 }));
 
@@ -47,13 +49,7 @@ vi.mock("@/lib/api-middleware", () => ({
   },
 }));
 
-vi.mock("@/lib/kv", () => ({
-  kv: {
-    get: mockKvGet,
-    set: mockKvSet,
-    del: mockKvDel,
-  },
-}));
+vi.mock("@/lib/kv", () => ({ kv: { del: vi.fn() } }));
 
 vi.mock("@/lib/securityUtils", () => ({
   invalidateProtectedFolderCache: mockInvalidate,
@@ -64,28 +60,36 @@ vi.mock("bcryptjs", () => ({
   hash: mockBcryptHash,
 }));
 
-vi.mock("@/lib/db", () => ({
-  db: {
+vi.mock("@/lib/db", async () => {
+  const { Prisma } = await import("@prisma/client");
+  const tables = {
+    manualDrive: {
+      findMany: mockFindMany,
+      create: async ({ data }: { data: Drive }) => {
+        if (drives.has(data.id)) {
+          throw new Prisma.PrismaClientKnownRequestError("duplicate", {
+            code: "P2002",
+            clientVersion: "test",
+          });
+        }
+        drives.set(data.id, data);
+      },
+      deleteMany: async ({ where }: { where: { id: string } }) =>
+        drives.delete(where.id),
+    },
     protectedFolder: {
       upsert: mockDbProtectedFolderUpsert,
-      deleteMany: mockDbProtectedFolderDelete,
+      deleteMany: vi.fn(),
     },
-  },
-}));
-
-vi.mock("@/lib/manual-drives", () => ({
-  MANUAL_DRIVES_KEY: "zee-index:manual-drives",
-  manualDriveCreateSchema: {
-    safeParse: (d: unknown) => ({ success: true, data: d }),
-  },
-  manualDriveDeleteSchema: {
-    safeParse: (d: unknown) => ({ success: true, data: d }),
-  },
-  parseManualDriveRecords: (val: unknown) => {
-    if (!Array.isArray(val)) return [];
-    return val as Array<{ id: string; name: string; isProtected?: boolean }>;
-  },
-}));
+  };
+  return {
+    db: {
+      ...tables,
+      $transaction: async (work: unknown) =>
+        typeof work === "function" ? work(tables) : work,
+    },
+  };
+});
 
 import { GET, POST, DELETE } from "@/app/api/admin/manual-drives/route";
 
@@ -97,109 +101,84 @@ function makeRequest(method: string, body?: unknown) {
   });
 }
 
-describe("app/api/admin/manual-drives GET", () => {
-  beforeEach(() => {
-    vi.clearAllMocks();
-    mockKvGet.mockResolvedValue([{ id: "drive1", name: "Drive 1" }]);
-  });
-
-  it("returns manual drives", async () => {
-    const response = await GET(makeRequest("GET"));
-    expect(response.status).toBe(200);
-    const body = await response.json();
-    expect(body).toEqual([{ id: "drive1", name: "Drive 1" }]);
-  });
-
-  it("returns empty array when kv returns null", async () => {
-    mockKvGet.mockResolvedValue(null);
-    const response = await GET(makeRequest("GET"));
-    expect(response.status).toBe(200);
-    const body = await response.json();
-    expect(body).toEqual([]);
-  });
-
-  it("returns 500 on error", async () => {
-    mockKvGet.mockRejectedValue(new Error("kv error"));
-    const response = await GET(makeRequest("GET"));
-    expect(response.status).toBe(500);
-  });
+beforeEach(() => {
+  vi.clearAllMocks();
+  drives.clear();
+  drives.set("existing", { id: "existing", name: "Existing" });
+  mockFindMany.mockImplementation(async () => [...drives.values()]);
+  mockBcryptHash.mockResolvedValue("$2a$10$hashed");
 });
 
-describe("app/api/admin/manual-drives POST", () => {
-  beforeEach(() => {
-    vi.clearAllMocks();
-    mockKvGet.mockResolvedValue([{ id: "existing", name: "Existing" }]);
-    mockBcryptHash.mockResolvedValue("$2a$10$hashed");
-    mockDbProtectedFolderUpsert.mockResolvedValue({});
-    mockKvSet.mockResolvedValue("OK");
-    mockKvDel.mockResolvedValue(1);
+describe("app/api/admin/manual-drives", () => {
+  it("lists the drives", async () => {
+    const response = await GET(makeRequest("GET"));
+    expect(await response.json()).toEqual([
+      { id: "existing", name: "Existing" },
+    ]);
   });
 
-  it("creates a manual drive without password", async () => {
-    const response = await POST(
-      makeRequest("POST", { id: "newdrive", name: "New Drive" }),
-    );
-    expect(response.status).toBe(200);
-    const body = await response.json();
-    expect(body.success).toBe(true);
-    expect(mockKvSet).toHaveBeenCalled();
+  it("keeps both drives when two admins add one at the same time", async () => {
+    const responses = await Promise.all([
+      POST(makeRequest("POST", { id: "one", name: "One" })),
+      POST(makeRequest("POST", { id: "two", name: "Two" })),
+    ]);
+
+    expect(responses.map((response) => response.status)).toEqual([200, 200]);
+    expect([...drives.keys()]).toEqual(["existing", "one", "two"]);
     expect(mockBcryptHash).not.toHaveBeenCalled();
   });
 
-  it("creates a manual drive with password", async () => {
+  it("locks a drive that gets a password", async () => {
     const response = await POST(
       makeRequest("POST", {
-        id: "protdrive",
-        name: "Protected",
+        id: "locked",
+        name: "Locked",
         password: "secret123",
       }),
     );
+
     expect(response.status).toBe(200);
-    expect(mockBcryptHash).toHaveBeenCalledWith("secret123", 10);
-    expect(mockDbProtectedFolderUpsert).toHaveBeenCalled();
+    expect(drives.get("locked")?.isProtected).toBe(true);
+    expect(mockDbProtectedFolderUpsert).toHaveBeenCalledWith(
+      expect.objectContaining({
+        create: { folderId: "locked", password: "$2a$10$hashed" },
+      }),
+    );
     expect(mockInvalidate).toHaveBeenCalledTimes(1);
   });
 
-  it("returns 400 for duplicate id", async () => {
+  it("refuses a duplicate without changing its password", async () => {
     const response = await POST(
-      makeRequest("POST", { id: "existing", name: "Duplicate" }),
+      makeRequest("POST", {
+        id: "existing",
+        name: "Again",
+        password: "secret123",
+      }),
     );
+
     expect(response.status).toBe(400);
+    expect(drives.get("existing")?.name).toBe("Existing");
+    expect(mockDbProtectedFolderUpsert).not.toHaveBeenCalled();
   });
 
-  it("returns 500 on error", async () => {
-    mockKvGet.mockRejectedValue(new Error("kv error"));
-    const response = await POST(
-      makeRequest("POST", { id: "newdrive", name: "New Drive" }),
-    );
-    expect(response.status).toBe(500);
-  });
-});
+  it("removes a drive", async () => {
+    const response = await DELETE(makeRequest("DELETE", { id: "existing" }));
 
-describe("app/api/admin/manual-drives DELETE", () => {
-  beforeEach(() => {
-    vi.clearAllMocks();
-    mockKvGet.mockResolvedValue([
-      { id: "drive1", name: "Drive 1" },
-      { id: "drive2", name: "Drive 2" },
-    ]);
-    mockKvSet.mockResolvedValue("OK");
-    mockDbProtectedFolderDelete.mockResolvedValue({});
-    mockKvDel.mockResolvedValue(1);
-  });
-
-  it("removes a manual drive", async () => {
-    const response = await DELETE(makeRequest("DELETE", { id: "drive1" }));
-    expect(response.status).toBe(200);
-    const body = await response.json();
-    expect(body.success).toBe(true);
-    expect(body.drives).toEqual([{ id: "drive2", name: "Drive 2" }]);
+    expect(await response.json()).toEqual({ success: true, drives: [] });
     expect(mockInvalidate).toHaveBeenCalledTimes(1);
   });
 
-  it("returns 500 on error", async () => {
-    mockKvGet.mockRejectedValue(new Error("kv error"));
-    const response = await DELETE(makeRequest("DELETE", { id: "drive1" }));
-    expect(response.status).toBe(500);
+  it("answers 500 when the database fails", async () => {
+    mockFindMany.mockRejectedValue(new Error("database down"));
+
+    const responses = await Promise.all([
+      GET(makeRequest("GET")),
+      POST(makeRequest("POST", { id: "new", name: "New" })),
+      DELETE(makeRequest("DELETE", { id: "existing" })),
+    ]);
+
+    expect(responses.map((response) => response.status)).toEqual([
+      500, 500, 500,
+    ]);
   });
 });

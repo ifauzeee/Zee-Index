@@ -2,13 +2,13 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { NextRequest, NextResponse } from "next/server";
 
 const {
-  mockKvSAdd,
+  mockUpsert,
   mockKvSMembers,
   mockKvIncr,
   mockSendMail,
   mockLogActivity,
 } = vi.hoisted(() => ({
-  mockKvSAdd: vi.fn(),
+  mockUpsert: vi.fn(),
   mockKvSMembers: vi.fn(),
   mockKvIncr: vi.fn(),
   mockSendMail: vi.fn(),
@@ -17,11 +17,14 @@ const {
 
 vi.mock("@/lib/kv", () => ({
   kv: {
-    sadd: mockKvSAdd,
     smembers: mockKvSMembers,
     incr: mockKvIncr,
     expire: vi.fn().mockResolvedValue(1),
   },
+}));
+
+vi.mock("@/lib/db", () => ({
+  db: { accessRequest: { upsert: mockUpsert } },
 }));
 
 vi.mock("@/lib/mailer", () => ({
@@ -104,7 +107,7 @@ describe("app/api/request-access route", () => {
     process.env.ADMIN_EMAILS = "";
     mockKvIncr.mockResolvedValue(1);
     vi.clearAllMocks();
-    mockKvSAdd.mockResolvedValue(1);
+    mockUpsert.mockResolvedValue({});
     mockKvSMembers.mockResolvedValue(["admin@example.com"]);
     mockSendMail.mockResolvedValue(undefined);
     mockLogActivity.mockResolvedValue(undefined);
@@ -134,7 +137,11 @@ describe("app/api/request-access route", () => {
       success: true,
       message: "Permintaan akses dikirim ke Admin.",
     });
-    expect(mockKvSAdd).toHaveBeenCalled();
+    expect(mockUpsert).toHaveBeenCalledWith(
+      expect.objectContaining({
+        create: expect.objectContaining({ folderId: "folder1" }),
+      }),
+    );
     expect(mockKvSMembers).toHaveBeenCalledWith("zee-index:admins");
     expect(mockSendMail).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -166,8 +173,8 @@ describe("app/api/request-access route", () => {
     expect(mockSendMail).not.toHaveBeenCalled();
   });
 
-  it("returns 500 when kv throws", async () => {
-    mockKvSAdd.mockRejectedValue(new Error("redis down"));
+  it("returns 500 when the request cannot be stored", async () => {
+    mockUpsert.mockRejectedValue(new Error("database down"));
 
     const response = await POST(
       createRequest({
@@ -196,6 +203,6 @@ describe("app/api/request-access route", () => {
 
     expect(response.status).toBe(200);
     expect(mockSendMail).not.toHaveBeenCalled();
-    expect(mockKvSAdd).not.toHaveBeenCalled();
+    expect(mockUpsert).not.toHaveBeenCalled();
   });
 });

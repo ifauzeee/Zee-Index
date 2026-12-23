@@ -1,8 +1,8 @@
 "use server";
 
-import { kv } from "@/lib/kv";
 import { getVerifiedSession } from "@/lib/verified-session";
 import { db } from "@/lib/db";
+import { durableDb } from "@/lib/durable-data";
 import { DriveFile, getFileDetailsFromDrive } from "@/lib/drive";
 import { revalidateTag } from "next/cache";
 import { getTranslations } from "next-intl/server";
@@ -34,26 +34,28 @@ export async function getFavorites() {
     throw new Error(t("accessDenied"));
   }
 
-  const userFavoritesKey = `user:${session.user.email}:favorites`;
-  const favoriteIds: string[] = await kv.smembers(userFavoritesKey);
-  const validFavoriteIds = favoriteIds.filter((id) => id);
+  const { email } = session.user;
+  const favorites = await (
+    await durableDb()
+  ).favorite.findMany({
+    where: { email },
+    orderBy: { createdAt: "asc" },
+    // Cap to prevent runaway Drive API usage
+    take: FAVORITES_MAX_ITEMS,
+  });
+  const favoriteIds = favorites.map((favorite) => favorite.fileId);
 
-  if (validFavoriteIds.length === 0) {
+  if (favoriteIds.length === 0) {
     return [];
-  }
-
-  // Cap to prevent runaway Drive API usage
-  if (validFavoriteIds.length > FAVORITES_MAX_ITEMS) {
-    validFavoriteIds.length = FAVORITES_MAX_ITEMS;
   }
 
   const isRestricted = await getViewerRestriction(session);
   const [results, allProtectedFolders, isPrivFolder] = await Promise.all([
     // Fetch file details in concurrent batches to avoid rate-limit spikes
-    batchDriveFetch(validFavoriteIds, FAVORITES_BATCH_SIZE, async (id) => {
+    batchDriveFetch(favoriteIds, FAVORITES_BATCH_SIZE, async (id) => {
       const detail = await getFileDetailsFromDrive(id);
       if (!detail) {
-        await kv.srem(userFavoritesKey, id);
+        await db.favorite.deleteMany({ where: { email, fileId: id } });
         return null;
       }
       // Access can be lost after the file was added.
@@ -99,16 +101,20 @@ export async function addFavorite(fileId: string) {
     throw new Error(t("invalidInput"));
   }
 
-  const userFavoritesKey = `user:${session.user.email}:favorites`;
-  // Same cap as the read path: without it the set grows forever.
-  if ((await kv.scard(userFavoritesKey)) >= FAVORITES_MAX_ITEMS) {
+  const { email } = session.user;
+  await durableDb();
+  // Same cap as the read path: without it the list grows forever.
+  if ((await db.favorite.count({ where: { email } })) >= FAVORITES_MAX_ITEMS) {
     throw new Error(t("favoritesLimit"));
   }
   const isRestricted = await getViewerRestriction(session);
   if (await isRestricted(fileId)) {
     throw new Error(t("accessDenied"));
   }
-  await kv.sadd(userFavoritesKey, fileId);
+  await db.favorite.createMany({
+    data: [{ email, fileId }],
+    skipDuplicates: true,
+  });
   revalidateTag(`favorites`, "max");
 
   return { success: true, message: t("addedToFavorites") };
@@ -125,8 +131,9 @@ export async function removeFavorite(fileId: string) {
     throw new Error(t("invalidInput"));
   }
 
-  const userFavoritesKey = `user:${session.user.email}:favorites`;
-  await kv.srem(userFavoritesKey, fileId);
+  await (
+    await durableDb()
+  ).favorite.deleteMany({ where: { email: session.user.email, fileId } });
   revalidateTag(`favorites`, "max");
 
   return { success: true, message: t("removedFromFavorites") };

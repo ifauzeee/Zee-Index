@@ -142,9 +142,9 @@ How to obtain each credential is in [Storage Providers](storage-providers.md).
 
 What lives where:
 
-- **PostgreSQL:** users, roles, password hashes, 2FA secrets, session versions, share links, protected folders, folder access grants, API keys, activity log, file index, app settings.
+- **PostgreSQL:** users, roles, password hashes, 2FA secrets, session versions, share links, protected folders, folder access grants, API keys, manual drives, file requests, access requests, favorites, tags, pinned folders, activity log, file index, app settings.
 - **Redis, with a TTL (cache):** folder listings, file details, folder paths, search results, Google access token, rate-limit counters, API-key validation cache, short-lived 2FA and dedupe markers.
-- **Redis, without a TTL (durable):** admin/editor role sets, manual drives, file requests, access requests, analytics. Compose runs Redis with append-only persistence (`--appendonly yes`), so these survive restarts. Back up the `redis_data` volume along with PostgreSQL.
+- **Redis, without a TTL (durable):** admin/editor role sets, analytics. Compose runs Redis with append-only persistence (`--appendonly yes`), so these survive restarts. Back up the `redis_data` volume along with PostgreSQL.
 
 Compose runs Redis with `maxmemory 128mb` and `maxmemory-policy volatile-lru`, so only keys with a TTL can be evicted and durable state is never dropped to make room.
 
