@@ -4,6 +4,7 @@ import { memoryCache } from "./memory-cache";
 import { logger } from "./logger";
 
 const TMDB_API_KEY = config.tmdbApiKey;
+const MEMORY_TTL_MS = 60 * 60 * 1000;
 const TMDB_BASE_URL = "https://api.themoviedb.org/3";
 
 export interface TMDBMetadata {
@@ -121,7 +122,7 @@ export async function searchTMDB(
   try {
     const kvCached = await kv.get<TMDBMetadata>(cacheKey);
     if (kvCached) {
-      memoryCache.set(cacheKey, kvCached, 3600);
+      memoryCache.set(cacheKey, kvCached, MEMORY_TTL_MS);
       return kvCached;
     }
   } catch (err) {
@@ -190,7 +191,7 @@ export async function searchTMDB(
 
     logger.debug(`[TMDB] Success fetching metadata for: ${metadata.title}`);
 
-    memoryCache.set(cacheKey, metadata, 3600);
+    memoryCache.set(cacheKey, metadata, MEMORY_TTL_MS);
     await kv.set(cacheKey, metadata, { ex: 60 * 60 * 24 * 7 });
 
     return metadata;
