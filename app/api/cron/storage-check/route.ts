@@ -4,6 +4,7 @@ import { createCronRoute } from "@/lib/api-middleware";
 import { getStorageDetails } from "@/lib/drive";
 import { sendMail } from "@/lib/mailer";
 import { formatBytes } from "@/lib/utils";
+import { normalizeAdminEmails } from "@/lib/user-management";
 import { kv } from "@/lib/kv";
 import { getErrorMessage } from "@/lib/errors";
 import { withCronLock } from "@/lib/cron-lock";
@@ -28,15 +29,13 @@ async function doStorageCheck(): Promise<Response> {
       });
     }
 
-    const adminEmails = process.env.ADMIN_EMAILS?.split(",").map((email) =>
-      email.trim(),
-    );
-    if (!adminEmails || adminEmails.length === 0) {
+    const adminEmails = normalizeAdminEmails();
+    if (adminEmails.length === 0) {
       throw new Error("Tidak ada admin untuk dikirimi peringatan.");
     }
 
     const warningHtml = `
-        <h1>⚠️ Peringatan Kapasitas Penyimpanan Zee Index</h1>
+        <h1>Peringatan Kapasitas Penyimpanan Zee Index</h1>
         <p>Penyimpanan Google Drive Anda hampir penuh!</p>
         <ul>
             <li><b>Kapasitas Terpakai:</b> ${formatBytes(details.usage)} (${(usagePercentage * 100).toFixed(2)}%)</li>
@@ -45,11 +44,18 @@ async function doStorageCheck(): Promise<Response> {
         <p>Disarankan untuk membersihkan file yang tidak diperlukan untuk menghindari masalah di kemudian hari.</p>
       `;
 
-    await sendMail({
+    const sent = await sendMail({
       to: adminEmails,
-      subject: "⚠️ Peringatan: Penyimpanan Google Drive Hampir Penuh",
+      subject: "Peringatan: Penyimpanan Google Drive Hampir Penuh",
       html: warningHtml,
     });
+
+    if (!sent) {
+      return NextResponse.json(
+        { error: "Peringatan kapasitas gagal dikirim. Periksa SMTP." },
+        { status: 502 },
+      );
+    }
 
     await kv.set(WARNING_SENT_KEY, Date.now());
 

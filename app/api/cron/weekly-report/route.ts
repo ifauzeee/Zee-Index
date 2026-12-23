@@ -1,10 +1,10 @@
 import { logger } from "@/lib/logger";
 import { NextResponse } from "next/server";
 import { createCronRoute } from "@/lib/api-middleware";
-import { kv } from "@/lib/kv";
+import { db } from "@/lib/db";
 import { sendMail } from "@/lib/mailer";
 import { formatBytes } from "@/lib/utils";
-import { EVENT_PIPELINE_KEYS } from "@/lib/events/pipeline";
+import { normalizeAdminEmails } from "@/lib/user-management";
 import { getErrorMessage } from "@/lib/errors";
 import { withCronLock } from "@/lib/cron-lock";
 import { CRON_KEYS } from "@/lib/constants";
@@ -14,40 +14,27 @@ export const dynamic = "force-dynamic";
 async function doWeeklyReport(): Promise<Response> {
   try {
     const sevenDaysAgo = Date.now() - 7 * 24 * 60 * 60 * 1000;
-    const logs = await kv.zrange<unknown>(
-      EVENT_PIPELINE_KEYS.activityLog,
-      sevenDaysAgo,
-      Date.now(),
-      { byScore: true },
-    );
-
-    let uploadCount = 0;
-    let downloadCount = 0;
-    let totalUploadSize = 0;
-
-    logs.forEach((entry) => {
-      const log =
-        typeof entry === "string"
-          ? (JSON.parse(entry) as { type?: string; itemSize?: string | number })
-          : (entry as { type?: string; itemSize?: string | number });
-
-      if (log.type === "UPLOAD") {
-        uploadCount++;
-        totalUploadSize += Number(log.itemSize || 0);
-      } else if (log.type === "DOWNLOAD") {
-        downloadCount++;
-      }
-    });
-
-    const adminEmails = process.env.ADMIN_EMAILS?.split(",").map((email) =>
-      email.trim(),
-    );
-
-    if (!adminEmails || adminEmails.length === 0) {
+    const adminEmails = normalizeAdminEmails();
+    if (adminEmails.length === 0) {
       return NextResponse.json({
         message: "Tidak ada admin untuk dikirimi laporan.",
       });
     }
+
+    const timestamp = { gte: sevenDaysAgo };
+    const [downloadCount, uploads] = await Promise.all([
+      db.activityLog.count({ where: { type: "DOWNLOAD", timestamp } }),
+      // itemSize is stored as text, so the database cannot add it up.
+      db.activityLog.findMany({
+        where: { type: "UPLOAD", timestamp },
+        select: { itemSize: true },
+      }),
+    ]);
+    const uploadCount = uploads.length;
+    const totalUploadSize = uploads.reduce(
+      (total, { itemSize }) => total + (Number(itemSize) || 0),
+      0,
+    );
 
     const reportHtml = `
         <h1>Laporan Aktivitas Mingguan Zee Index</h1>
@@ -60,11 +47,17 @@ async function doWeeklyReport(): Promise<Response> {
         <p>Laporan ini dibuat secara otomatis pada ${new Date().toLocaleString("id-ID")}.</p>
     `;
 
-    await sendMail({
+    const sent = await sendMail({
       to: adminEmails,
       subject: "Laporan Aktivitas Mingguan Zee Index",
       html: reportHtml,
     });
+    if (!sent) {
+      return NextResponse.json(
+        { error: "Laporan gagal dikirim. Periksa SMTP." },
+        { status: 502 },
+      );
+    }
 
     return NextResponse.json({
       success: true,
