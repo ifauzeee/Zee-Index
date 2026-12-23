@@ -50,8 +50,8 @@ async function traverseFileTree(
             );
             const recursiveEntries = await Promise.all(promises);
             entries.push(...recursiveEntries.flat());
-            const moreEntries = await readEntries();
-            resolve([...entries, ...moreEntries]);
+            // The recursive call resolves to the same accumulated array.
+            resolve(await readEntries());
           }
         });
       });
@@ -64,15 +64,15 @@ async function traverseFileTree(
 export async function parseDroppedItems(
   dataTransfer: DataTransfer,
 ): Promise<FileEntry[]> {
-  const items = dataTransfer.items;
-  const files: FileEntry[] = [];
+  // The browser empties the item list once the drop event returns, so every
+  // entry has to be collected before the first await.
+  const entries = Array.from(dataTransfer.items)
+    .map((item) => item.webkitGetAsEntry() as FileSystemEntryLike | null)
+    .filter((entry) => entry !== null);
 
-  for (let i = 0; i < items.length; i++) {
-    const item = items[i].webkitGetAsEntry() as FileSystemEntryLike | null;
-    if (item) {
-      const result = await traverseFileTree(item);
-      files.push(...result);
-    }
+  const files: FileEntry[] = [];
+  for (const entry of entries) {
+    files.push(...(await traverseFileTree(entry)));
   }
   return files;
 }

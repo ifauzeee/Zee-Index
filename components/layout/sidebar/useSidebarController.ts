@@ -30,7 +30,7 @@ interface FolderPathItem {
 
 interface DropPayload {
   type?: string;
-  files?: Array<Pick<DriveFile, "id">>;
+  files?: Array<Pick<DriveFile, "id" | "parents">>;
   sourceFolderId?: string;
 }
 
@@ -389,6 +389,7 @@ export function useSidebarController() {
 
       const handleDropMove = async (
         filesToMove: Array<Pick<DriveFile, "id">>,
+        currentParentId: string,
         newParentId: string,
       ) => {
         try {
@@ -397,6 +398,7 @@ export function useSidebarController() {
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({
               fileIds: filesToMove.map((file) => file.id),
+              currentParentId,
               newParentId,
             }),
           });
@@ -425,7 +427,17 @@ export function useSidebarController() {
         return;
       }
 
-      handleDropMove(data.files, targetFolderId);
+      // Search results and favorites have no current folder to move from.
+      const currentParentId =
+        data.sourceFolderId || data.files[0]?.parents?.[0];
+      if (!currentParentId) {
+        useAppStore
+          .getState()
+          .addToast({ message: tErr("moveFailed"), type: "error" });
+        return;
+      }
+
+      handleDropMove(data.files, currentParentId, targetFolderId);
     },
     [tErr],
   );
