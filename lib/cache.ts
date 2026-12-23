@@ -25,7 +25,7 @@ export async function invalidateSearchCache() {
   try {
     await kv.incr(SEARCH_CACHE_VERSION_KEY);
   } catch (error) {
-    logger.error({ err: error }, "Gagal melakukan invalidasi cache pencarian");
+    logger.error({ err: error }, "Failed to invalidate the search cache");
   }
 }
 
@@ -66,7 +66,7 @@ export async function invalidateFolderCache(folderId: string) {
   } catch (error) {
     logger.error(
       { err: error, folderId },
-      `Gagal melakukan invalidasi cache untuk folder ${folderId}`,
+      `Failed to invalidate the cache of folder ${folderId}`,
     );
   }
 }

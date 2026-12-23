@@ -11,6 +11,7 @@ import {
 import type { DriveFile } from "@/lib/drive";
 import { formatBytes } from "@/lib/utils";
 import { useTranslations } from "next-intl";
+import { useApiError } from "@/hooks/useApiError";
 
 interface ArchivePreviewModalProps {
   file: DriveFile;
@@ -38,6 +39,7 @@ export default function ArchivePreviewModal({
   onClose,
 }: ArchivePreviewModalProps) {
   const t = useTranslations("ArchivePreviewModal");
+  const apiError = useApiError();
   const {
     data: content = [],
     isLoading,
@@ -50,7 +52,7 @@ export default function ArchivePreviewModal({
       );
       if (!response.ok) {
         const errData = await response.json();
-        throw new Error(errData.error || t("error"));
+        throw new Error(apiError(errData, t("error")));
       }
       return response.json();
     },

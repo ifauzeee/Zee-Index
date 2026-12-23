@@ -96,7 +96,7 @@ export default function ProfilePage() {
         setMessage({
           type: "error",
           text:
-            res.status === 400 && data.error?.includes("incorrect")
+            data.code === "CURRENT_PASSWORD_INCORRECT"
               ? t("incorrect")
               : t("error"),
         });

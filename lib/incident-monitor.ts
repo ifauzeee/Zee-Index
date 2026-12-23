@@ -212,7 +212,7 @@ async function notifyIncident(incident: IncidentRecord): Promise<void> {
       <li><strong>Triggered:</strong> ${new Date(incident.lastTriggeredAt).toLocaleString("id-ID")}</li>
       <li><strong>Count:</strong> ${incident.triggerCount}</li>
     </ul>
-    <p>Open Admin > Security tab untuk acknowledge/resolve incident ini.</p>
+    <p>Open Admin > Security tab to acknowledge or resolve this incident.</p>
   `;
 
   const recipients = await listAdminEmails();

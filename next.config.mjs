@@ -1,20 +1,7 @@
-import withPWAInit from "@ducanh2912/next-pwa";
 import withBundleAnalyzer from "@next/bundle-analyzer";
 
 const withAnalyzer = withBundleAnalyzer({
   enabled: process.env.ANALYZE === "true",
-});
-
-const withPWA = withPWAInit({
-  dest: "public",
-  cacheOnFrontEndNav: false,
-  aggressiveFrontEndNavCaching: false,
-  reloadOnOnline: true,
-  swcMinify: true,
-  disable: process.env.NODE_ENV !== "production",
-  workboxOptions: {
-    disableDevLogs: true,
-  },
 });
 
 const securityHeaders = [
@@ -187,20 +174,9 @@ const nextConfig = {
       },
     ];
   },
-
-  webpack: (config) => {
-    config.resolve.alias.canvas = false;
-
-    config.ignoreWarnings = [
-      { module: /node_modules\/require-in-the-middle/ },
-      { module: /node_modules\/pdfjs-dist/ },
-    ];
-
-    return config;
-  },
 };
 
 import createNextIntlPlugin from "next-intl/plugin";
 const withNextIntl = createNextIntlPlugin("./i18n.ts");
 
-export default withAnalyzer(withPWA(withNextIntl(nextConfig)));
+export default withAnalyzer(withNextIntl(nextConfig));

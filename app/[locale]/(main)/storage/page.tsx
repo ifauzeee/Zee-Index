@@ -88,6 +88,7 @@ function StoragePageContent() {
 
   const chartData = data.breakdown.map((item, index) => ({
     ...item,
+    type: t.has(`types.${item.type}`) ? t(`types.${item.type}`) : item.type,
     fill: chartColors[index % chartColors.length],
   }));
 

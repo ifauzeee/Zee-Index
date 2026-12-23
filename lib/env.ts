@@ -1,6 +1,14 @@
 import { z } from "zod";
 import { logger } from "@/lib/logger";
 
+// Values .env.example used to ship. They are public, so anyone could sign in
+// with them.
+const EXAMPLE_VALUES = [
+  "your-secure-password",
+  "generate-random-string-for-cron-protection",
+];
+const isNotExample = (value: string) => !EXAMPLE_VALUES.includes(value);
+
 const envSchema = z.object({
   GOOGLE_CLIENT_ID: z.string().optional().or(z.literal("")),
   GOOGLE_CLIENT_SECRET: z.string().optional().or(z.literal("")),
@@ -15,7 +23,11 @@ const envSchema = z.object({
     .min(32, "SHARE_SECRET_KEY must be at least 32 characters"),
 
   ADMIN_EMAILS: z.string().min(1, "ADMIN_EMAILS is required"),
-  ADMIN_PASSWORD: z.string().optional().or(z.literal("")),
+  ADMIN_PASSWORD: z
+    .string()
+    .refine(isNotExample, "ADMIN_PASSWORD still has the example value")
+    .optional()
+    .or(z.literal("")),
   ADMIN_PASSWORD_HASH: z.string().optional().or(z.literal("")),
 
   DATABASE_URL: z.string().min(1, "DATABASE_URL is required"),
@@ -28,6 +40,7 @@ const envSchema = z.object({
   CRON_SECRET: z
     .string()
     .min(16, "CRON_SECRET must be at least 16 characters")
+    .refine(isNotExample, "CRON_SECRET still has the example value")
     .optional()
     .or(z.literal("")),
   SETUP_TOKEN: z
@@ -66,6 +79,7 @@ const envSchema = z.object({
   STORAGE_DROPBOX_BASEPATH: z.string().optional().or(z.literal("")),
   STORAGE_DROPBOX_ROOT_NAME: z.string().optional().or(z.literal("")),
   TMDB_API_KEY: z.string().optional(),
+  ALLOW_SEARCH_INDEXING: z.string().optional(),
   ANALYZE: z.string().optional(),
 });
 
@@ -127,6 +141,7 @@ export function validateOnStartup(): Env {
       STORAGE_DROPBOX_BASEPATH: process.env.STORAGE_DROPBOX_BASEPATH || "",
       STORAGE_DROPBOX_ROOT_NAME: process.env.STORAGE_DROPBOX_ROOT_NAME || "",
       TMDB_API_KEY: process.env.TMDB_API_KEY || "",
+      ALLOW_SEARCH_INDEXING: process.env.ALLOW_SEARCH_INDEXING || "",
       ANALYZE: process.env.ANALYZE || "",
     } as Env;
   }

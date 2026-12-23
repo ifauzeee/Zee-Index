@@ -134,7 +134,7 @@ describe("app/api/admin/protected-folders route", () => {
     expect(response.status).toBe(200);
     await expect(response.json()).resolves.toEqual({
       success: true,
-      message: "Folder folder-123 berhasil dilindungi.",
+      message: "Folder folder-123 is now protected.",
     });
   });
 
@@ -168,7 +168,7 @@ describe("app/api/admin/protected-folders route", () => {
     expect(response.status).toBe(200);
     await expect(response.json()).resolves.toEqual({
       success: true,
-      message: "Perlindungan untuk folder folder-a telah dihapus.",
+      message: "Folder folder-a is no longer protected.",
     });
   });
 
@@ -182,7 +182,7 @@ describe("app/api/admin/protected-folders route", () => {
     expect(response.status).toBe(200);
     await expect(response.json()).resolves.toEqual({
       success: true,
-      message: "Perlindungan untuk folder folder-missing telah dihapus.",
+      message: "Folder folder-missing is no longer protected.",
     });
   });
 

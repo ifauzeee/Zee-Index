@@ -67,5 +67,5 @@ export async function fetchWithRetry(
       await new Promise((res) => setTimeout(res, delay * Math.pow(2, i)));
     }
   }
-  throw new Error("Gagal melakukan fetch setelah beberapa kali percobaan.");
+  throw new Error("Request failed after several attempts.");
 }

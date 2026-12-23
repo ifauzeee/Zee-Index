@@ -12,6 +12,7 @@ import React from "react";
 import EmptyState from "@/components/file-browser/EmptyState";
 import { SearchX } from "lucide-react";
 import { useTranslations } from "next-intl";
+import { useApiError } from "@/hooks/useApiError";
 import { useUser } from "@/hooks/useUser";
 import { useFileQuickActions } from "@/hooks/useFileQuickActions";
 
@@ -32,6 +33,7 @@ export default function SearchResultsList() {
   const user = useUser();
   const quickActions = useFileQuickActions(shareToken);
   const t = useTranslations("SearchResultsList");
+  const apiError = useApiError();
 
   const {
     data: results = [],
@@ -67,7 +69,7 @@ export default function SearchResultsList() {
       const data = await response.json();
 
       if (!response.ok) {
-        throw new Error(data.error || t("searchError"));
+        throw new Error(apiError(data, t("searchError")));
       }
       return data.files as DriveFile[];
     },

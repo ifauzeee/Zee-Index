@@ -1,5 +1,6 @@
 import { OpenApiGeneratorV3 } from "@asteasolutions/zod-to-openapi";
 
+import packageJson from "@/package.json";
 import { registry } from "./schemas";
 
 import "./paths-health";
@@ -28,7 +29,7 @@ export function getOpenApiDocument() {
     openapi: "3.0.3",
     info: {
       title: "Zee-Index API",
-      version: "1.0.0",
+      version: packageJson.version,
       description:
         "REST API for Zee-Index — a self-hosted Google Drive Explorer, CMS & streaming platform. All authenticated routes use NextAuth.js JWT sessions. Admin routes require ADMIN or EDITOR role.",
     },

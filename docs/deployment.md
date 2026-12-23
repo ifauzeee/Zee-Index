@@ -27,13 +27,13 @@ How to run Zee-Index in production: the Docker Compose stack, HTTPS, backups, up
 | `postgres`     | `postgres:16-alpine`    | Main database                                                            | `127.0.0.1:5432`; volume `postgres_data`                         |
 | `redis`        | `redis:7-alpine`        | Cache, rate limits, durable admin state. AOF on, `128mb`, `volatile-lru` | internal; volume `redis_data`                                    |
 | `caddy`        | `caddy:alpine`          | Reverse proxy, automatic HTTPS, 30 MB body limit                         | `80`, `443`; `./Caddyfile`, volumes `caddy_data`, `caddy_config` |
-| `cron-monitor` | `curlimages/curl`       | Runs the incident, storage and cleanup cron jobs                         | internal                                                         |
-| `db-backup`    | `postgres:16-alpine`    | `pg_dump` on an interval into `./backups`                                | `./backups`                                                      |
+| `cron-monitor` | `curlimages/curl`       | Runs all scheduled jobs                                                  | internal                                                         |
+| `db-backup`    | `postgres:16-alpine`    | Dumps PostgreSQL and copies the Redis snapshot into `./backups`          | `./backups`                                                      |
 | `duckdns`      | `linuxserver/duckdns`   | Keeps a DuckDNS name pointed at your IP (idle when not configured)       | internal                                                         |
 
 **What happens when `zee-index` starts** (`scripts/docker-entrypoint.sh`):
 
-1. Waits for PostgreSQL, and creates the database if it does not exist.
+1. Checks `DATABASE_URL`, waits for PostgreSQL (it stops with a message after 60 attempts), and creates the database if it does not exist.
 2. Runs `prisma migrate deploy`. If the image has no `prisma/migrations` folder, it refuses to start rather than risk data loss.
 3. Starts `node server.js` under `dumb-init`.
 
@@ -135,26 +135,26 @@ server {
 
 Cron endpoints require `Authorization: Bearer $CRON_SECRET`.
 
-| Endpoint                     | What it does                                                              | Run by default?                    |
-| ---------------------------- | ------------------------------------------------------------------------- | ---------------------------------- |
-| `/api/cron/incident-monitor` | Evaluates alert rules (failed sign-ins, download spikes) and sends alerts | Yes, by `cron-monitor` every 5 min |
-| `/api/cron/storage-check`    | Compares usage with `STORAGE_LIMIT_GB` and emails a warning once          | Yes, by `cron-monitor`             |
-| `/api/cron/activity-cleanup` | Deletes old activity log entries                                          | Yes, by `cron-monitor`             |
-| `/api/cron/weekly-report`    | Emails a weekly activity summary to admins                                | No: schedule it yourself           |
-| `/api/cron/content-index`    | Lists Drive files and extracts document text into the search index        | No: schedule it yourself           |
+| Endpoint                     | What it does                                                              | Run by default?           |
+| ---------------------------- | ------------------------------------------------------------------------- | ------------------------- |
+| `/api/cron/incident-monitor` | Evaluates alert rules (failed sign-ins, download spikes) and sends alerts | Yes, every 5 min          |
+| `/api/cron/storage-check`    | Compares usage with `STORAGE_LIMIT_GB` and emails a warning once          | Yes, every 5 min          |
+| `/api/cron/activity-cleanup` | Deletes old activity log entries                                          | Yes, every 5 min          |
+| `/api/cron/weekly-report`    | Emails a weekly activity summary to admins                                | Yes, Mondays at 08:00 UTC |
+| `/api/cron/content-index`    | Lists Drive files and extracts document text into the search index        | Yes, daily at 03:00 UTC   |
 
-Example host crontab for the two optional jobs:
+The `cron-monitor` container calls them. Without Compose, schedule all five yourself, for example in the host crontab:
 
 ```cron
 0 8 * * 1   curl -fsS -H "Authorization: Bearer YOUR_CRON_SECRET" http://127.0.0.1:3000/api/cron/weekly-report >/dev/null
 30 3 * * *  curl -fsS -H "Authorization: Bearer YOUR_CRON_SECRET" http://127.0.0.1:3000/api/cron/content-index  >/dev/null
 ```
 
-`cron-monitor` runs every `CRON_MONITOR_INTERVAL_SECONDS` (default 300).
+The five-minute jobs follow `CRON_MONITOR_INTERVAL_SECONDS` (default 300). Keep it below 3600: the daily and weekly jobs start on the first round within their hour, and a longer interval can skip that hour.
 
 ## Backups and restore
 
-**PostgreSQL** is dumped automatically by `db-backup`, every `BACKUP_INTERVAL_SECONDS` (default daily), into `./backups/<db>-<timestamp>.sql.gz`. After a successful dump, those older than `BACKUP_RETENTION_DAYS` (default 7) are removed. Copy `./backups` off the server regularly.
+**PostgreSQL** is dumped automatically by `db-backup`, every `BACKUP_INTERVAL_SECONDS` (default daily), into `./backups/<db>-<timestamp>.sql.gz`. After a successful dump, those older than `BACKUP_RETENTION_DAYS` (default 7) are removed.
 
 Restore a dump into a running stack:
 
@@ -167,17 +167,32 @@ docker compose start zee-index
 
 For a clean restore, drop and recreate the database first (`dropdb`/`createdb` inside the `postgres` container).
 
-**Redis** holds durable admin state (role sets, analytics) in its append-only file. Back up the `redis_data` volume too:
+**Redis** holds durable admin state (role sets, analytics). `db-backup` copies its snapshot to `./backups/redis-<timestamp>.rdb.gz` on the same schedule and with the same retention. Redis saves a snapshot at most an hour after a change, so the copy can be up to an hour old.
+
+Redis ignores a snapshot while its append-only file is on, so restore it with that file switched off, then switch it on again:
 
 ```bash
-docker compose exec redis redis-cli BGSAVE
-docker run --rm -v zee-index_redis_data:/data -v "$PWD/backups:/backup" alpine \
-  tar czf /backup/redis-$(date +%F).tar.gz -C /data .
+docker compose stop zee-index redis
+gunzip -c backups/redis-20261014-030000.rdb.gz | docker run --rm -i -v zee-index_redis_data:/data redis:7-alpine \
+  sh -c 'mv /data/appendonlydir /data/appendonlydir.old; cat > /data/dump.rdb && chown redis:redis /data/dump.rdb'
+docker run -d --rm --name redis-restore -v zee-index_redis_data:/data redis:7-alpine redis-server --appendonly no
+docker exec redis-restore redis-cli CONFIG SET appendonly yes
+docker exec redis-restore redis-cli INFO persistence | grep aof_rewrite_in_progress   # wait for 0
+docker stop redis-restore
+docker compose start redis zee-index
 ```
 
 The volume name is `<project>_redis_data`. Check yours with `docker volume ls`.
 
-**Also back up** `.env` (secrets, Google refresh token) and `./storage` if you use local storage.
+**Copy the backups to another machine.** Everything above is on the same disk as the data, so a broken disk takes both. From a second machine, for example every night:
+
+```cron
+0 5 * * *  rsync -a zee@your-server:Zee-Index/backups zee@your-server:Zee-Index/storage zee@your-server:Zee-Index/.env /srv/zee-index-backup/
+```
+
+`rsync` needs an SSH key without a prompt. Without a second machine, `rclone copy` to any cloud storage does the same.
+
+The line also takes `.env` (secrets, Google refresh token) and `./storage` (local storage files), which `db-backup` does not touch.
 
 ## Updating
 
@@ -211,7 +226,7 @@ Each API response carries an `x-request-id` header. Search the logs for it when 
 | -------------- | ------------ | ----------- |
 | `zee-index`    | 512 MB       | ~300 MB     |
 | `postgres`     | 200 MB       | ~50 MB      |
-| `redis`        | 150 MB       | ~20 MB      |
+| `redis`        | 256 MB       | ~20 MB      |
 | `caddy`        | 50 MB        | ~10 MB      |
 | `cron-monitor` | 40 MB        | < 5 MB      |
 | `db-backup`    | 64 MB        | < 10 MB     |

@@ -57,7 +57,7 @@ describe("app/api/files/bulk-delete route", () => {
     expect(response.status).toBe(200);
     const data = await response.json();
     expect(data.success).toBe(true);
-    expect(data.message).toContain("2 item berhasil dihapus");
+    expect(data.message).toContain("Deleted 2 item(s)");
     expect(mockMoveToTrash).toHaveBeenCalledWith(["file-1", "file-2"]);
     expect(mockInvalidateFolderCache).toHaveBeenCalledWith("parent-folder-id");
   });
@@ -73,7 +73,7 @@ describe("app/api/files/bulk-delete route", () => {
     expect(response.status).toBe(207);
     const data = await response.json();
     expect(data.success).toBe(false);
-    expect(data.message).toContain("1 item berhasil dihapus, 1 gagal");
+    expect(data.message).toContain("Deleted 1 item(s), 1 failed");
   });
 
   it("returns 500 on unexpected error", async () => {

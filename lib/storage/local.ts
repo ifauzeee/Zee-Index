@@ -66,7 +66,7 @@ function resolveLocalTargetPath(filePath: string): string {
     !isPathInsideLocalRoot(absolutePath) ||
     hasHiddenSegment(path.relative(LOCAL_ROOT, absolutePath))
   ) {
-    throw new LocalChunkRequestError("Akses dilarang (Path traversal)");
+    throw new LocalChunkRequestError("Access denied (path traversal)");
   }
 
   return absolutePath;
@@ -81,7 +81,7 @@ function sanitizeLocalFileName(fileName: string): string {
     trimmedName.includes("/") ||
     trimmedName.includes("\\")
   ) {
-    throw new LocalChunkRequestError("Nama file tidak valid");
+    throw new LocalChunkRequestError("Invalid file name");
   }
 
   return trimmedName;
@@ -226,7 +226,7 @@ export async function openLocalDownload(filePath: string): Promise<FileHandle> {
       relativePath.startsWith("..") ||
       path.isAbsolute(relativePath)
     ) {
-      throw new LocalChunkRequestError("Akses dilarang (Path traversal)");
+      throw new LocalChunkRequestError("Access denied (path traversal)");
     }
 
     return handle;
@@ -305,7 +305,7 @@ export function assertValidLocalChunkRange(
     total > FILE_REQUEST_MAX_BYTES ||
     start > currentTempSize
   ) {
-    throw new LocalChunkRequestError("Content-Range tidak valid");
+    throw new LocalChunkRequestError("Invalid Content-Range");
   }
 }
 
@@ -319,7 +319,7 @@ export async function saveLocalChunk(
     .split("/")
     .map(decodeURIComponent);
   if (!parentId || !rawFileName || !uploadId) {
-    throw new LocalChunkRequestError("uploadUrl tidak valid");
+    throw new LocalChunkRequestError("Invalid uploadUrl");
   }
   const fileName = sanitizeLocalFileName(rawFileName);
 
@@ -337,8 +337,7 @@ export async function saveLocalChunk(
   );
 
   const rangeMatch = contentRange.match(/bytes (\d+)-(\d+)\/(\d+)/);
-  if (!rangeMatch)
-    throw new LocalChunkRequestError("Content-Range tidak valid");
+  if (!rangeMatch) throw new LocalChunkRequestError("Invalid Content-Range");
 
   const start = parseInt(rangeMatch[1]);
   const end = parseInt(rangeMatch[2]);
@@ -365,7 +364,7 @@ export async function saveLocalChunk(
       await reader.close();
     }
     if (!existing.equals(buffer.subarray(0, existing.length))) {
-      throw new LocalChunkRequestError("Content-Range tidak valid");
+      throw new LocalChunkRequestError("Invalid Content-Range");
     }
   }
 

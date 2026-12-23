@@ -214,5 +214,5 @@ Remove an entry as soon as a fixed version is available. When a new advisory app
 - [ ] Protect folders that must not be public. Disabling guest login only removes the "Guest" button; public folders stay visible without signing in.
 - [ ] Keep `.env` readable only by you (`chmod 600 .env`). Never commit it.
 - [ ] Enable Dependabot alerts and code scanning on your fork (enabled on the main repository).
-- [ ] Back up PostgreSQL **and** the Redis volume (see [Deployment](deployment.md#backups-and-restore)).
+- [ ] Copy `./backups`, `.env` and `./storage` to another machine (see [Deployment](deployment.md#backups-and-restore)).
 - [ ] Keep the instance up to date (see [Deployment → Updating](deployment.md#updating)).

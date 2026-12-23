@@ -85,7 +85,7 @@ describe("app/api/admin/logs route", () => {
 
     expect(response.status).toBe(500);
     const body = await response.json();
-    expect(body.error).toBe("Gagal mengambil log aktivitas.");
+    expect(body.error).toBe("Failed to fetch activity logs.");
     expect(mockLoggerError).toHaveBeenCalled();
   });
 });

@@ -12,6 +12,7 @@ import {
 } from "lucide-react";
 import { useAppStore } from "@/lib/store";
 import { useTranslations } from "next-intl";
+import { useApiError } from "@/hooks/useApiError";
 
 interface FileRequestModalProps {
   folderId: string;
@@ -26,6 +27,7 @@ export default function FileRequestModal({
 }: FileRequestModalProps) {
   const { addToast } = useAppStore();
   const t = useTranslations("FileRequestModal");
+  const apiError = useApiError();
   const [title, setTitle] = useState(t("uploadTo", { folderName }));
   const [expiresIn, setExpiresIn] = useState(24);
   const [isLoading, setIsLoading] = useState(false);
@@ -42,11 +44,11 @@ export default function FileRequestModal({
         body: JSON.stringify({ folderId, folderName, title, expiresIn }),
       });
       const data = await res.json();
-      if (!res.ok) throw new Error(data.error);
+      if (!res.ok) throw new Error(apiError(data, t("createFailed")));
 
       setResultUrl(data.publicUrl);
     } catch (err: unknown) {
-      const message = err instanceof Error ? err.message : "Unknown error";
+      const message = err instanceof Error ? err.message : t("createFailed");
       addToast({ message: message, type: "error" });
     } finally {
       setIsLoading(false);

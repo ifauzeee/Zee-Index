@@ -105,6 +105,6 @@ describe("app/api/files/copy route", () => {
 
     expect(response.status).toBe(500);
     const data = await response.json();
-    expect(data.details).toContain("Quota exceeded");
+    expect(data).toEqual({ error: "Internal Server Error." });
   });
 });

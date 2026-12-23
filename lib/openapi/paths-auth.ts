@@ -87,7 +87,7 @@ registry.registerPath({
       description: "Token verified",
       content: {
         "application/json": {
-          schema: z.object({ verified: z.boolean() }),
+          schema: z.object({ success: z.boolean(), message: z.string() }),
         },
       },
     },
@@ -333,7 +333,7 @@ registry.registerPath({
         "application/json": {
           schema: z.object({
             currentPassword: z.string().min(1),
-            newPassword: z.string().min(6),
+            newPassword: z.string().min(8),
           }),
         },
       },
@@ -363,4 +363,34 @@ registry.registerPath({
   },
 });
 
-/* ------------------------------------------------------------------ */
+registry.registerPath({
+  method: "get",
+  path: "/api/auth/{nextauth}",
+  tags: ["Auth"],
+  summary: "NextAuth pages and callbacks",
+  description:
+    "Handled by Auth.js: session, csrf, providers, signin, signout and OAuth callbacks.",
+  request: { params: z.object({ nextauth: z.string() }) },
+  responses: {
+    200: {
+      description: "Depends on the action",
+      content: { "application/json": { schema: z.any() } },
+    },
+  },
+});
+
+registry.registerPath({
+  method: "post",
+  path: "/api/auth/{nextauth}",
+  tags: ["Auth"],
+  summary: "NextAuth actions",
+  description:
+    "Handled by Auth.js. Sign-in and sign-out need the token from /api/auth/csrf.",
+  request: { params: z.object({ nextauth: z.string() }) },
+  responses: {
+    200: {
+      description: "Depends on the action",
+      content: { "application/json": { schema: z.any() } },
+    },
+  },
+});

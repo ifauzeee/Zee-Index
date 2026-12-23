@@ -5,6 +5,7 @@ import { useRouter, useSearchParams, usePathname } from "next/navigation";
 import { useSession } from "next-auth/react";
 import { useQueryClient } from "@tanstack/react-query";
 import { useTranslations, useLocale } from "next-intl";
+import { useApiError } from "@/hooks/useApiError";
 import type { DriveFile } from "@/lib/drive";
 import type { UploadStart } from "@/components/modals/UploadModal";
 import { buildDownloadUrl, getFileType, triggerDownload } from "@/lib/utils";
@@ -48,6 +49,7 @@ export function useFileBrowserController({
   const locale = useLocale();
   const queryClient = useQueryClient();
   const t = useTranslations("FileBrowser");
+  const apiError = useApiError();
 
   const [authTarget, setAuthTarget] = useState<{
     isLocked: boolean;
@@ -216,7 +218,7 @@ export function useFileBrowserController({
       });
       const data = await response.json();
       if (!response.ok) {
-        throw new Error(data.error || t("wrongCredentials"));
+        throw new Error(apiError(data, t("wrongCredentials")));
       }
 
       // The server set an httpOnly cookie; this copy stays in memory for

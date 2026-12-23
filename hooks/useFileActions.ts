@@ -1,5 +1,6 @@
 import { useState, useCallback } from "react";
 import { useTranslations } from "next-intl";
+import { useApiError } from "@/hooks/useApiError";
 import type { InfiniteData } from "@tanstack/react-query";
 import type { DriveFile } from "@/lib/drive";
 import { getErrorMessage } from "@/lib/errors";
@@ -36,6 +37,7 @@ type FileListQueryData = InfiniteData<FileListPage>;
 
 export function useFileActions(currentFolderId: string) {
   const t = useTranslations("FileActions");
+  const apiError = useApiError();
   const queryClient = useQueryClient();
   const { addToast, triggerRefresh } = useAppStore();
   const { data: favoriteFiles = [] } = useFavoritesQuery();
@@ -116,10 +118,13 @@ export function useFileActions(currentFolderId: string) {
       const response = await fetch("/api/files/copy", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ fileId: fileToCopy.id }),
+        body: JSON.stringify({
+          fileId: fileToCopy.id,
+          newName: t("copyOf", { name: fileToCopy.name }),
+        }),
       });
       const result = await response.json();
-      if (!response.ok) throw new Error(result.error || t("copyFailed"));
+      if (!response.ok) throw new Error(apiError(result, t("copyFailed")));
       addToast({ message: t("copied"), type: "success" });
       triggerRefresh();
     } catch (error: unknown) {
@@ -152,7 +157,7 @@ export function useFileActions(currentFolderId: string) {
         body: JSON.stringify({ fileId: fileToRename.id, newName }),
       });
       const data = await response.json();
-      if (!response.ok) throw new Error(data.error || t("renameFailed"));
+      if (!response.ok) throw new Error(apiError(data, t("renameFailed")));
 
       addToast({ message: t("renamed"), type: "success" });
       triggerRefresh();
@@ -181,7 +186,7 @@ export function useFileActions(currentFolderId: string) {
         body: JSON.stringify({ fileId: fileToDelete.id }),
       });
       const data = await response.json();
-      if (!response.ok) throw new Error(data.error || t("deleteFailed"));
+      if (!response.ok) throw new Error(apiError(data, t("deleteFailed")));
 
       addToast({ message: t("deleted"), type: "success" });
       triggerRefresh();
@@ -215,7 +220,7 @@ export function useFileActions(currentFolderId: string) {
         }),
       });
       const data = await response.json();
-      if (!response.ok) throw new Error(data.error || t("moveFailed"));
+      if (!response.ok) throw new Error(apiError(data, t("moveFailed")));
 
       addToast({ message: t("moved"), type: "success" });
       triggerRefresh();

@@ -2,6 +2,7 @@ import { logger } from "@/lib/logger";
 export const dynamic = "force-dynamic";
 
 import { NextResponse } from "next/server";
+import { apiError } from "@/lib/api-error";
 import { createAdminRoute } from "@/lib/api-middleware";
 import { SignJWT } from "jose";
 import crypto from "crypto";
@@ -20,9 +21,6 @@ import { escapeHtml } from "@/lib/html-utils";
 import { getTranslations } from "next-intl/server";
 
 type ShareTranslationKey =
-  | "securityPolicySensitive"
-  | "invalidExpire"
-  | "createFail"
   | "emailSubject"
   | "collection"
   | "share"
@@ -42,11 +40,6 @@ type ShareTranslator = (
 ) => string;
 
 const SHARE_MESSAGES_ID: Record<ShareTranslationKey, string> = {
-  securityPolicySensitive:
-    "Kebijakan Keamanan: Dokumen sensitif wajib login untuk dibagikan.",
-  invalidExpire:
-    "Format expiresIn tidak valid. Gunakan format seperti 1h, 7d, 30d, paling lama 365d.",
-  createFail: "Gagal membuat tautan berbagi.",
   emailSubject: "Notifikasi {type} baru dibuat",
   collection: "Koleksi",
   share: "Berbagi",
@@ -63,11 +56,6 @@ const SHARE_MESSAGES_ID: Record<ShareTranslationKey, string> = {
 };
 
 const SHARE_MESSAGES_EN: Record<ShareTranslationKey, string> = {
-  securityPolicySensitive:
-    "Security Policy: Sensitive documents require login before sharing.",
-  invalidExpire:
-    "Invalid expiresIn format. Use a format like 1h, 7d or 30d, up to 365d.",
-  createFail: "Failed to create share link.",
   emailSubject: "New {type} has been created",
   collection: "Collection",
   share: "Share",
@@ -159,22 +147,12 @@ export const POST = createAdminRoute(
           items.some((item) => item.name && checkName(item.name)));
 
       if (isSensitive && !loginRequired) {
-        return NextResponse.json(
-          {
-            error: t("securityPolicySensitive"),
-          },
-          { status: 403 },
-        );
+        return apiError("SHARE_LOGIN_REQUIRED", 403);
       }
 
       const durationSeconds = parseShareDuration(expiresIn);
       if (!durationSeconds) {
-        return NextResponse.json(
-          {
-            error: t("invalidExpire"),
-          },
-          { status: 400 },
-        );
+        return apiError("SHARE_INVALID_EXPIRY", 400);
       }
 
       const secret = new TextEncoder().encode(process.env.SHARE_SECRET_KEY!);
@@ -283,7 +261,10 @@ export const POST = createAdminRoute(
       return NextResponse.json({ shareableUrl, token, jti, newShareLink });
     } catch (error) {
       logger.error({ err: error }, "Error generating share link");
-      return NextResponse.json({ error: t("createFail") }, { status: 500 });
+      return NextResponse.json(
+        { error: "Failed to create share link." },
+        { status: 500 },
+      );
     }
   },
   { requireEmail: true, bodySchema: shareCreateRequestSchema },

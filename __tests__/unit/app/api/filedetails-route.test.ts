@@ -108,7 +108,7 @@ describe("app/api/filedetails route", () => {
 
     expect(response.status).toBe(400);
     await expect(response.json()).resolves.toEqual({
-      error: "Parameter fileId tidak ditemukan.",
+      error: "Missing fileId parameter.",
     });
   });
 
@@ -119,7 +119,8 @@ describe("app/api/filedetails route", () => {
 
     expect(response.status).toBe(403);
     await expect(response.json()).resolves.toEqual({
-      error: "Access Denied",
+      error: "Access denied.",
+      code: "ACCESS_DENIED",
     });
   });
 

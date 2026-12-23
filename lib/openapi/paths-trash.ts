@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { driveIdSchema } from "@/lib/drive/ids";
 import { registry, ErrorResponseSchema } from "./schemas";
 
 /*  Paths — Trash                                                      */
@@ -34,8 +35,8 @@ registry.registerPath({
       content: {
         "application/json": {
           schema: z.object({
-            fileId: z.string().optional(),
-            fileIds: z.array(z.string()).optional(),
+            fileId: driveIdSchema.optional(),
+            fileIds: z.array(driveIdSchema).min(1).optional(),
           }),
         },
       },
@@ -77,8 +78,8 @@ registry.registerPath({
       content: {
         "application/json": {
           schema: z.object({
-            fileId: z.string().optional(),
-            fileIds: z.array(z.string()).optional(),
+            fileId: driveIdSchema.optional(),
+            fileIds: z.array(driveIdSchema).min(1).optional(),
           }),
         },
       },

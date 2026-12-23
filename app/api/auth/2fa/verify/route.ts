@@ -2,6 +2,7 @@ import { logger } from "@/lib/logger";
 export const dynamic = "force-dynamic";
 
 import { NextResponse } from "next/server";
+import { apiError } from "@/lib/api-error";
 import { createUserRoute } from "@/lib/api-middleware";
 import { verify } from "otplib";
 import { kv } from "@/lib/kv";
@@ -9,7 +10,7 @@ import { enableTwoFactor, getTwoFactorState } from "@/lib/credentials";
 import { z } from "zod";
 
 const verifyTwoFactorSchema = z.object({
-  token: z.string().min(1, "Kode verifikasi tidak valid."),
+  token: z.string().min(1, "The verification code is required."),
 });
 
 export const POST = createUserRoute(
@@ -22,10 +23,7 @@ export const POST = createUserRoute(
 
       // Replacing the device needs a code from the old one: disable first.
       if ((await getTwoFactorState(userEmail)).enabled) {
-        return NextResponse.json(
-          { error: "2FA sudah aktif. Nonaktifkan dulu untuk menggantinya." },
-          { status: 409 },
-        );
+        return apiError("TWO_FACTOR_ALREADY_ENABLED", 409);
       }
 
       const pending = await kv.get<{
@@ -33,18 +31,12 @@ export const POST = createUserRoute(
         recoveryCodeHashes: string[];
       }>(`2fa:secret:temp:${userEmail}`);
       if (!pending?.secret) {
-        return NextResponse.json(
-          { error: "Sesi pembuatan 2FA telah kedaluwarsa." },
-          { status: 400 },
-        );
+        return apiError("TWO_FACTOR_SETUP_EXPIRED", 400);
       }
 
       const { valid } = await verify({ secret: pending.secret, token });
       if (!valid) {
-        return NextResponse.json(
-          { error: "Kode verifikasi tidak valid." },
-          { status: 400 },
-        );
+        return apiError("TWO_FACTOR_INVALID_CODE", 400);
       }
 
       await enableTwoFactor(
@@ -56,12 +48,12 @@ export const POST = createUserRoute(
 
       return NextResponse.json({
         success: true,
-        message: "2FA berhasil diaktifkan.",
+        message: "2FA enabled.",
       });
     } catch (error) {
       logger.error({ err: error }, "2FA Verify Error");
       return NextResponse.json(
-        { error: "Gagal memverifikasi kode 2FA." },
+        { error: "Failed to verify the 2FA code." },
         { status: 500 },
       );
     }

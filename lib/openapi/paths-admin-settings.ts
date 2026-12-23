@@ -1,4 +1,8 @@
 import { z } from "zod";
+import {
+  manualDriveCreateSchema,
+  manualDriveDeleteSchema,
+} from "@/lib/manual-drives";
 import { registry, ErrorResponseSchema } from "./schemas";
 
 /*  Paths — Admin — Invite / Protected Folders / Manual Drives         */
@@ -17,7 +21,7 @@ registry.registerPath({
           schema: z.object({
             email: z.string().email(),
             role: z.enum(["ADMIN", "EDITOR", "USER"]).default("USER"),
-            password: z.string().min(6).optional(),
+            password: z.string().min(8).optional(),
           }),
         },
       },
@@ -163,7 +167,7 @@ registry.registerPath({
   description: "Adds a new manual drive configuration. Admin only.",
   request: {
     body: {
-      content: { "application/json": { schema: z.any() } },
+      content: { "application/json": { schema: manualDriveCreateSchema } },
     },
   },
   responses: {
@@ -194,7 +198,7 @@ registry.registerPath({
   description: "Removes a manual drive configuration. Admin only.",
   request: {
     body: {
-      content: { "application/json": { schema: z.any() } },
+      content: { "application/json": { schema: manualDriveDeleteSchema } },
     },
   },
   responses: {
@@ -360,6 +364,101 @@ registry.registerPath({
     },
     500: {
       description: "Internal server error",
+      content: { "application/json": { schema: ErrorResponseSchema } },
+    },
+  },
+});
+
+registry.registerPath({
+  method: "get",
+  path: "/api/admin/api-keys",
+  tags: ["Admin"],
+  summary: "List API keys",
+  description:
+    "Returns all API keys, revoked ones included. The key itself is never returned. Admin only.",
+  responses: {
+    200: {
+      description: "API keys",
+      content: {
+        "application/json": {
+          schema: z.object({
+            keys: z.array(
+              z.object({
+                id: z.string(),
+                name: z.string(),
+                keyPrefix: z.string(),
+                permissions: z.array(z.string()),
+                lastUsedAt: z.string().nullable(),
+                expiresAt: z.string().nullable(),
+                createdAt: z.string(),
+                createdBy: z.string(),
+                revoked: z.boolean(),
+              }),
+            ),
+          }),
+        },
+      },
+    },
+  },
+});
+
+registry.registerPath({
+  method: "post",
+  path: "/api/admin/api-keys",
+  tags: ["Admin"],
+  summary: "Create an API key",
+  description:
+    "Creates an API key. The full key is in this response only. Admin only.",
+  request: {
+    body: {
+      content: {
+        "application/json": {
+          schema: z.object({
+            name: z.string().min(1),
+            permissions: z.array(z.string()).min(1),
+            expiresAt: z.string().nullable().optional(),
+          }),
+        },
+      },
+    },
+  },
+  responses: {
+    200: {
+      description: "The new key",
+      content: {
+        "application/json": {
+          schema: z.object({
+            apiKey: z.string(),
+            prefix: z.string(),
+            name: z.string(),
+            permissions: z.array(z.string()),
+          }),
+        },
+      },
+    },
+    400: {
+      description: "Invalid request body",
+      content: { "application/json": { schema: ErrorResponseSchema } },
+    },
+  },
+});
+
+registry.registerPath({
+  method: "delete",
+  path: "/api/admin/api-keys/{id}",
+  tags: ["Admin"],
+  summary: "Revoke an API key",
+  description: "Requests with the key are rejected from then on. Admin only.",
+  request: { params: z.object({ id: z.string() }) },
+  responses: {
+    200: {
+      description: "Key revoked",
+      content: {
+        "application/json": { schema: z.object({ success: z.boolean() }) },
+      },
+    },
+    404: {
+      description: "API key not found",
       content: { "application/json": { schema: ErrorResponseSchema } },
     },
   },

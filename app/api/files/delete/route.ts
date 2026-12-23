@@ -28,12 +28,12 @@ export const POST = createAdminRoute(
         const parentId = parts.length > 0 ? parts.join("/") : "";
 
         if (!provider) {
-          throw new Error("Tidak ada storage provider aktif.");
+          throw new Error("No active storage provider.");
         }
 
         const deleted = await provider.deleteFile(fileId);
         if (!deleted) {
-          throw new Error(`Gagal menghapus file dari ${provider.source}.`);
+          throw new Error(`Failed to delete the file from ${provider.source}.`);
         }
 
         void logActivity("DELETE", {
@@ -76,7 +76,7 @@ export const POST = createAdminRoute(
       const {
         done: [file],
       } = await moveToTrash(fileId);
-      if (!file) throw new Error("Google Drive menolak menghapus file.");
+      if (!file) throw new Error("Google Drive refused to delete the file.");
 
       void logActivity("DELETE", {
         itemName: file.name,
@@ -92,10 +92,7 @@ export const POST = createAdminRoute(
 
       return NextResponse.json({ success: true });
     } catch (error: unknown) {
-      const errorMessage = getErrorMessage(
-        error,
-        "Terjadi kesalahan tidak dikenal.",
-      );
+      const errorMessage = getErrorMessage(error, "Unknown error");
       void logActivity("DELETE", {
         itemName: body.fileId,
         userEmail: session?.user?.email,
@@ -104,7 +101,7 @@ export const POST = createAdminRoute(
       });
       logger.error({ err: errorMessage }, "Delete API Error");
       return NextResponse.json(
-        { error: "Internal Server Error.", details: errorMessage },
+        { error: "Internal Server Error." },
         { status: 500 },
       );
     }

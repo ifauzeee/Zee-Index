@@ -139,7 +139,7 @@ export const POST = createPublicRoute(
 
       if (!tokenResponse.ok) {
         return NextResponse.json(
-          { error: tokenData.error_description || "Gagal menukar token" },
+          { error: tokenData.error_description || "Token exchange failed" },
           { status: 400 },
         );
       }
@@ -148,7 +148,7 @@ export const POST = createPublicRoute(
         return NextResponse.json(
           {
             error:
-              "Refresh Token tidak diterima. Pastikan akses di-revoke dulu atau gunakan prompt=consent.",
+              "Google returned no refresh token. Remove this app from your Google account's connected apps, then authorize again.",
           },
           { status: 400 },
         );
@@ -170,7 +170,7 @@ export const POST = createPublicRoute(
       } catch (e: unknown) {
         logger.error(
           { err: e },
-          "Gagal menulis ke .env, fallback ke konfigurasi manual",
+          "Failed to write .env, falling back to manual configuration",
         );
       }
 
@@ -200,12 +200,12 @@ export const POST = createPublicRoute(
         manualConfigNeeded: !writeSuccess,
         manualConfigData,
         message: writeSuccess
-          ? "Konfigurasi berhasil diperbarui di file .env. PENTING: Anda HARUS me-restart container/aplikasi agar perubahan ini terbaca."
-          : "Gagal menulis ke .env secara otomatis. Silakan salin nilai ini secara manual.",
+          ? "Configuration saved to .env. Restart the app or container to apply it."
+          : "Could not write .env. Copy these values into it yourself.",
       });
     } catch {
       return NextResponse.json(
-        { error: "Terjadi kesalahan internal." },
+        { error: "Internal Server Error." },
         { status: 500 },
       );
     }

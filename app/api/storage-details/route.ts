@@ -26,13 +26,10 @@ export const GET = createPublicRoute(
 
       return NextResponse.json(details);
     } catch (error: unknown) {
-      const errorMessage = getErrorMessage(
-        error,
-        "Terjadi kesalahan tidak dikenal.",
-      );
+      const errorMessage = getErrorMessage(error, "Unknown error");
       logger.error({ err: errorMessage }, "Storage Details API Error");
       return NextResponse.json(
-        { error: "Gagal mengambil detail penyimpanan." },
+        { error: "Failed to fetch storage details." },
         { status: 500 },
       );
     }

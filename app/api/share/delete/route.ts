@@ -15,12 +15,12 @@ export const POST = createAdminRoute(
 
       return NextResponse.json({
         success: true,
-        message: "Tautan berhasil dibatalkan dan dihapus.",
+        message: "Share link revoked and deleted.",
       });
     } catch (error) {
       logger.error({ err: error }, "Error deleting share link");
       return NextResponse.json(
-        { error: "Gagal menghapus tautan." },
+        { error: "Failed to delete the share link." },
         { status: 500 },
       );
     }

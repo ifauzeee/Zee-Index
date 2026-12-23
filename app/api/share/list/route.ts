@@ -37,7 +37,7 @@ export const GET = createAdminRoute(async () => {
   } catch (error) {
     logger.error({ err: error }, "Error fetching share links");
     return NextResponse.json(
-      { error: "Gagal mengambil daftar tautan." },
+      { error: "Failed to fetch share links." },
       { status: 500 },
     );
   }

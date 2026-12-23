@@ -15,10 +15,11 @@ registry.registerPath({
     query: z.object({
       q: z.string().optional(),
       folderId: z.string().optional(),
-      searchType: z.string().optional(),
+      searchType: z.enum(["name", "fullText"]).optional(),
       mimeType: z.string().optional(),
       modifiedTime: z.string().optional(),
       minSize: z.string().optional(),
+      share_token: z.string().optional(),
     }),
   },
   responses: {
@@ -54,9 +55,10 @@ registry.registerPath({
   request: {
     query: z.object({
       q: z.string().optional(),
-      searchType: z.string().optional(),
+      searchType: z.enum(["name", "fullText"]).optional(),
       mimeType: z.string().optional(),
       modifiedTime: z.string().optional(),
+      minSize: z.string().optional(),
     }),
   },
   responses: {
@@ -83,4 +85,47 @@ registry.registerPath({
   },
 });
 
-/* ------------------------------------------------------------------ */
+registry.registerPath({
+  method: "post",
+  path: "/api/search/index",
+  tags: ["Search"],
+  summary: "Index document contents",
+  description: "Indexes one file, or every file waiting for it. Admin only.",
+  request: {
+    body: {
+      content: {
+        "application/json": {
+          schema: z.object({
+            fileId: z.string().min(1).optional(),
+            all: z.boolean().optional(),
+          }),
+        },
+      },
+    },
+  },
+  responses: {
+    200: {
+      description: "Result for the file, or the totals",
+      content: {
+        "application/json": {
+          schema: z.union([
+            z.object({
+              indexed: z.boolean(),
+              fileId: z.string(),
+              fileName: z.string(),
+            }),
+            z.object({
+              indexed: z.number(),
+              skipped: z.number(),
+              failed: z.number(),
+            }),
+          ]),
+        },
+      },
+    },
+    404: {
+      description: "File not found in the index",
+      content: { "application/json": { schema: ErrorResponseSchema } },
+    },
+  },
+});

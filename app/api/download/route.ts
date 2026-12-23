@@ -125,7 +125,7 @@ async function recordDownload(
       isShareAccess: !!shareRecord,
       shareLinkId: shareRecord?.jti,
     },
-  }).catch((err) => logger.error({ err }, "Gagal mencatat log aktivitas"));
+  }).catch((err) => logger.error({ err }, "Failed to record activity"));
 
   if (file.size > 0) {
     trackBandwidth(file.size).catch((err) =>
@@ -306,8 +306,8 @@ async function handleDownload(request: NextRequest) {
         {
           error:
             googleResponse.status === 204
-              ? "Google Drive mengembalikan respons kosong. Mungkin token akses kedaluwarsa."
-              : "Gagal mengambil file dari Google Drive",
+              ? "Google Drive returned an empty response. The access token may have expired."
+              : "Failed to fetch the file from Google Drive",
         },
         { status: googleResponse.status === 204 ? 502 : googleResponse.status },
       );

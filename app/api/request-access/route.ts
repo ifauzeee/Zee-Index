@@ -2,6 +2,7 @@ import { logger } from "@/lib/logger";
 export const dynamic = "force-dynamic";
 
 import { NextResponse } from "next/server";
+import { apiError } from "@/lib/api-error";
 import { createUserRoute } from "@/lib/api-middleware";
 import { sendMail } from "@/lib/mailer";
 import { kv } from "@/lib/kv";
@@ -17,15 +18,12 @@ export const POST = createUserRoute(
   async ({ body, session }) => {
     try {
       if (!session.user || session.user.isGuest) {
-        return NextResponse.json(
-          { error: "Fitur ini hanya untuk pengguna terdaftar." },
-          { status: 403 },
-        );
+        return apiError("REGISTERED_USERS_ONLY", 403);
       }
 
       if (!session.user.email) {
         return NextResponse.json(
-          { error: "Email pengguna tidak tersedia." },
+          { error: "The user has no email address." },
           { status: 400 },
         );
       }
@@ -41,7 +39,7 @@ export const POST = createUserRoute(
       } else {
         return NextResponse.json({
           success: true,
-          message: "Permintaan akses sudah dikirim.",
+          message: "Access request already sent.",
         });
       }
 
@@ -86,12 +84,12 @@ export const POST = createUserRoute(
 
       return NextResponse.json({
         success: true,
-        message: "Permintaan akses dikirim ke Admin.",
+        message: "Access request sent to the admins.",
       });
     } catch (error: unknown) {
       logger.error({ err: error }, "Request Access Error");
       return NextResponse.json(
-        { error: "Gagal memproses permintaan." },
+        { error: "Failed to process the request." },
         { status: 500 },
       );
     }

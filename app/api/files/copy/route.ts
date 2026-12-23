@@ -28,7 +28,7 @@ export const POST = createAdminRoute(
         fileDetails.parents.length === 0
       ) {
         throw new Error(
-          "Tidak dapat menemukan file asli atau informasi folder induknya.",
+          "The original file or its parent folder was not found.",
         );
       }
       const targetParentId = destinationId || fileDetails.parents[0];
@@ -44,14 +44,14 @@ export const POST = createAdminRoute(
         },
         body: JSON.stringify({
           parents: [targetParentId],
-          name: newName || `Salinan dari ${fileDetails.name}`,
+          name: newName || `Copy of ${fileDetails.name}`,
         }),
       });
 
       if (!response.ok) {
         const errorData = await response.json();
         throw new Error(
-          `Google Drive API Error: ${errorData.error?.message || "Gagal membuat salinan."}`,
+          `Google Drive API Error: ${errorData.error?.message || "Failed to copy the file."}`,
         );
       }
 
@@ -66,13 +66,10 @@ export const POST = createAdminRoute(
 
       return NextResponse.json({ success: true, file: copiedFile });
     } catch (error: unknown) {
-      const errorMessage = getErrorMessage(
-        error,
-        "Terjadi kesalahan tidak dikenal.",
-      );
+      const errorMessage = getErrorMessage(error, "Unknown error");
       logger.error({ err: errorMessage }, "Copy API Error");
       return NextResponse.json(
-        { error: "Internal Server Error.", details: errorMessage },
+        { error: "Internal Server Error." },
         { status: 500 },
       );
     }

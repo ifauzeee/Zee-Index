@@ -2,6 +2,7 @@ import { logger } from "@/lib/logger";
 export const dynamic = "force-dynamic";
 
 import { NextResponse } from "next/server";
+import { apiError } from "@/lib/api-error";
 import { createEditorRoute } from "@/lib/api-middleware";
 import { driveIdSchema } from "@/lib/drive/ids";
 import { canModifyAll } from "@/lib/editor-access";
@@ -21,7 +22,7 @@ export const POST = createEditorRoute(
       const { fileId, newContent } = body;
 
       if (!(await canModifyAll(request, session, [fileId]))) {
-        return NextResponse.json({ error: "Access denied." }, { status: 403 });
+        return apiError("ACCESS_DENIED", 403);
       }
       const fileDetails = await getFileDetailsFromDrive(fileId);
 
@@ -30,9 +31,7 @@ export const POST = createEditorRoute(
         !fileDetails.parents ||
         fileDetails.parents.length === 0
       ) {
-        throw new Error(
-          "Tidak dapat menemukan file atau informasi folder induk.",
-        );
+        throw new Error("The file or its parent folder was not found.");
       }
       const parentId = fileDetails.parents[0];
 
@@ -52,7 +51,7 @@ export const POST = createEditorRoute(
         const errorData = await response.json();
         throw new Error(
           `Google Drive API Error: ${
-            errorData.error?.message || "Gagal menyimpan perubahan."
+            errorData.error?.message || "Failed to save the changes."
           }`,
         );
       }

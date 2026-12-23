@@ -36,7 +36,7 @@ const fileRequestUploadQuerySchema = z
       ctx.addIssue({
         code: z.ZodIssueCode.custom,
         path: ["uploadUrl"],
-        message: "uploadUrl wajib diisi untuk chunk upload.",
+        message: "uploadUrl is required for a chunk upload.",
       });
     }
   });
@@ -287,7 +287,7 @@ export const POST = createPublicRoute(
             !(await isRegisteredTarget(requestData, rawParentId))
           ) {
             return NextResponse.json(
-              { error: "Folder tujuan upload tidak valid." },
+              { error: "Invalid upload destination." },
               { status: 403 },
             );
           }
@@ -305,7 +305,7 @@ export const POST = createPublicRoute(
                 "[File Request Upload] Local chunk rejected",
               );
               return NextResponse.json(
-                { error: "Content-Range tidak valid" },
+                { error: "Invalid Content-Range" },
                 { status: 400 },
               );
             }
@@ -404,7 +404,7 @@ export const POST = createPublicRoute(
     } catch (error: unknown) {
       logger.error({ err: error }, "Public Upload Error");
       return NextResponse.json(
-        { error: "Terjadi kesalahan internal." },
+        { error: "Internal Server Error." },
         { status: 500 },
       );
     }

@@ -2,6 +2,7 @@ import { logger } from "@/lib/logger";
 export const dynamic = "force-dynamic";
 
 import { NextResponse } from "next/server";
+import { apiError } from "@/lib/api-error";
 import { createUserRoute } from "@/lib/api-middleware";
 import { generateSecret, generateURI } from "otplib";
 import qrcode from "qrcode";
@@ -13,15 +14,12 @@ export const POST = createUserRoute(
     try {
       const userEmail = session.user.email;
       if (!userEmail) {
-        return NextResponse.json({ error: "Akses ditolak." }, { status: 401 });
+        return apiError("ACCESS_DENIED", 401);
       }
 
       // Replacing the device needs a code from the old one: disable first.
       if ((await getTwoFactorState(userEmail)).enabled) {
-        return NextResponse.json(
-          { error: "2FA sudah aktif. Nonaktifkan dulu untuk menggantinya." },
-          { status: 409 },
-        );
+        return apiError("TWO_FACTOR_ALREADY_ENABLED", 409);
       }
 
       const secret = generateSecret();
@@ -50,7 +48,7 @@ export const POST = createUserRoute(
     } catch (error) {
       logger.error({ err: error }, "2FA Generate Error");
       return NextResponse.json(
-        { error: "Gagal membuat kode 2FA." },
+        { error: "Failed to set up 2FA." },
         { status: 500 },
       );
     }

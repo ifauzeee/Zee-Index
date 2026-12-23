@@ -188,8 +188,8 @@ describe("app/api/share POST", () => {
 
       expect(response.status).toBe(400);
       await expect(response.json()).resolves.toEqual({
-        error:
-          "Format expiresIn tidak valid. Gunakan format seperti 1h, 7d, 30d, paling lama 365d.",
+        error: "Invalid duration. Use a format like 1h, 7d or 30d, up to 365d.",
+        code: "SHARE_INVALID_EXPIRY",
       });
     },
   );
