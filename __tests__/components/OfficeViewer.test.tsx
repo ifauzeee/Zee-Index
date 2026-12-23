@@ -1,7 +1,13 @@
 import { render, screen } from "@testing-library/react";
-import { describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("next-intl", () => ({ useTranslations: () => (key: string) => key }));
+
+const { user } = vi.hoisted(() => ({ user: { role: "ADMIN" } }));
+vi.mock("@/hooks/useUser", () => ({ useUser: () => user }));
+vi.mock("@/lib/store", () => ({
+  useAppStore: (select: (state: object) => unknown) => select({}),
+}));
 
 import { OfficeViewer } from "@/components/file-details/OfficeViewer";
 
@@ -14,7 +20,21 @@ function viewerSrc(): string | null {
 }
 
 describe("OfficeViewer", () => {
-  it("previews Drive files with Drive's own viewer", () => {
+  beforeEach(() => {
+    user.role = "ADMIN";
+  });
+
+  it("does not send visitors to Drive, which asks them to sign in", () => {
+    user.role = "USER";
+    const url = `${ORIGIN}/api/download?fileId=1AbC_def-123`;
+    render(
+      <OfficeViewer fileId="1AbC_def-123" fileUrl={url} mimeType={DOCX} />,
+    );
+
+    expect(viewerSrc()).toContain("view.officeapps.live.com");
+  });
+
+  it("previews Drive files with Drive's own viewer for admins", () => {
     render(
       <OfficeViewer
         fileId="1AbC_def-123"

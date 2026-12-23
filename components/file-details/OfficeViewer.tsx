@@ -4,6 +4,8 @@ import React from "react";
 import { Download, ExternalLink } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { isDriveId } from "@/lib/drive/ids";
+import { useAppStore } from "@/lib/store";
+import { useUser } from "@/hooks/useUser";
 
 interface OfficeViewerProps {
   fileId?: string;
@@ -45,6 +47,10 @@ export function OfficeViewer({
   src,
 }: OfficeViewerProps) {
   const t = useTranslations("Preview");
+  const isAdmin = useUser()?.role === "ADMIN";
+  const preventDownload = useAppStore(
+    (state) => state.sharePolicy?.preventDownload,
+  );
   const officeMimes = [
     "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
     "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
@@ -58,9 +64,10 @@ export function OfficeViewer({
 
   if (url && mimeType && !officeMimes.includes(mimeType)) return null;
 
-  // Drive files open in Drive's own previewer. Local-storage and provider
-  // ids (`s3:…`, `webdav:…`) are not Drive ids and never go there.
-  const canUseDrivePreview = isDriveId(fileId);
+  // Drive's own previewer asks everyone who cannot open the file in Google
+  // Drive to sign in, so only admins get it. Local-storage and provider ids
+  // (`s3:…`, `webdav:…`) are not Drive ids and never go there.
+  const canUseDrivePreview = isAdmin && isDriveId(fileId);
   const canUseOfficeOnline = canSendToOfficeOnline(url);
   const viewerUrl = canUseDrivePreview
     ? `https://drive.google.com/file/d/${encodeURIComponent(fileId)}/preview`
@@ -77,7 +84,7 @@ export function OfficeViewer({
           </h3>
           <p className="text-sm text-zinc-400">{t("officeUnavailableDesc")}</p>
         </div>
-        {url && (
+        {url && !preventDownload && (
           <a
             href={url}
             className="inline-flex items-center gap-2 rounded-md bg-white px-4 py-2 text-sm font-medium text-zinc-950 transition hover:bg-zinc-200"

@@ -9,6 +9,7 @@ import { useAppStore } from "@/lib/store";
 import type { DriveFile } from "@/lib/drive";
 import type { SubtitleTrack } from "@/lib/subtitles";
 import { getFileType, getPreviewUrl } from "@/lib/utils";
+import { fetchTextPreview } from "@/lib/fetch-text";
 import { fetchFolderPathApi } from "@/hooks/useFileFetching";
 import { useTagsQuery, useTagMutation } from "@/hooks/useTags";
 import { useUser } from "@/hooks/useUser";
@@ -221,17 +222,23 @@ export function useFileDetailController({
   useEffect(() => {
     const shouldFetch =
       (isEditing && isEditable && editableContent === null) ||
-      (!isEditing && showTextPreview && textContent === null);
+      (!isEditing &&
+        fileType === "markdown" &&
+        showTextPreview &&
+        textContent === null);
 
     if (!shouldFetch) {
       return;
     }
 
     setIsFetchingEditableContent(true);
-    fetch(directLink)
-      .then((response) =>
-        response.ok ? response.text() : Promise.reject("Fail"),
-      )
+    // The editor needs the whole file: saving a part would cut off the rest.
+    (isEditing
+      ? fetch(directLink).then((response) =>
+          response.ok ? response.text() : Promise.reject("Fail"),
+        )
+      : fetchTextPreview(directLink).then(({ text }) => text)
+    )
       .then((text) => {
         if (isEditing) {
           setEditableContent(text);
@@ -250,6 +257,7 @@ export function useFileDetailController({
     isEditable,
     editableContent,
     directLink,
+    fileType,
     showTextPreview,
     textContent,
     addToast,
