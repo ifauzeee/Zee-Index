@@ -259,11 +259,15 @@ export class RedisKV implements KVClient {
   }
 
   async incr(key: string): Promise<number> {
-    return await this.client.incr(key);
+    const value = await this.client.incr(key);
+    memoryCache.delete(`kv:${key}`);
+    return value;
   }
 
   async incrby(key: string, increment: number): Promise<number> {
-    return await this.client.incrby(key, increment);
+    const value = await this.client.incrby(key, increment);
+    memoryCache.delete(`kv:${key}`);
+    return value;
   }
 
   async expire(key: string, seconds: number): Promise<number> {

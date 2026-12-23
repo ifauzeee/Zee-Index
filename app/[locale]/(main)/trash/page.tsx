@@ -144,7 +144,6 @@ export default function TrashPage() {
           : t("restoreSuccess", { count: selectedFiles.length }),
         type: "success",
       });
-      await fetchTrash();
       setSelectedFiles([]);
     } catch (e) {
       addToast({
@@ -152,6 +151,8 @@ export default function TrashPage() {
         type: "error",
       });
     } finally {
+      // Some items can have changed even when others failed.
+      await fetchTrash();
       setIsProcessing(false);
     }
   };

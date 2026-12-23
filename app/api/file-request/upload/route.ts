@@ -18,11 +18,13 @@ import {
   parseFileRequestLink,
   type FileRequestLink,
 } from "@/lib/link-payloads";
+import {
+  createDriveUploadUrl,
+  resolveDriveUploadUrl,
+} from "@/lib/drive/upload-session";
 import { z } from "zod";
 
 export const maxDuration = 60;
-const GOOGLE_UPLOAD_HOST = "www.googleapis.com";
-const GOOGLE_UPLOAD_PATH_PREFIX = "/upload/drive/v3/files";
 
 const fileRequestUploadQuerySchema = z
   .object({
@@ -39,20 +41,6 @@ const fileRequestUploadQuerySchema = z
       });
     }
   });
-
-export function isAllowedResumableUploadUrl(uploadUrl: string): boolean {
-  try {
-    const parsed = new URL(uploadUrl);
-    return (
-      parsed.protocol === "https:" &&
-      parsed.hostname === GOOGLE_UPLOAD_HOST &&
-      parsed.pathname.startsWith(GOOGLE_UPLOAD_PATH_PREFIX) &&
-      parsed.searchParams.has("upload_id")
-    );
-  } catch {
-    return false;
-  }
-}
 
 /** A subfolder must be a single plain segment, never `.` or `..`. */
 export function isAllowedUploadSubfolder(subfolder: string): boolean {
@@ -276,7 +264,10 @@ export const POST = createPublicRoute(
         );
 
         if (!response.ok) throw new Error("Failed to init upload");
-        const uploadUrl = response.headers.get("Location");
+        const uploadUrl = await createDriveUploadUrl(
+          response.headers.get("Location"),
+          requestData.token,
+        );
         return NextResponse.json({ uploadUrl });
       } else if (uploadType === "chunk") {
         const uploadUrl = query.uploadUrl!;
@@ -359,7 +350,11 @@ export const POST = createPublicRoute(
           return NextResponse.json(result);
         }
 
-        if (!isAllowedResumableUploadUrl(uploadUrl)) {
+        const googleUrl = await resolveDriveUploadUrl(
+          uploadUrl,
+          requestData.token,
+        );
+        if (!googleUrl) {
           return NextResponse.json(
             { error: "Missing params or invalid upload URL" },
             { status: 400 },
@@ -368,7 +363,7 @@ export const POST = createPublicRoute(
 
         const chunkBuffer = await request.arrayBuffer();
 
-        const driveResponse = await fetch(uploadUrl, {
+        const driveResponse = await fetch(googleUrl, {
           method: "PUT",
           headers: {
             "Content-Length": chunkBuffer.byteLength.toString(),

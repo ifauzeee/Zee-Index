@@ -4,14 +4,14 @@ import { NextRequest } from "next/server";
 const {
   mockGetAccessToken,
   mockGetAllDescendantFolders,
-  mockSearchFilesInFolder,
+  mockSearchFilesInFolders,
   mockIsAccessRestricted,
   mockIsProtected,
   mockSearchIndexedFiles,
 } = vi.hoisted(() => ({
   mockGetAccessToken: vi.fn(),
   mockGetAllDescendantFolders: vi.fn(),
-  mockSearchFilesInFolder: vi.fn(),
+  mockSearchFilesInFolders: vi.fn(),
   mockIsAccessRestricted: vi.fn(),
   mockIsProtected: vi.fn(),
   mockSearchIndexedFiles: vi.fn(),
@@ -20,7 +20,7 @@ const {
 vi.mock("@/lib/drive", () => ({
   getAccessToken: mockGetAccessToken,
   getAllDescendantFolders: mockGetAllDescendantFolders,
-  searchFilesInFolder: mockSearchFilesInFolder,
+  searchFilesInFolders: mockSearchFilesInFolders,
 }));
 
 vi.mock("@/lib/securityUtils", () => ({
@@ -53,6 +53,20 @@ vi.mock("@/lib/api-middleware", () => ({
   },
 }));
 
+const { kvStore } = vi.hoisted(() => ({ kvStore: new Map<string, unknown>() }));
+
+vi.mock("@/lib/kv", () => ({
+  kv: {
+    get: async (key: string) => kvStore.get(key) ?? null,
+    set: async (key: string, value: unknown) => {
+      kvStore.set(key, value);
+      return "OK";
+    },
+  },
+}));
+
+const found = (files: object[], complete = true) => ({ files, complete });
+
 import { GET } from "@/app/api/search/global/route";
 
 function createRequest(
@@ -72,11 +86,12 @@ function createRequest(
 describe("app/api/search/global route", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    kvStore.clear();
     process.env.SHARE_SECRET_KEY = "test-share-secret";
     process.env.NEXT_PUBLIC_ROOT_FOLDER_ID = "root-folder-id";
     mockGetAccessToken.mockResolvedValue("mock-access-token");
     mockGetAllDescendantFolders.mockResolvedValue(["folder1", "folder2"]);
-    mockSearchFilesInFolder.mockResolvedValue([]);
+    mockSearchFilesInFolders.mockResolvedValue(found([]));
     mockIsAccessRestricted.mockResolvedValue(false);
     mockIsProtected.mockResolvedValue(false);
     mockSearchIndexedFiles.mockResolvedValue([]);
@@ -103,7 +118,7 @@ describe("app/api/search/global route", () => {
   });
 
   it("returns empty results when no files found", async () => {
-    mockSearchFilesInFolder.mockResolvedValue([]);
+    mockSearchFilesInFolders.mockResolvedValue(found([]));
 
     const response = await GET(createRequest({ q: "nonexistent" }));
     expect(response.status).toBe(200);
@@ -112,8 +127,8 @@ describe("app/api/search/global route", () => {
   });
 
   it("searches across all descendant folders and returns merged results", async () => {
-    mockSearchFilesInFolder
-      .mockResolvedValueOnce([
+    mockSearchFilesInFolders.mockResolvedValue(
+      found([
         {
           id: "file1",
           name: "document.pdf",
@@ -121,8 +136,6 @@ describe("app/api/search/global route", () => {
           size: "1024",
           modifiedTime: "2024-01-01T00:00:00Z",
         },
-      ])
-      .mockResolvedValueOnce([
         {
           id: "file2",
           name: "image.png",
@@ -130,7 +143,8 @@ describe("app/api/search/global route", () => {
           size: "2048",
           modifiedTime: "2024-01-02T00:00:00Z",
         },
-      ]);
+      ]),
+    );
 
     const response = await GET(createRequest({ q: "document" }));
     expect(response.status).toBe(200);
@@ -140,21 +154,20 @@ describe("app/api/search/global route", () => {
   });
 
   it("deduplicates files across folders", async () => {
-    mockSearchFilesInFolder
-      .mockResolvedValueOnce([
+    mockSearchFilesInFolders.mockResolvedValue(
+      found([
         {
           id: "duplicate-file",
           name: "shared.pdf",
           mimeType: "application/pdf",
         },
-      ])
-      .mockResolvedValueOnce([
         {
           id: "duplicate-file",
           name: "shared.pdf",
           mimeType: "application/pdf",
         },
-      ]);
+      ]),
+    );
 
     const response = await GET(createRequest({ q: "shared" }));
     expect(response.status).toBe(200);
@@ -164,13 +177,15 @@ describe("app/api/search/global route", () => {
   });
 
   it("filters by mimeType", async () => {
-    mockSearchFilesInFolder.mockResolvedValue([
-      {
-        id: "vid1",
-        name: "video.mp4",
-        mimeType: "video/mp4",
-      },
-    ]);
+    mockSearchFilesInFolders.mockResolvedValue(
+      found([
+        {
+          id: "vid1",
+          name: "video.mp4",
+          mimeType: "video/mp4",
+        },
+      ]),
+    );
 
     const response = await GET(
       createRequest({ q: "video", mimeType: "video" }),
@@ -179,13 +194,15 @@ describe("app/api/search/global route", () => {
   });
 
   it("marks protected folders", async () => {
-    mockSearchFilesInFolder.mockResolvedValue([
-      {
-        id: "protected-folder",
-        name: "Secure",
-        mimeType: "application/vnd.google-apps.folder",
-      },
-    ]);
+    mockSearchFilesInFolders.mockResolvedValue(
+      found([
+        {
+          id: "protected-folder",
+          name: "Secure",
+          mimeType: "application/vnd.google-apps.folder",
+        },
+      ]),
+    );
     mockIsProtected.mockResolvedValue(true);
 
     const response = await GET(createRequest({ q: "Secure" }));
@@ -196,14 +213,16 @@ describe("app/api/search/global route", () => {
   });
 
   it("filters out restricted files for non-admin users", async () => {
-    mockSearchFilesInFolder.mockResolvedValue([
-      {
-        id: "restricted-file",
-        name: "secret.pdf",
-        mimeType: "application/pdf",
-      },
-      { id: "public-file", name: "public.pdf", mimeType: "application/pdf" },
-    ]);
+    mockSearchFilesInFolders.mockResolvedValue(
+      found([
+        {
+          id: "restricted-file",
+          name: "secret.pdf",
+          mimeType: "application/pdf",
+        },
+        { id: "public-file", name: "public.pdf", mimeType: "application/pdf" },
+      ]),
+    );
     mockIsAccessRestricted.mockImplementation((fileId: string) =>
       Promise.resolve(fileId === "restricted-file"),
     );
@@ -217,13 +236,15 @@ describe("app/api/search/global route", () => {
   });
 
   it("merges indexed files from Postgres", async () => {
-    mockSearchFilesInFolder.mockResolvedValue([
-      {
-        id: "drive-file",
-        name: "from-drive.pdf",
-        mimeType: "application/pdf",
-      },
-    ]);
+    mockSearchFilesInFolders.mockResolvedValue(
+      found([
+        {
+          id: "drive-file",
+          name: "from-drive.pdf",
+          mimeType: "application/pdf",
+        },
+      ]),
+    );
     mockSearchIndexedFiles.mockResolvedValue([
       {
         id: "indexed-file",
@@ -243,15 +264,18 @@ describe("app/api/search/global route", () => {
   });
 
   it("handles partial folder search failures gracefully", async () => {
-    mockSearchFilesInFolder
-      .mockResolvedValueOnce([
-        {
-          id: "found-file",
-          name: "found.pdf",
-          mimeType: "application/pdf",
-        },
-      ])
-      .mockRejectedValueOnce(new Error("folder access denied"));
+    mockSearchFilesInFolders.mockResolvedValue(
+      found(
+        [
+          {
+            id: "found-file",
+            name: "found.pdf",
+            mimeType: "application/pdf",
+          },
+        ],
+        false,
+      ),
+    );
 
     const response = await GET(createRequest({ q: "found" }));
     expect(response.status).toBe(200);
@@ -259,6 +283,23 @@ describe("app/api/search/global route", () => {
     const data = await response.json();
     expect(data.files).toHaveLength(1);
     expect(data.files[0].id).toBe("found-file");
+
+    // Partial results must not be served from the cache.
+    await GET(createRequest({ q: "found" }));
+    expect(mockSearchFilesInFolders).toHaveBeenCalledTimes(2);
+  });
+
+  it("reuses Drive results but checks access on every request", async () => {
+    mockSearchFilesInFolders.mockResolvedValue(
+      found([{ id: "f", name: "f.pdf", mimeType: "application/pdf" }]),
+    );
+    await GET(createRequest({ q: "f" }));
+    mockIsAccessRestricted.mockResolvedValue(true);
+
+    const response = await GET(createRequest({ q: "f" }));
+
+    expect(mockSearchFilesInFolders).toHaveBeenCalledTimes(1);
+    await expect(response.json()).resolves.toEqual({ files: [] });
   });
 
   it("returns 500 when getAccessToken fails", async () => {
@@ -273,10 +314,12 @@ describe("app/api/search/global route", () => {
 
   it("accepts filters without a term and applies minSize", async () => {
     mockGetAllDescendantFolders.mockResolvedValue(["folder-1"]);
-    mockSearchFilesInFolder.mockResolvedValue([
-      { id: "small", name: "s", mimeType: "video/mp4", size: "10" },
-      { id: "large", name: "l", mimeType: "video/mp4", size: "9999999" },
-    ]);
+    mockSearchFilesInFolders.mockResolvedValue(
+      found([
+        { id: "small", name: "s", mimeType: "video/mp4", size: "10" },
+        { id: "large", name: "l", mimeType: "video/mp4", size: "9999999" },
+      ]),
+    );
 
     const response = await GET(
       createRequest({ mimeType: "video", minSize: "1" }),
@@ -289,14 +332,14 @@ describe("app/api/search/global route", () => {
     expect(mockSearchIndexedFiles).not.toHaveBeenCalled();
   });
 
-  it("passes the raw term to searchFilesInFolder so quoting is escaped once", async () => {
-    mockSearchFilesInFolder.mockResolvedValue([]);
+  it("passes the raw term to searchFilesInFolders so quoting is escaped once", async () => {
+    mockSearchFilesInFolders.mockResolvedValue(found([]));
 
     await GET(createRequest({ q: "it's" }));
 
-    expect(mockSearchFilesInFolder).toHaveBeenCalledWith(
+    expect(mockSearchFilesInFolders).toHaveBeenCalledWith(
       "mock-access-token",
-      expect.any(String),
+      ["folder1", "folder2"],
       "it's",
       "name",
       "",

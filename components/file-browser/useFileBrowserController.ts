@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useCallback, useMemo } from "react";
+import { useState, useEffect, useCallback, useMemo, useRef } from "react";
 import { useRouter, useSearchParams, usePathname } from "next/navigation";
 import { useSession } from "next-auth/react";
 import { useQueryClient } from "@tanstack/react-query";
@@ -336,7 +336,7 @@ export function useFileBrowserController({
     [router, shareToken, queryClient, folderTokens],
   );
 
-  const handlePrefetchItem = useCallback(
+  const prefetchItem = useCallback(
     (file: BrowserFile) => {
       if (file.isFolder) {
         if (file.isProtected && !folderTokens[file.id]) return;
@@ -354,6 +354,18 @@ export function useFileBrowserController({
     },
     [handlePrefetchFolder, currentFolderId, shareToken, router, folderTokens],
   );
+
+  // Every folder prefetch is a Drive request, so wait until the pointer rests
+  // on an item instead of loading each one it passes.
+  const prefetchTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
+  const handlePrefetchItem = useCallback(
+    (file: BrowserFile) => {
+      clearTimeout(prefetchTimer.current);
+      prefetchTimer.current = setTimeout(() => prefetchItem(file), 200);
+    },
+    [prefetchItem],
+  );
+  useEffect(() => () => clearTimeout(prefetchTimer.current), []);
 
   const handleContextMenuWrapper = useCallback(
     (event: { clientX: number; clientY: number }, file: BrowserFile) => {

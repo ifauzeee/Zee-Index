@@ -8,6 +8,7 @@ import { canModifyAll } from "@/lib/editor-access";
 import { getAccessToken, getFileDetailsFromDrive } from "@/lib/drive";
 import { z } from "zod";
 import { invalidateFolderCache } from "@/lib/cache";
+import { logActivity } from "@/lib/activityLogger";
 
 const updateSchema = z.object({
   fileId: driveIdSchema,
@@ -56,7 +57,14 @@ export const POST = createEditorRoute(
         );
       }
 
+      void logActivity("FILE_UPDATED", {
+        itemName: fileDetails.name,
+        itemId: fileId,
+        userEmail: session?.user?.email,
+        status: "success",
+      });
       await invalidateFolderCache(parentId);
+      await invalidateFolderCache(fileId);
       const updatedFile = await response.json();
       return NextResponse.json({ success: true, file: updatedFile });
     } catch (error: unknown) {

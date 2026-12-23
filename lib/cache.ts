@@ -1,7 +1,7 @@
 import { kv } from "@/lib/kv";
 import { memoryCache } from "@/lib/memory-cache";
 import { logger } from "@/lib/logger";
-import { REDIS_KEYS } from "@/lib/constants";
+import { MEMORY_CACHE_KEYS, REDIS_KEYS } from "@/lib/constants";
 
 const SEARCH_CACHE_VERSION_KEY = "search:cache-version";
 
@@ -39,6 +39,8 @@ export async function invalidateFolderCache(folderId: string) {
       `${REDIS_KEYS.FOLDER_CONTENT}*:${folderId}:*`,
       `zee-index:folder-path-v7:*`,
       `zee-index:folder-tree*`,
+      // The id can also be a file, or a folder that was itself changed.
+      `${REDIS_KEYS.FILE_DETAILS}*:${folderId}`,
     ];
 
     for (const pattern of patterns) {
@@ -58,6 +60,7 @@ export async function invalidateFolderCache(folderId: string) {
       memoryCache.deleteByPrefix(prefix);
     }
     memoryCache.delete(`auth:protected:${folderId}`);
+    memoryCache.delete(`${MEMORY_CACHE_KEYS.FILE_DETAILS}${folderId}`);
 
     logger.debug(`[Cache] Full invalidation for folder ${folderId}`);
   } catch (error) {

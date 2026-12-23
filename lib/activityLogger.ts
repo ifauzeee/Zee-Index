@@ -15,6 +15,7 @@ export type ActivityType =
   | "RENAME"
   | "MOVE"
   | "COPY"
+  | "FILE_UPDATED"
   | "RESTORE"
   | "DELETE_FOREVER"
   | "SHARE_LINK_CREATED"
@@ -198,6 +199,7 @@ const SEVERITY_MAP: Record<ActivityType, ActivityLog["severity"]> = {
   RENAME: "info",
   MOVE: "info",
   COPY: "info",
+  FILE_UPDATED: "info",
   RESTORE: "info",
   SHARE_LINK_CREATED: "info",
   SHARE_LINK_ACCESSED: "info",

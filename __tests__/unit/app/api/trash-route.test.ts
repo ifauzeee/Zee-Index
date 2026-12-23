@@ -58,6 +58,18 @@ vi.mock("@/lib/api-middleware", () => ({
   },
 }));
 
+const { mockLogActivity, mockInvalidateFolderCache } = vi.hoisted(() => ({
+  mockLogActivity: vi.fn(),
+  mockInvalidateFolderCache: vi.fn(),
+}));
+vi.mock("@/lib/activityLogger", () => ({ logActivity: mockLogActivity }));
+vi.mock("@/lib/cache", () => ({
+  invalidateFolderCache: mockInvalidateFolderCache,
+}));
+vi.mock("@/lib/securityUtils", () => ({
+  getAllowedRootIds: vi.fn().mockResolvedValue(new Set(["root"])),
+}));
+
 import { GET, POST, DELETE } from "@/app/api/trash/route";
 
 function createRequest(
@@ -87,7 +99,7 @@ describe("app/api/trash route", () => {
       const response = await GET(createRequest("GET"));
       expect(response.status).toBe(200);
       await expect(response.json()).resolves.toEqual(mockFiles);
-      expect(mockListTrashedFiles).toHaveBeenCalledOnce();
+      expect(mockListTrashedFiles).toHaveBeenCalledWith(new Set(["root"]));
     });
 
     it("returns 500 when listTrashedFiles throws", async () => {
@@ -103,7 +115,7 @@ describe("app/api/trash route", () => {
 
   describe("POST", () => {
     it("restores a single file", async () => {
-      mockRestoreTrash.mockResolvedValue(undefined);
+      mockRestoreTrash.mockResolvedValue({ done: [], failed: [] });
 
       const response = await POST(createRequest("POST", { fileId: "file1" }));
       expect(response.status).toBe(200);
@@ -112,7 +124,7 @@ describe("app/api/trash route", () => {
     });
 
     it("restores multiple files", async () => {
-      mockRestoreTrash.mockResolvedValue(undefined);
+      mockRestoreTrash.mockResolvedValue({ done: [], failed: [] });
 
       const response = await POST(
         createRequest("POST", { fileIds: ["file1", "file2"] }),
@@ -125,6 +137,35 @@ describe("app/api/trash route", () => {
     it("returns 400 when body is invalid", async () => {
       const response = await POST(createRequest("POST", {}));
       expect(response.status).toBe(400);
+    });
+
+    it("logs and refreshes restored files, and reports refused ones", async () => {
+      mockRestoreTrash.mockResolvedValue({
+        done: [{ id: "file1", name: "a.txt", parents: ["folder"] }],
+        failed: ["file2"],
+      });
+
+      const response = await POST(
+        createRequest("POST", { fileIds: ["file1", "file2"] }),
+      );
+
+      expect(response.status).toBe(502);
+      await expect(response.json()).resolves.toEqual({
+        error: "Failed to restore",
+        failed: ["file2"],
+      });
+      expect(mockInvalidateFolderCache.mock.calls).toEqual([
+        ["file1"],
+        ["folder"],
+      ]);
+      expect(mockLogActivity).toHaveBeenCalledWith(
+        "RESTORE",
+        expect.objectContaining({ itemName: "a.txt", status: "success" }),
+      );
+      expect(mockLogActivity).toHaveBeenCalledWith(
+        "RESTORE",
+        expect.objectContaining({ status: "failure" }),
+      );
     });
 
     it("returns 500 when restore throws", async () => {
@@ -140,7 +181,7 @@ describe("app/api/trash route", () => {
 
   describe("DELETE", () => {
     it("deletes a single file permanently", async () => {
-      mockDeleteForever.mockResolvedValue(undefined);
+      mockDeleteForever.mockResolvedValue({ done: [], failed: [] });
 
       const response = await DELETE(
         createRequest("DELETE", { fileId: "file1" }),
@@ -151,7 +192,7 @@ describe("app/api/trash route", () => {
     });
 
     it("deletes multiple files permanently", async () => {
-      mockDeleteForever.mockResolvedValue(undefined);
+      mockDeleteForever.mockResolvedValue({ done: [], failed: [] });
 
       const response = await DELETE(
         createRequest("DELETE", { fileIds: ["file1", "file2"] }),

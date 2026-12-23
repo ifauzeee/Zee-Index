@@ -4,6 +4,8 @@ import { InMemoryKV } from "@/lib/kv/memory-kv";
 import { RedisKV } from "@/lib/kv/redis-kv";
 
 class FakeRedisClient {
+  get = vi.fn();
+  incr = vi.fn();
   sismember = vi.fn();
   sadd = vi.fn();
   srem = vi.fn();
@@ -18,6 +20,17 @@ function createRedisKV(client: FakeRedisClient): RedisKV {
 describe("KV set membership cache", () => {
   beforeEach(() => {
     memoryCache.clear();
+  });
+
+  it("reads a counter fresh after incr", async () => {
+    const client = new FakeRedisClient();
+    client.get.mockResolvedValueOnce("1").mockResolvedValueOnce("2");
+    client.incr.mockResolvedValue(2);
+    const kv = createRedisKV(client);
+
+    await expect(kv.get("counter")).resolves.toBe(1);
+    await kv.incr("counter");
+    await expect(kv.get("counter")).resolves.toBe(2);
   });
 
   describe("InMemoryKV", () => {

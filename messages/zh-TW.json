@@ -138,10 +138,11 @@
   },
   "DeleteConfirm": {
     "title": "刪除項目",
-    "message": "確定要刪除 {itemName} 嗎？此動作無法復原。",
+    "message": "確定要刪除 <b>{itemName}</b> 嗎？此動作無法復原。",
     "delete": "刪除",
     "deleting": "刪除中...",
-    "cancel": "取消"
+    "cancel": "取消",
+    "messageTrash": "要將 <b>{itemName}</b> 移至 Google 雲端硬碟的垃圾桶嗎？您可以從「垃圾桶」頁面還原。Google 會在 30 天後清空垃圾桶。"
   },
   "CommandPalette": {
     "placeholder": "輸入指令或搜尋檔案...",
@@ -716,7 +717,8 @@
     "downloadNoFiles": "尚未選取要下載的檔案。",
     "downloading": "正在下載 {count} 個檔案...",
     "downloadStarted": "下載已開始！",
-    "deleteConfirm": "確定要刪除 {count} 個項目嗎？",
+    "deleteConfirm": "要將 {count} 個項目移至 Google 雲端硬碟的垃圾桶嗎？您可以從「垃圾桶」頁面還原。Google 會在 30 天後清空垃圾桶。",
+    "deleteConfirmPermanent": "要刪除 {count} 個項目嗎？儲存在 Google 雲端硬碟以外的項目將永久刪除，無法還原。",
     "deleteTitle": "刪除項目",
     "deleteBtn": "刪除",
     "deleting": "刪除中...",

@@ -311,7 +311,7 @@ paths:
       tags:
         - Search
       summary: Index file content for full-text search
-      description: Extract text content from files (PDF, DOCX, TXT, code) and store in the Postgres search index. Accepts an optional fileId or indexes all pending files.
+      description: Extract text content from files (PDF, DOCX, TXT, code) and store in the Postgres search index. Send either a fileId or all set to true.
       operationId: indexFileContent
       security:
         - sessionAuth: []
@@ -324,7 +324,10 @@ paths:
               properties:
                 fileId:
                   type: string
-                  description: Specific file ID to index. If omitted, indexes all pending files.
+                  description: Specific file ID to index.
+                all:
+                  type: boolean
+                  description: Index every pending file.
       responses:
         "200":
           description: Indexing complete
@@ -469,7 +472,7 @@ paths:
       tags:
         - Files
       summary: Delete a file
-      description: Move file to trash or delete from storage (Admin/Editor only)
+      description: Move a Drive file to the trash, or delete it permanently from other storage (Admin only)
       operationId: deleteFile
       security:
         - sessionAuth: []

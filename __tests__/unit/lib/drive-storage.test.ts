@@ -80,10 +80,25 @@ describe("getStorageDetails", () => {
       ]),
     );
 
+    const firstFilesUrl = mocks.fetchWithRetry.mock.calls[1][0] as string;
+    // Google only sends the token when it is asked for.
+    expect(new URL(firstFilesUrl).searchParams.get("fields")).toContain(
+      "nextPageToken",
+    );
     const secondFilesUrl = mocks.fetchWithRetry.mock.calls[2][0] as string;
     expect(new URL(secondFilesUrl).searchParams.get("pageToken")).toBe(
       "page-2",
     );
+  });
+
+  it("accepts a fraction in STORAGE_LIMIT_GB", async () => {
+    vi.stubEnv("STORAGE_LIMIT_GB", "1.5");
+    mocks.fetchWithRetry
+      .mockResolvedValueOnce(jsonResponse({}))
+      .mockResolvedValueOnce(jsonResponse({ files: [] }));
+
+    expect((await getStorageDetails()).limit).toBe(1.5 * 1024 ** 3);
+    vi.unstubAllEnvs();
   });
 
   it("treats missing or malformed quota values as zero", async () => {

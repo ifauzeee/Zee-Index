@@ -47,7 +47,7 @@ registry.registerPath({
   tags: ["Files"],
   summary: "Delete a file",
   description:
-    "Permanently deletes a file from Google Drive or local storage. Admin only.",
+    "Moves a Google Drive file to the trash. Files in any other storage are deleted permanently. Admin only.",
   request: {
     body: {
       content: { "application/json": { schema: DeleteBodySchema } },
@@ -274,8 +274,7 @@ registry.registerPath({
   path: "/api/files/bulk-delete",
   tags: ["Files"],
   summary: "Bulk delete files",
-  description:
-    "Permanently deletes multiple files from Google Drive. Admin only.",
+  description: "Moves multiple Google Drive files to the trash. Admin only.",
   request: {
     body: {
       content: { "application/json": { schema: BulkDeleteBodySchema } },

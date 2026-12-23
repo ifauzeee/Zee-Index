@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState, memo, useCallback } from "react";
+import React, { useEffect, useState, memo, useCallback } from "react";
 import { motion, Variants } from "framer-motion";
 import Image from "next/image";
 import Link from "next/link";
@@ -32,7 +32,6 @@ interface FileCardProps {
   thumbnailSrc?: string;
   onMouseEnter?: () => void;
   isNavigating?: boolean;
-  onPrefetchItem?: (file: DriveFile) => void;
   isAdmin?: boolean;
   onDragStart?: (e: React.DragEvent) => void;
   onFileDrop?: (e: React.DragEvent, targetFolder: DriveFile) => void;
@@ -49,7 +48,6 @@ function FileCardInner({
   thumbnailSrc,
   onMouseEnter,
   isNavigating,
-  onPrefetchItem,
   isAdmin,
   onDragStart,
   onFileDrop,
@@ -61,26 +59,6 @@ function FileCardInner({
   useEffect(() => {
     setIsDesktop(window.matchMedia("(pointer: fine)").matches);
   }, []);
-  const containerRef = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    if (!onPrefetchItem || file.uploadStatus || !file.isFolder) return;
-
-    const observer = new IntersectionObserver(
-      (entries) => {
-        if (entries[0].isIntersecting) {
-          onPrefetchItem(file);
-        }
-      },
-      { rootMargin: "200px" },
-    );
-
-    if (containerRef.current) {
-      observer.observe(containerRef.current);
-    }
-
-    return () => observer.disconnect();
-  }, [file, onPrefetchItem]);
   const t = useTranslations("FileCard");
   const isFolder = file.mimeType === "application/vnd.google-apps.folder";
   const IconComponent = getIcon(file.mimeType);
@@ -209,7 +187,6 @@ function FileCardInner({
       onDragOver={handleDragOver}
       onDragLeave={handleDragLeave}
       onDrop={handleDrop}
-      ref={containerRef}
     >
       <div
         className="absolute top-3 left-3 z-20 opacity-0 group-hover:opacity-100 transition-opacity data-[selected=true]:opacity-100"

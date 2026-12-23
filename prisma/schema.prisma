@@ -167,7 +167,7 @@ model FileIndex {
   mimeType     String
   folderId     String
   source       String
-  size         Int?
+  size         BigInt?
   modifiedTime DateTime @default(now())
   createdAt    DateTime @default(now())
   /// Extracted full-text content for PDF/DOCX/TXT files (nullable).

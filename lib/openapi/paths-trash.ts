@@ -9,7 +9,8 @@ registry.registerPath({
   path: "/api/trash",
   tags: ["Trash"],
   summary: "List trashed files",
-  description: "Returns files in the Google Drive trash. Admin only.",
+  description:
+    "Returns trashed files that were inside the configured root or a registered drive. Admin only.",
   responses: {
     200: {
       description: "Trashed files list",
@@ -49,6 +50,14 @@ registry.registerPath({
         },
       },
     },
+    502: {
+      description: "Google Drive refused some of the files, listed in `failed`",
+      content: {
+        "application/json": {
+          schema: z.object({ error: z.string(), failed: z.array(z.string()) }),
+        },
+      },
+    },
     500: {
       description: "Internal server error",
       content: { "application/json": { schema: ErrorResponseSchema } },
@@ -81,6 +90,14 @@ registry.registerPath({
       content: {
         "application/json": {
           schema: z.object({ success: z.boolean() }),
+        },
+      },
+    },
+    502: {
+      description: "Google Drive refused some of the files, listed in `failed`",
+      content: {
+        "application/json": {
+          schema: z.object({ error: z.string(), failed: z.array(z.string()) }),
         },
       },
     },

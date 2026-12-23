@@ -7,7 +7,7 @@ export interface IndexedFile {
   mimeType: string;
   folderId: string;
   source: string;
-  size: number | null;
+  size: bigint | null;
   modifiedTime: Date;
   /** Extracted full-text content (nullable). */
   contentText?: string | null;
@@ -138,22 +138,19 @@ export async function searchIndexedFiles(opts: {
 }
 
 const BATCH_SIZE = 100;
-const MAX_INT4 = 2_147_483_647;
+const DELETE_BATCH_SIZE = 1000;
 
-/**
- * Drive reports sizes as strings. The column is a 32-bit integer, so larger
- * files are stored as unknown: one overflow would fail the whole batch.
- */
+/** Drive reports sizes as strings, and none for folders and Google Docs. */
 function toIndexedSize(size: string | undefined): number | null {
   const bytes = Number(size);
-  return Number.isInteger(bytes) && bytes <= MAX_INT4 ? bytes : null;
+  return Number.isSafeInteger(bytes) ? bytes : null;
 }
 
 export async function reindexDrive(): Promise<{
   indexed: number;
   failed: number;
 }> {
-  const { getAccessToken, getAllDescendantFolders, listFilesFromDrive } =
+  const { getAccessToken, getFolderTree, listFilesFromDrive } =
     await import("@/lib/drive");
   const rootFolderId = process.env.NEXT_PUBLIC_ROOT_FOLDER_ID;
   if (!rootFolderId) {
@@ -165,8 +162,19 @@ export async function reindexDrive(): Promise<{
 
   try {
     const accessToken = await getAccessToken();
-    const folderIds = await getAllDescendantFolders(accessToken, rootFolderId);
-    folderIds.unshift(rootFolderId);
+    const { folderIds, complete } = await getFolderTree(
+      accessToken,
+      rootFolderId,
+    );
+    const existing = new Map(
+      (
+        await db.fileIndex.findMany({
+          where: { source: "google-drive" },
+          select: { id: true, modifiedTime: true },
+        })
+      ).map((row) => [row.id, row.modifiedTime.getTime()]),
+    );
+    const seen = new Set<string>();
 
     const pending: UpsertInput[] = [];
 
@@ -217,6 +225,11 @@ export async function reindexDrive(): Promise<{
         );
         for (const file of result.files) {
           try {
+            seen.add(file.id);
+            const indexedAt = existing.get(file.id);
+            const changed =
+              indexedAt !== undefined &&
+              indexedAt !== new Date(file.modifiedTime).getTime();
             pending.push({
               id: file.id,
               name: file.name,
@@ -225,6 +238,8 @@ export async function reindexDrive(): Promise<{
               source: "google-drive",
               modifiedTime: file.modifiedTime,
               size: toIndexedSize(file.size),
+              // Null puts the file back in the queue for text extraction.
+              ...(changed ? { contentText: null } : {}),
             });
             if (pending.length >= BATCH_SIZE) {
               const batch = pending.splice(0, BATCH_SIZE);
@@ -249,6 +264,16 @@ export async function reindexDrive(): Promise<{
         indexed += pending.length;
       } catch {
         failed += pending.length;
+      }
+    }
+
+    // Remove deleted files, but only when every folder was really read.
+    if (complete && failed === 0) {
+      const gone = [...existing.keys()].filter((id) => !seen.has(id));
+      for (let i = 0; i < gone.length; i += DELETE_BATCH_SIZE) {
+        await db.fileIndex.deleteMany({
+          where: { id: { in: gone.slice(i, i + DELETE_BATCH_SIZE) } },
+        });
       }
     }
   } catch (err) {

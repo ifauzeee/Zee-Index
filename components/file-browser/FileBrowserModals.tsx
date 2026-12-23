@@ -4,6 +4,7 @@ import dynamic from "next/dynamic";
 import { AnimatePresence, motion } from "framer-motion";
 import { UploadCloud, Loader2 } from "lucide-react";
 import type { DriveFile } from "@/lib/drive";
+import { requiresDriveAuth } from "@/lib/file-location";
 import type { ActionState, ContextMenuState } from "@/hooks/useFileActions";
 import { useTranslations } from "next-intl";
 
@@ -299,6 +300,7 @@ export default function FileBrowserModals(props: FileBrowserModalsProps) {
       {actionState.type === "delete" && actionState.file && (
         <DeleteConfirm
           itemName={actionState.file.name}
+          permanent={!requiresDriveAuth(actionState.file.id)}
           onClose={() => setActionState({ type: null, file: null })}
           onConfirm={handleDelete}
         />

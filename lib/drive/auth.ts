@@ -34,6 +34,9 @@ export async function invalidateAccessToken() {
   await kv.del(...keys);
 }
 
+// Requests that find the token expired share one refresh.
+const refreshes = new Map<string, Promise<string>>();
+
 export async function getAccessToken(): Promise<string> {
   const creds = await getAppCredentials();
   if (!creds) {
@@ -51,6 +54,19 @@ export async function getAccessToken(): Promise<string> {
     logger.error({ err: e }, "Failed to get cached access token");
   }
 
+  const running = refreshes.get(dynamicCacheKey);
+  if (running) return running;
+  const refresh = refreshAccessToken(creds, dynamicCacheKey).finally(() =>
+    refreshes.delete(dynamicCacheKey),
+  );
+  refreshes.set(dynamicCacheKey, refresh);
+  return refresh;
+}
+
+async function refreshAccessToken(
+  creds: { clientId: string; clientSecret: string; refreshToken: string },
+  dynamicCacheKey: string,
+): Promise<string> {
   const bodyParams = new URLSearchParams({
     client_id: creds.clientId,
     client_secret: creds.clientSecret,
@@ -63,11 +79,17 @@ export async function getAccessToken(): Promise<string> {
     headers: { "Content-Type": "application/x-www-form-urlencoded" },
     body: bodyParams,
     cache: "no-store",
+    signal: AbortSignal.timeout(15_000),
   });
 
   if (!response.ok) {
-    const errorData = await response.json();
-    logger.error({ error: errorData.error }, "OAuth token refresh failed");
+    // A proxy or an outage can answer with HTML.
+    const errorData: { error?: string; error_description?: string } =
+      await response.json().catch(() => ({}));
+    logger.error(
+      { error: errorData.error, status: response.status },
+      "OAuth token refresh failed",
+    );
 
     if (errorData.error === ERROR_MESSAGES.INVALID_GRANT) {
       await kv.del(dynamicCacheKey);
