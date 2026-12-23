@@ -8,7 +8,11 @@ export const GET = createPublicRoute(
   async () => {
     try {
       const config = await getPublicAppConfig();
-      return NextResponse.json(config);
+      return NextResponse.json({
+        ...config,
+        googleLoginEnabled:
+          !!process.env.GOOGLE_CLIENT_ID && !!process.env.GOOGLE_CLIENT_SECRET,
+      });
     } catch (error) {
       logger.error({ err: error }, "Failed to fetch public config");
       return NextResponse.json(

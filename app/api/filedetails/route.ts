@@ -70,9 +70,11 @@ export const GET = createPublicRoute(
         searchParams.get("share_token"),
         session,
       );
+      const { collectAccessTokens } = await import("@/lib/auth");
+      const folderTokens = await collectAccessTokens(request.cookies.getAll());
       const isRestricted = await isAccessRestricted(
         normalizedFileId,
-        [...localTokens, ...shareTokens],
+        [...localTokens, ...shareTokens, ...folderTokens],
         session?.user?.email,
       );
       if (isRestricted) {

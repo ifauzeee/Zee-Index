@@ -28,9 +28,17 @@ registry.registerPath({
       description: "User invited",
       content: {
         "application/json": {
-          schema: z.object({ message: z.string(), user: z.any() }),
+          schema: z.object({
+            message: z.string(),
+            user: z.any(),
+            emailSent: z.boolean(),
+          }),
         },
       },
+    },
+    409: {
+      description: "The user already has a higher role",
+      content: { "application/json": { schema: ErrorResponseSchema } },
     },
     500: {
       description: "Internal server error",
@@ -319,6 +327,36 @@ registry.registerPath({
           schema: z.object({ success: z.boolean(), message: z.string() }),
         },
       },
+    },
+    500: {
+      description: "Internal server error",
+      content: { "application/json": { schema: ErrorResponseSchema } },
+    },
+  },
+});
+
+registry.registerPath({
+  method: "delete",
+  path: "/api/admin/user-2fa",
+  tags: ["Admin"],
+  summary: "Reset user 2FA",
+  description:
+    "Turns off 2FA for a user who lost their device and recovery codes. Admin only.",
+  request: {
+    query: z.object({
+      email: z.string().email(),
+    }),
+  },
+  responses: {
+    200: {
+      description: "2FA turned off",
+      content: {
+        "application/json": { schema: z.object({ success: z.boolean() }) },
+      },
+    },
+    404: {
+      description: "2FA is not enabled for this user",
+      content: { "application/json": { schema: ErrorResponseSchema } },
     },
     500: {
       description: "Internal server error",

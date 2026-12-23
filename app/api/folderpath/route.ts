@@ -2,7 +2,11 @@ import { logger } from "@/lib/logger";
 import { NextResponse } from "next/server";
 import { createPublicRoute } from "@/lib/api-middleware";
 import { getFolderPath } from "@/lib/drive";
-import { collectAccessTokens, validateShareToken } from "@/lib/auth";
+import {
+  collectAccessTokens,
+  isPrivateFolder,
+  validateShareToken,
+} from "@/lib/auth";
 import { shareGrantTokens } from "@/lib/share-grant";
 import { getAllowedRootIds, redactRestrictedPath } from "@/lib/securityUtils";
 import { getActiveProvider, isProviderId } from "@/lib/storage/providers";
@@ -42,19 +46,6 @@ export const GET = createPublicRoute(
     const rawFolderId = searchParams.get("folderId");
     const locale = searchParams.get("locale") || "en";
 
-    const isPriv = rawFolderId
-      ? (process.env.PRIVATE_FOLDER_IDS || "")
-          .split(",")
-          .includes(rawFolderId.trim())
-      : false;
-
-    if (isPriv && !session && !isShareAuth) {
-      return NextResponse.json(
-        { error: "Authentication required.", protected: true },
-        { status: 401 },
-      );
-    }
-
     if (!rawFolderId) {
       return NextResponse.json(
         {
@@ -71,6 +62,13 @@ export const GET = createPublicRoute(
       .split("&")[0]
       .split("?")[0]
       .trim();
+
+    if (isPrivateFolder(folderId) && !session && !isShareAuth) {
+      return NextResponse.json(
+        { error: "Authentication required.", protected: true },
+        { status: 401 },
+      );
+    }
 
     // Local and provider breadcrumbs are derived from the id the caller
     // already sent, so they reveal nothing new.

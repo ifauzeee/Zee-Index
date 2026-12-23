@@ -4,11 +4,11 @@ import { NextRequest } from "next/server";
 const {
   mockCheckDatabaseHealth,
   mockCheckCacheHealth,
-  mockCheckGoogleDriveHealth,
+  mockGetCachedDriveHealth,
 } = vi.hoisted(() => ({
   mockCheckDatabaseHealth: vi.fn(),
   mockCheckCacheHealth: vi.fn(),
-  mockCheckGoogleDriveHealth: vi.fn(),
+  mockGetCachedDriveHealth: vi.fn(),
 }));
 
 vi.mock("@/lib/api-middleware", () => ({
@@ -26,7 +26,7 @@ vi.mock("next/headers", () => ({
 vi.mock("@/lib/services/health-service", () => ({
   checkDatabaseHealth: mockCheckDatabaseHealth,
   checkCacheHealth: mockCheckCacheHealth,
-  checkGoogleDriveHealth: mockCheckGoogleDriveHealth,
+  getCachedDriveHealth: mockGetCachedDriveHealth,
 }));
 
 import { GET } from "@/app/api/health/route";
@@ -45,7 +45,7 @@ describe("app/api/health route", () => {
       checkedAt: "2026-01-01T00:00:00.000Z",
       backend: "redis",
     });
-    mockCheckGoogleDriveHealth.mockResolvedValue({
+    mockGetCachedDriveHealth.mockResolvedValue({
       status: "healthy",
       latency: 10,
       checkedAt: "2026-01-01T00:00:00.000Z",

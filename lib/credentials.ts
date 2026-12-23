@@ -1,3 +1,4 @@
+import { createHash, randomInt } from "node:crypto";
 import { db } from "@/lib/db";
 import { kv } from "@/lib/kv";
 import { logger } from "@/lib/logger";
@@ -136,6 +137,7 @@ export async function getTwoFactorState(
 export async function enableTwoFactor(
   email: string,
   secret: string,
+  recoveryCodeHashes: string[],
 ): Promise<void> {
   const normalized = normalizeEmail(email);
   await loadCredentials(normalized);
@@ -146,9 +148,14 @@ export async function enableTwoFactor(
       name: normalized.split("@")[0],
       twoFactorSecret: secret,
       twoFactorEnabled: true,
+      twoFactorRecoveryCodes: recoveryCodeHashes,
       credentialsMigratedAt: new Date(),
     },
-    update: { twoFactorSecret: secret, twoFactorEnabled: true },
+    update: {
+      twoFactorSecret: secret,
+      twoFactorEnabled: true,
+      twoFactorRecoveryCodes: recoveryCodeHashes,
+    },
   });
   // Sessions opened before 2FA existed never passed it.
   await revokeSessions(normalized);
@@ -159,7 +166,42 @@ export async function disableTwoFactor(email: string): Promise<void> {
   await loadCredentials(normalized);
   await db.user.updateMany({
     where: { email: normalized },
-    data: { twoFactorSecret: null, twoFactorEnabled: false },
+    data: {
+      twoFactorSecret: null,
+      twoFactorEnabled: false,
+      twoFactorRecoveryCodes: [],
+    },
   });
   await revokeSessions(normalized);
+}
+
+const RECOVERY_CODE_COUNT = 8;
+
+function hashRecoveryCode(code: string): string {
+  return createHash("sha256").update(code).digest("hex");
+}
+
+/** New one-time codes: `codes` are shown once, only `hashes` are stored. */
+export function generateRecoveryCodes(): { codes: string[]; hashes: string[] } {
+  const codes = Array.from({ length: RECOVERY_CODE_COUNT }, () =>
+    String(randomInt(0, 10 ** 10)).padStart(10, "0"),
+  );
+  return { codes, hashes: codes.map(hashRecoveryCode) };
+}
+
+/**
+ * Use up a recovery code. One statement checks and removes it, so the same
+ * code cannot pass twice even when two requests arrive together.
+ */
+export async function consumeRecoveryCode(
+  email: string,
+  code: string,
+): Promise<boolean> {
+  const hash = hashRecoveryCode(code);
+  const removed = await db.$executeRaw`
+    UPDATE "User"
+    SET "twoFactorRecoveryCodes" = array_remove("twoFactorRecoveryCodes", ${hash})
+    WHERE "email" = ${normalizeEmail(email)}
+      AND ${hash} = ANY("twoFactorRecoveryCodes")`;
+  return removed > 0;
 }

@@ -470,7 +470,7 @@
     "role": "Role",
     "invitePasswordPlaceholder": "Initial password (optional, min 8 chars)",
     "inviteButton": "Invite",
-    "inviteSuccess": "User invited successfully",
+    "inviteSuccess": "User invited. An email with the sign-in link was sent.",
     "inviteFailed": "Failed to invite user",
     "roleUser": "User",
     "roleEditor": "Editor",
@@ -529,7 +529,9 @@
     "rateLimitTier": "Tier",
     "rateLimitWindow": "Window",
     "rateLimitMax": "Max Requests",
-    "recentlyLimited": "Recently Limited"
+    "recentlyLimited": "Recently Limited",
+    "inviteNoEmail": "User created, but no email was sent. Send them the sign-in link yourself.",
+    "inviteHigherRole": "This user already has a higher role. Remove that role first."
   },
   "Footer": {
     "dataUsage": "Total Data Usage:",
@@ -916,9 +918,9 @@
     "enable": "Enable 2FA",
     "scanQr": "1. Scan this QR code with your authenticator app (e.g. Google Authenticator).",
     "qrAlt": "2FA QR Code",
-    "enterCode": "2. Enter the 6-digit code shown in your app to complete setup.",
+    "enterCode": "3. Enter the 6-digit code shown in your app to complete setup.",
     "verify": "Verify",
-    "disableCodePrompt": "Enter the verification code from your authenticator app to disable 2FA.",
+    "disableCodePrompt": "Enter a code from your authenticator app, or a recovery code, to disable 2FA.",
     "statusFailed": "Failed to check 2FA status.",
     "qrGenerateFailed": "Failed to generate QR code.",
     "verifyFailed": "Verification failed.",
@@ -926,7 +928,9 @@
     "disableConfirm": "Are you sure you want to disable Two-Factor Authentication?",
     "disableTitle": "Disable 2FA",
     "disableFailed": "Failed to disable 2FA.",
-    "disabledSuccess": "2FA disabled successfully."
+    "disabledSuccess": "2FA disabled successfully.",
+    "manualKey": "Cannot scan it? Enter this key in the app instead:",
+    "recoveryCodes": "2. Save these recovery codes somewhere safe. Each one signs you in once if you lose your device. They are not shown again."
   },
   "TagManager": {
     "newLabelPlaceholder": "New Label...",
@@ -1043,7 +1047,7 @@
     "subtitle": "Monitor system activities and file access",
     "refresh": "Refresh",
     "clearLogs": "Clear Logs",
-    "clearConfirm": "Are you sure you want to clear all audit logs?",
+    "clearConfirm": "Clear audit logs older than 7 days? This is recorded in the log.",
     "cleared": "Audit logs cleared",
     "clearFailed": "Failed to clear logs",
     "searchPlaceholder": "Search by email, action, or file...",
@@ -1108,7 +1112,7 @@
     "hideAuthor": "Hide Author",
     "hideAuthorDesc": "Hide \"Owner\" and \"Modified by\" information for non-admin users.",
     "disableGuestLogin": "Disable Guest Login",
-    "disableGuestLoginDesc": "Prevent new users from signing in as \"Guest\" on the login page.",
+    "disableGuestLoginDesc": "Removes the \"Guest\" option from the login page. Public folders stay visible without signing in; use a folder password or PRIVATE_FOLDER_IDS to hide them.",
     "saveSuccess": "Setting {setting} has been {status}.",
     "enabled": "enabled",
     "disabled": "disabled",
@@ -1116,7 +1120,12 @@
     "notificationsTitle": "Incident Notifications",
     "discord": "Discord",
     "telegram": "Telegram",
-    "notConfigured": "Not configured"
+    "notConfigured": "Not configured",
+    "localPassword": "Password for Local Storage",
+    "localPasswordDesc": "Everyone except admins must enter this password to open local storage.",
+    "localPasswordNew": "New password",
+    "localPasswordSave": "Save password",
+    "localPasswordSaved": "Password saved. Local storage is locked."
   },
   "StorageConfig": {
     "title": "Storage Providers",
@@ -1222,7 +1231,11 @@
     "removeTitle": "Remove User Password",
     "passwordRemoved": "Password for {email} removed.",
     "removeFailed": "Failed to remove password",
-    "targetEmailPlaceholder": "user@example.com"
+    "targetEmailPlaceholder": "user@example.com",
+    "reset2fa": "Reset 2FA",
+    "reset2faConfirm": "Turn off 2FA for {email}? They will be signed out everywhere. Do this only after confirming who asked.",
+    "reset2faDone": "2FA is off for {email}.",
+    "reset2faFailed": "Failed to reset 2FA."
   },
   "PDFViewer": {
     "sidebar": "Sidebar",
@@ -1308,8 +1321,8 @@
   },
   "Auth": {
     "verify2faTitle": "Two-Step Verification",
-    "verify2faDesc": "Enter the 6-digit code from your authenticator app.",
-    "errorInvalid": "Code must be 6 digits.",
+    "verify2faDesc": "Enter the 6-digit code from your authenticator app, or a 10-digit recovery code.",
+    "errorInvalid": "Enter 6 digits, or a 10-digit recovery code.",
     "verifyButton": "Verify",
     "backToLogin": "Back to Login",
     "verifyFailed": "Failed to verify 2FA"

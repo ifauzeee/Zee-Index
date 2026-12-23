@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const { passwordStore, mockDb } = vi.hoisted(() => ({
   passwordStore: new Map<string, string | null>(),
@@ -29,6 +29,7 @@ vi.mock("@/lib/session-version", () => ({
 }));
 
 vi.mock("@/lib/db", () => ({ db: mockDb }));
+vi.mock("@/lib/kv", () => ({ kv: { sismember: vi.fn() } }));
 vi.mock("@/lib/logger", () => ({
   logger: { error: vi.fn(), warn: vi.fn(), debug: vi.fn() },
 }));
@@ -59,6 +60,37 @@ describe("lib/user-management", () => {
     );
     expect(await verifyUserPassword("user@example.com", "wrong")).toBe(false);
     expect(await hasUserPassword("user@example.com")).toBe(true);
+  });
+
+  describe("shared env password", () => {
+    beforeEach(() => {
+      vi.stubEnv("ADMIN_EMAILS", "owner@example.com");
+      vi.stubEnv("ADMIN_PASSWORD", "env-password");
+      vi.stubEnv("ADMIN_PASSWORD_HASH", "");
+    });
+    afterEach(() => vi.unstubAllEnvs());
+
+    it("opens an env admin that has no password of its own", async () => {
+      expect(
+        await verifyUserPassword("owner@example.com", "env-password"),
+      ).toBe(true);
+    });
+
+    it("stops working once that admin sets a password", async () => {
+      await setUserPassword("owner@example.com", "own-password");
+      expect(
+        await verifyUserPassword("owner@example.com", "env-password"),
+      ).toBe(false);
+      expect(
+        await verifyUserPassword("owner@example.com", "own-password"),
+      ).toBe(true);
+    });
+
+    it("never opens another account", async () => {
+      expect(await verifyUserPassword("user@example.com", "env-password")).toBe(
+        false,
+      );
+    });
   });
 
   it("normalizes ADMIN_EMAILS entries", () => {

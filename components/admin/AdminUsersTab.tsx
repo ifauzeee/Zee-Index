@@ -106,11 +106,18 @@ export default function AdminUsersTab() {
         }),
       });
       if (res.ok) {
-        setInviteMessage({ type: "success", text: t("inviteSuccess") });
+        const { emailSent } = await res.json();
+        setInviteMessage({
+          type: "success",
+          text: emailSent ? t("inviteSuccess") : t("inviteNoEmail"),
+        });
         setInviteEmail("");
         setInvitePassword("");
       } else {
-        setInviteMessage({ type: "error", text: t("inviteFailed") });
+        setInviteMessage({
+          type: "error",
+          text: t(res.status === 409 ? "inviteHigherRole" : "inviteFailed"),
+        });
       }
     } catch {
       setInviteMessage({ type: "error", text: t("inviteFailed") });

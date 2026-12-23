@@ -28,6 +28,7 @@ vi.mock("@/lib/securityUtils", () => ({
 }));
 
 vi.mock("@/lib/auth", () => ({
+  collectAccessTokens: vi.fn().mockResolvedValue([]),
   isProtected: mockIsProtected,
   validateShareToken: vi.fn().mockResolvedValue(null),
 }));

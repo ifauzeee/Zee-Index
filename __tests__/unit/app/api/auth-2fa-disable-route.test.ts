@@ -34,7 +34,7 @@ vi.mock("@/lib/credentials", () => ({
 }));
 
 vi.mock("@/lib/totp", () => ({
-  verifyTotpOnce: async (_email: string, token: string, secret: string) =>
+  verifySecondFactor: async (_email: string, token: string, secret: string) =>
     mockAuthenticatorCheck(token, secret),
 }));
 

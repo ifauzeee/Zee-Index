@@ -5,7 +5,7 @@ import { NextResponse } from "next/server";
 import { createUserRoute } from "@/lib/api-middleware";
 import { verify } from "otplib";
 import { kv } from "@/lib/kv";
-import { enableTwoFactor } from "@/lib/credentials";
+import { enableTwoFactor, getTwoFactorState } from "@/lib/credentials";
 import { z } from "zod";
 
 const verifyTwoFactorSchema = z.object({
@@ -20,17 +20,26 @@ export const POST = createUserRoute(
       // requireEmail guarantees an email on the session.
       const userEmail = session.user.email!;
 
-      const secret: string | null = await kv.get(
-        `2fa:secret:temp:${userEmail}`,
-      );
-      if (!secret) {
+      // Replacing the device needs a code from the old one: disable first.
+      if ((await getTwoFactorState(userEmail)).enabled) {
+        return NextResponse.json(
+          { error: "2FA sudah aktif. Nonaktifkan dulu untuk menggantinya." },
+          { status: 409 },
+        );
+      }
+
+      const pending = await kv.get<{
+        secret: string;
+        recoveryCodeHashes: string[];
+      }>(`2fa:secret:temp:${userEmail}`);
+      if (!pending?.secret) {
         return NextResponse.json(
           { error: "Sesi pembuatan 2FA telah kedaluwarsa." },
           { status: 400 },
         );
       }
 
-      const { valid } = await verify({ secret, token });
+      const { valid } = await verify({ secret: pending.secret, token });
       if (!valid) {
         return NextResponse.json(
           { error: "Kode verifikasi tidak valid." },
@@ -38,7 +47,11 @@ export const POST = createUserRoute(
         );
       }
 
-      await enableTwoFactor(userEmail, secret);
+      await enableTwoFactor(
+        userEmail,
+        pending.secret,
+        pending.recoveryCodeHashes,
+      );
       await kv.del(`2fa:secret:temp:${userEmail}`);
 
       return NextResponse.json({

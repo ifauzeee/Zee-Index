@@ -2,7 +2,7 @@ import { logger } from "@/lib/logger";
 import { NextResponse } from "next/server";
 import { createUserRoute } from "@/lib/api-middleware";
 import { disableTwoFactor, getTwoFactorState } from "@/lib/credentials";
-import { verifyTotpOnce } from "@/lib/totp";
+import { verifySecondFactor } from "@/lib/totp";
 import { z } from "zod";
 
 export const dynamic = "force-dynamic";
@@ -25,7 +25,7 @@ export const POST = createUserRoute(
         );
       }
 
-      const isValid = await verifyTotpOnce(userEmail, body.token, secret);
+      const isValid = await verifySecondFactor(userEmail, body.token, secret);
       if (!isValid) {
         return NextResponse.json(
           { error: "Kode verifikasi tidak valid." },

@@ -41,7 +41,7 @@ vi.mock("@/lib/api-middleware", () => ({
 
 // Single-use enforcement is covered in totp.test.ts; here only the result matters.
 vi.mock("@/lib/totp", () => ({
-  verifyTotpOnce: async (_email: string, token: string, secret: string) =>
+  verifySecondFactor: async (_email: string, token: string, secret: string) =>
     mockAuthenticator.check(token, secret),
 }));
 

@@ -2,7 +2,7 @@ import { logger } from "@/lib/logger";
 import { NextResponse } from "next/server";
 import { createAdminRoute } from "@/lib/api-middleware";
 import { hasUserPassword, setUserPassword } from "@/lib/user-management";
-import { setPasswordHash } from "@/lib/credentials";
+import { getTwoFactorState, setPasswordHash } from "@/lib/credentials";
 import { z } from "zod";
 
 const passwordRequestSchema = z.object({
@@ -69,6 +69,7 @@ export const GET = createAdminRoute(
       return NextResponse.json({
         email,
         hasPassword: await hasUserPassword(email),
+        twoFactorEnabled: (await getTwoFactorState(email)).enabled,
       });
     } catch (error) {
       logger.error({ err: error }, "Error checking password");

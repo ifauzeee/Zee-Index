@@ -3,7 +3,7 @@ import { createPublicRoute } from "@/lib/api-middleware";
 import { getAccessToken, DriveFile } from "@/lib/drive";
 import { shareGrantTokens } from "@/lib/share-grant";
 import { isAccessRestricted } from "@/lib/securityUtils";
-import { jwtVerify } from "jose";
+import { collectAccessTokens } from "@/lib/auth";
 import { kv } from "@/lib/kv";
 import { db } from "@/lib/db";
 import { searchIndexedFiles } from "@/lib/search-index";
@@ -84,24 +84,15 @@ export const GET = createPublicRoute(
       : "";
 
     const isAdmin = session?.user?.role === "ADMIN";
-    const authHeader = request.headers.get("Authorization");
-    const token = authHeader?.split(" ")[1];
     const allowedTokens: string[] = await shareGrantTokens(
       searchParams.get("share_token"),
       session,
     );
 
-    if (token) {
-      try {
-        const secret = new TextEncoder().encode(process.env.SHARE_SECRET_KEY!);
-        const { payload } = await jwtVerify(token, secret);
-        if (payload.folderId) {
-          allowedTokens.push(payload.folderId as string);
-        }
-      } catch {
-        // JWT verify failure — no allowed tokens to pass
-      }
-    }
+    const bearer = request.headers.get("Authorization")?.split(" ")[1];
+    allowedTokens.push(
+      ...(await collectAccessTokens(request.cookies.getAll(), bearer)),
+    );
 
     const cacheVersion = await getSearchCacheVersion();
     const cacheKey = `search:v${cacheVersion}:${JSON.stringify({

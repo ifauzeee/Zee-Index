@@ -470,7 +470,7 @@
     "role": "角色",
     "invitePasswordPlaceholder": "初始密碼（選填，至少 8 個字元）",
     "inviteButton": "邀請",
-    "inviteSuccess": "使用者邀請成功",
+    "inviteSuccess": "已邀請使用者，並已寄出含登入連結的電子郵件。",
     "inviteFailed": "邀請使用者失敗",
     "roleUser": "使用者",
     "roleEditor": "編輯者",
@@ -529,7 +529,9 @@
     "rateLimitTier": "層級",
     "rateLimitWindow": "視窗",
     "rateLimitMax": "最大請求數",
-    "recentlyLimited": "近期被限制"
+    "recentlyLimited": "近期被限制",
+    "inviteNoEmail": "已建立使用者，但未寄出電子郵件。請自行將登入連結傳給對方。",
+    "inviteHigherRole": "此使用者已擁有更高的角色，請先移除該角色。"
   },
   "Footer": {
     "dataUsage": "總資料使用量：",
@@ -916,9 +918,9 @@
     "enable": "啟用雙重驗證",
     "scanQr": "1. 請使用驗證器應用程式（例如 Google Authenticator）掃描此 QR Code。",
     "qrAlt": "雙重驗證 QR Code",
-    "enterCode": "2. 請輸入應用程式中顯示的 6 位數驗證碼以完成設定。",
+    "enterCode": "3. 請輸入應用程式中顯示的 6 位數驗證碼以完成設定。",
     "verify": "驗證",
-    "disableCodePrompt": "請輸入驗證器應用程式中的驗證碼以停用雙重驗證。",
+    "disableCodePrompt": "請輸入驗證器應用程式中的驗證碼或備用碼，以停用雙重驗證。",
     "statusFailed": "檢查雙重驗證狀態失敗。",
     "qrGenerateFailed": "產生 QR Code 失敗。",
     "verifyFailed": "驗證失敗。",
@@ -926,7 +928,9 @@
     "disableConfirm": "確定要停用雙重驗證嗎？",
     "disableTitle": "停用雙重驗證",
     "disableFailed": "停用雙重驗證失敗。",
-    "disabledSuccess": "雙重驗證已成功停用。"
+    "disabledSuccess": "雙重驗證已成功停用。",
+    "manualKey": "無法掃描？請在應用程式中輸入此金鑰：",
+    "recoveryCodes": "2. 請將這些備用碼存放在安全的地方。裝置遺失時，每組備用碼可登入一次。備用碼不會再次顯示。"
   },
   "TagManager": {
     "newLabelPlaceholder": "新標籤...",
@@ -1043,7 +1047,7 @@
     "subtitle": "監控系統活動與檔案存取",
     "refresh": "重新整理",
     "clearLogs": "清除紀錄",
-    "clearConfirm": "您確定要清除所有稽核紀錄嗎？",
+    "clearConfirm": "要清除 7 天前的稽核紀錄嗎？此操作會記錄在紀錄中。",
     "cleared": "稽核紀錄已清除",
     "clearFailed": "清除紀錄失敗",
     "searchPlaceholder": "搜尋電子郵件、動作或檔案...",
@@ -1108,7 +1112,7 @@
     "hideAuthor": "隱藏作者",
     "hideAuthorDesc": "對非管理員使用者隱藏「擁有者」與「修改者」資訊。",
     "disableGuestLogin": "停用訪客登入",
-    "disableGuestLoginDesc": "禁止新使用者在登入頁面以「訪客」身分登入。",
+    "disableGuestLoginDesc": "從登入頁面移除「訪客」選項。公開資料夾仍可在未登入時瀏覽；若要隱藏，請使用資料夾密碼或 PRIVATE_FOLDER_IDS。",
     "saveSuccess": "設定 {setting} 已{status}。",
     "enabled": "啟用",
     "disabled": "停用",
@@ -1116,7 +1120,12 @@
     "notificationsTitle": "事件通知",
     "discord": "Discord",
     "telegram": "Telegram",
-    "notConfigured": "尚未設定"
+    "notConfigured": "尚未設定",
+    "localPassword": "本機儲存空間密碼",
+    "localPasswordDesc": "除管理員外，所有人都必須輸入此密碼才能開啟本機儲存空間。",
+    "localPasswordNew": "新密碼",
+    "localPasswordSave": "儲存密碼",
+    "localPasswordSaved": "密碼已儲存，本機儲存空間已鎖定。"
   },
   "StorageConfig": {
     "title": "儲存空間提供者",
@@ -1222,7 +1231,11 @@
     "removeTitle": "移除使用者密碼",
     "passwordRemoved": "已移除 {email} 的密碼。",
     "removeFailed": "移除密碼失敗",
-    "targetEmailPlaceholder": "user@example.com"
+    "targetEmailPlaceholder": "user@example.com",
+    "reset2fa": "重設雙重驗證",
+    "reset2faConfirm": "要停用 {email} 的雙重驗證嗎？該使用者將在所有裝置上登出。請先確認提出要求者的身分。",
+    "reset2faDone": "已停用 {email} 的雙重驗證。",
+    "reset2faFailed": "重設雙重驗證失敗。"
   },
   "PDFViewer": {
     "sidebar": "側邊欄",
@@ -1308,8 +1321,8 @@
   },
   "Auth": {
     "verify2faTitle": "雙步驟驗證",
-    "verify2faDesc": "請輸入驗證器應用程式中的 6 位數驗證碼。",
-    "errorInvalid": "驗證碼必須為 6 位數。",
+    "verify2faDesc": "請輸入驗證器應用程式中的 6 位數驗證碼，或 10 位數備用碼。",
+    "errorInvalid": "請輸入 6 位數驗證碼，或 10 位數備用碼。",
     "verifyButton": "驗證",
     "backToLogin": "返回登入",
     "verifyFailed": "驗證 2FA 失敗"

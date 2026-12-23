@@ -158,6 +158,14 @@ describe("lib/securityUtils/isAccessRestricted", () => {
     expect(result).toBe(true);
   });
 
+  it("refuses to answer when the protected folders cannot be read", async () => {
+    (db.protectedFolder.findMany as any).mockRejectedValue(new Error("db"));
+
+    await expect(isAccessRestricted(PUBLIC_ID)).rejects.toMatchObject({
+      status: 503,
+    });
+  });
+
   it("recursively checks parents for protection", async () => {
     (db.protectedFolder.findMany as any).mockResolvedValue([
       { folderId: PROTECTED_ID },

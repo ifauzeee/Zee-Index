@@ -1,124 +1,62 @@
 import { NextRequest, NextResponse } from "next/server";
-import {
-  getAccessToken,
-  invalidateAccessToken,
-  type DriveFile,
-} from "@/lib/drive";
+import { getAccessToken } from "@/lib/drive/auth";
+import { fetchMetadata } from "@/lib/drive/fetchers";
+import { getRootFolderId } from "@/lib/config";
+import { getVerifiedSession } from "@/lib/verified-session";
+import { getViewerRestriction } from "@/lib/viewer-access";
 import { logger } from "@/lib/logger";
-import { isDriveId } from "@/lib/drive/ids";
-
-export const runtime = "nodejs";
-
-async function fetchFileMetadata(
-  fileId: string,
-  currentToken: string,
-  retryCount = 0,
-): Promise<DriveFile | null> {
-  const cleanId = fileId.split("&")[0].split("?")[0].trim();
-  // The id goes into the Drive API URL path: anything but a Drive id could
-  // reach another Drive endpoint with the owner's token.
-  if (!isDriveId(cleanId)) return null;
-
-  const response = await fetch(
-    `https://www.googleapis.com/drive/v3/files/${cleanId}?fields=id,name,mimeType,parents,trashed,shortcutDetails&supportsAllDrives=true`,
-    {
-      headers: {
-        Authorization: `Bearer ${currentToken}`,
-      },
-      cache: "no-store",
-    },
-  );
-
-  if (response.status === 401 && retryCount < 2) {
-    await invalidateAccessToken();
-    const newToken = await getAccessToken();
-    return fetchFileMetadata(cleanId, newToken, retryCount + 1);
-  }
-
-  if ((response.status === 429 || response.status >= 500) && retryCount < 3) {
-    await new Promise((resolve) =>
-      setTimeout(resolve, 1000 * (retryCount + 1)),
-    );
-    return fetchFileMetadata(cleanId, currentToken, retryCount + 1);
-  }
-
-  if (!response.ok) {
-    return null;
-  }
-
-  return (await response.json()) as DriveFile;
-}
 
 export async function GET(request: NextRequest) {
-  const url = new URL(request.url);
-  const searchParams = url.searchParams;
+  const home = new URL("/", request.url);
+  const { searchParams } = request.nextUrl;
+  const rawId = searchParams.get("id") ?? "";
+  // Older links carry "&view=true" inside the encoded id.
+  const shouldView =
+    searchParams.get("view") === "true" || rawId.includes("view=true");
+  const fileId = rawId.split("&")[0].split("?")[0].trim();
 
-  let fileId = searchParams.get("id");
-  let shouldView = searchParams.get("view") === "true";
-
-  if (!fileId) {
-    return NextResponse.redirect(new URL("/", request.url));
-  }
-
-  if (fileId.includes("view=true")) {
-    shouldView = true;
-    fileId = fileId.replace(/[\?&]view=true/g, "").trim();
-  }
-
-  fileId = fileId.split("&")[0].split("?")[0].trim();
+  if (!fileId) return NextResponse.redirect(home);
 
   try {
-    const accessToken = await getAccessToken();
-    let file = await fetchFileMetadata(fileId, accessToken);
-
-    if (!file) {
-      return NextResponse.redirect(new URL("/", request.url));
-    }
-
+    let file = await fetchMetadata(fileId, await getAccessToken());
     if (
-      file.mimeType === "application/vnd.google-apps.shortcut" &&
+      file?.mimeType === "application/vnd.google-apps.shortcut" &&
       file.shortcutDetails?.targetId
     ) {
-      const targetToken = await getAccessToken();
-      const targetFile = await fetchFileMetadata(
-        file.shortcutDetails.targetId,
-        targetToken,
-      );
-      if (targetFile) {
-        file = targetFile;
-      }
+      file =
+        (await fetchMetadata(
+          file.shortcutDetails.targetId,
+          await getAccessToken(),
+        )) ?? file;
     }
 
-    if (file.trashed) {
-      return NextResponse.redirect(new URL("/", request.url));
+    if (!file || file.trashed) return NextResponse.redirect(home);
+
+    // A file URL carries the file name and parent id, so only someone who may
+    // open the file gets it. A folder URL holds nothing but the id, and the
+    // folder page itself asks for the password.
+    const isFolder = file.mimeType === "application/vnd.google-apps.folder";
+    const idsToCheck = new Set([fileId, file.id]);
+    if (isFolder) idsToCheck.delete(file.id);
+    const isRestricted = await getViewerRestriction(await getVerifiedSession());
+    for (const id of idsToCheck) {
+      if (await isRestricted(id)) return NextResponse.redirect(home);
     }
 
-    let destinationPath = "";
-
-    if (file.mimeType === "application/vnd.google-apps.folder") {
-      destinationPath = `/folder/${file.id}`;
-    } else {
-      const rootFolderId = process.env.NEXT_PUBLIC_ROOT_FOLDER_ID || "root";
-      const parentId =
-        file.parents && file.parents.length > 0
-          ? file.parents[0]
-          : rootFolderId;
+    let destinationPath = `/folder/${file.id}`;
+    if (!isFolder) {
+      const parentId = file.parents?.[0] || (await getRootFolderId()) || "root";
       const slug = encodeURIComponent(
         (file.name || "view").replace(/\s+/g, "-").toLowerCase(),
       );
-
       destinationPath = `/folder/${parentId}/file/${file.id}/${slug}`;
     }
 
     const destinationUrl = new URL(destinationPath, request.url);
-
-    if (shouldView) {
-      destinationUrl.searchParams.set("view", "true");
-    }
-
+    if (shouldView) destinationUrl.searchParams.set("view", "true");
     return NextResponse.redirect(destinationUrl);
   } catch (error) {
     logger.error({ err: error }, "FindPath error");
-    return NextResponse.redirect(new URL("/", request.url));
+    return NextResponse.redirect(home);
   }
 }

@@ -8,6 +8,7 @@ const mocks = vi.hoisted(() => ({
   create: vi.fn(),
   update: vi.fn(),
   sismember: vi.fn(),
+  kvGet: vi.fn(),
   getPasswordHash: vi.fn(),
   getTwoFactorState: vi.fn(),
 }));
@@ -37,7 +38,12 @@ vi.mock("@/lib/db", () => ({
   },
 }));
 vi.mock("@/lib/kv", () => ({
-  kv: { sismember: mocks.sismember, get: vi.fn(), del: vi.fn() },
+  kv: {
+    sismember: mocks.sismember,
+    get: mocks.kvGet,
+    set: vi.fn().mockResolvedValue("OK"),
+    del: vi.fn(),
+  },
 }));
 vi.mock("@/lib/ratelimit", () => ({
   authLimiter: { check: mocks.authLimiterCheck },
@@ -55,6 +61,7 @@ vi.mock("@/lib/app-config", () => ({
 vi.mock("@/lib/activityLogger", () => ({ logActivity: vi.fn() }));
 
 import { authConfig } from "@/auth";
+import { getPublicAppConfig } from "@/lib/app-config";
 
 type JwtCallback = (params: { token: JWT }) => Promise<JWT | null>;
 const jwt = authConfig.callbacks!.jwt as unknown as JwtCallback;
@@ -126,6 +133,26 @@ describe("jwt callback session revocation (Z2-06)", () => {
   });
 });
 
+describe("guest authorize", () => {
+  const guest = authConfig.providers.find(
+    (p) => (p as { id?: string }).id === "guest",
+  ) as unknown as { authorize: () => Promise<unknown> };
+
+  it("lets guests in when they are allowed", async () => {
+    expect(await guest.authorize()).toMatchObject({ role: "GUEST" });
+  });
+
+  it("refuses guests when the setting is off or cannot be read", async () => {
+    vi.mocked(getPublicAppConfig).mockResolvedValueOnce({
+      disableGuestLogin: true,
+    } as Awaited<ReturnType<typeof getPublicAppConfig>>);
+    expect(await guest.authorize()).toBeNull();
+
+    vi.mocked(getPublicAppConfig).mockRejectedValueOnce(new Error("db down"));
+    expect(await guest.authorize()).toBeNull();
+  });
+});
+
 describe("credentials authorize (Z2-16)", () => {
   beforeEach(() => {
     vi.clearAllMocks();
@@ -135,6 +162,7 @@ describe("credentials authorize (Z2-16)", () => {
     mocks.authLimiterCheck.mockResolvedValue({ success: true });
     mocks.sismember.mockResolvedValue(0);
     mocks.getPasswordHash.mockResolvedValue(null);
+    mocks.kvGet.mockResolvedValue(null);
     mocks.getTwoFactorState.mockResolvedValue({ enabled: false, secret: null });
   });
 
@@ -185,6 +213,27 @@ describe("credentials authorize (Z2-16)", () => {
     expect(mocks.authLimiterCheck).toHaveBeenCalledWith(
       "login:owner@example.com",
     );
+  });
+
+  it("does not lock out an address that signed in before", async () => {
+    // Someone else used up the account's shared budget.
+    mocks.authLimiterCheck.mockImplementation(async (id: string) => ({
+      success: id !== "login:owner@example.com",
+    }));
+    mocks.kvGet.mockResolvedValue(true);
+    mocks.findUnique.mockResolvedValue({
+      id: "u1",
+      email: "owner@example.com",
+      role: "ADMIN",
+      name: "owner",
+    });
+
+    await expect(
+      credentialsProvider.authorize(
+        { email: "owner@example.com", password: "env-admin-password" },
+        loginRequest(),
+      ),
+    ).resolves.toMatchObject({ role: "ADMIN" });
   });
 });
 

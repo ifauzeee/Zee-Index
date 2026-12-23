@@ -86,6 +86,7 @@ vi.mock("@/lib/api-middleware", () => ({
 }));
 
 vi.mock("@/lib/auth", () => ({
+  FOLDER_TOKEN_COOKIE_PREFIX: "folder_token_",
   getProtectedFolderCredentials: mockGetProtectedFolderCredentials,
 }));
 
@@ -106,6 +107,9 @@ vi.mock("jose", () => ({
     }
 
     setIssuedAt() {
+      return this;
+    }
+    setAudience() {
       return this;
     }
 
@@ -202,6 +206,9 @@ describe("app/api/auth/folder POST", () => {
     expect(response.status).toBe(200);
     expect(payload.success).toBe(true);
     expect(payload.token).toBe("signed-folder-token");
+    const cookie = response.headers.get("set-cookie");
+    expect(cookie).toContain("folder_token_folder-1=signed-folder-token");
+    expect(cookie).toContain("HttpOnly");
   });
 
   it("returns 401 when the folder id or password is invalid", async () => {

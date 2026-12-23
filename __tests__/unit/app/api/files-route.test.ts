@@ -44,6 +44,7 @@ vi.mock("@/lib/storage", () => ({
 }));
 
 vi.mock("@/lib/auth", () => ({
+  collectAccessTokens: vi.fn().mockResolvedValue([]),
   isPrivateFolder: mockIsPrivateFolder,
   validateShareToken: mockValidateShareToken,
   checkLocalStorageAccess: mockCheckLocalStorageAccess,
@@ -137,6 +138,22 @@ describe("app/api/files route", () => {
     // Admin can see all, so with ADMIN role it passes
     // Let's test with a non-admin session
     expect(response.status).toBe(200);
+  });
+
+  it.each([
+    ["ADMIN", false],
+    ["EDITOR", false],
+    ["USER", true],
+  ])("refresh=true for %s leaves useCache at %s", async (role, useCache) => {
+    mockSession.current = { user: { email: "u@t.com", role } };
+
+    await GET(
+      makeRequest("http://localhost:3000/api/files?folderId=abc&refresh=true"),
+    );
+
+    expect(mockListAllFiles).toHaveBeenCalledWith(
+      expect.objectContaining({ useCache }),
+    );
   });
 
   it("sets cache-control headers", async () => {

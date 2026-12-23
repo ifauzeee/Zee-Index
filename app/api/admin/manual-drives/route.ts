@@ -5,6 +5,7 @@ import { kv } from "@/lib/kv";
 import bcrypt from "bcryptjs";
 
 import { db } from "@/lib/db";
+import { invalidateProtectedFolderCache } from "@/lib/securityUtils";
 import {
   MANUAL_DRIVES_KEY,
   manualDriveCreateSchema,
@@ -50,6 +51,7 @@ export const POST = createAdminRoute(
           update: { password: hashedPassword },
           create: { folderId: id, password: hashedPassword },
         });
+        await invalidateProtectedFolderCache();
         isProtected = true;
       }
 
@@ -86,6 +88,7 @@ export const DELETE = createAdminRoute(
       // Unlike delete, deleteMany accepts a missing row but still throws
       // when the database fails.
       await db.protectedFolder.deleteMany({ where: { folderId: id } });
+      await invalidateProtectedFolderCache();
 
       await kv.del(`zee-index:folder-path-v7:${id}`);
 

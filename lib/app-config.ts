@@ -19,16 +19,13 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
-function mergeWithDefaults(value: unknown): AppConfig {
-  if (!isRecord(value)) {
-    return DEFAULT_APP_CONFIG;
-  }
-
-  return appConfigSchema.parse({
-    ...DEFAULT_APP_CONFIG,
-    ...value,
-  });
-}
+// Used when the stored config cannot be read: the admin may have turned these
+// restrictions on, so the plain defaults would silently lift them.
+const LOCKED_DOWN_CONFIG: AppConfig = {
+  ...DEFAULT_APP_CONFIG,
+  disableGuestLogin: true,
+  localStorageAuthEnabled: true,
+};
 
 function parseStoredConfigValue(value: string | null | undefined): AppConfig {
   if (!value) {
@@ -36,11 +33,13 @@ function parseStoredConfigValue(value: string | null | undefined): AppConfig {
   }
 
   try {
-    const parsed = JSON.parse(value) as unknown;
-    return mergeWithDefaults(parsed);
+    const config = parseCachedConfigValue(JSON.parse(value));
+    if (config) return config;
   } catch {
-    return DEFAULT_APP_CONFIG;
+    // Not JSON: handled below.
   }
+  logger.error("[AppConfig] Stored config is unreadable, locking down");
+  return LOCKED_DOWN_CONFIG;
 }
 
 function parseCachedConfigValue(value: unknown): AppConfig | null {

@@ -27,7 +27,14 @@ There is none. You set it in `.env` before starting:
 
 ### I forgot the admin password
 
-Set a new `ADMIN_PASSWORD` (or `ADMIN_PASSWORD_HASH`) in `.env` and run `docker compose up -d`. This works for emails in `ADMIN_EMAILS`. For other accounts, an admin sets a new password in the **Admin** users tab.
+Set a new `ADMIN_PASSWORD` (or `ADMIN_PASSWORD_HASH`) in `.env` and run `docker compose up -d`. This works for emails in `ADMIN_EMAILS` that have no password of their own. For other accounts, an admin sets a new password in the **Admin** users tab.
+
+Once an env admin sets a password in the app, only that password works for the account. If it is lost and no other admin can reset it, remove it in the database, then sign in with the one from `.env`:
+
+```bash
+docker compose exec postgres psql -U postgres -d zee_index -c \
+  "UPDATE \"User\" SET \"passwordHash\"=NULL, \"sessionVersion\"=\"sessionVersion\"+1 WHERE email='you@example.com';"
+```
 
 ### Why does admin login fail when deploying with Docker Compose? (`ADMIN_PASSWORD_HASH`)
 
@@ -51,11 +58,13 @@ Sign-in is limited to 20 attempts per 5 minutes per IP **and** per account. Wait
 
 ### I lost my 2FA device
 
-Another admin can't turn off your 2FA from the UI. Reset it in the database (this also signs that user out everywhere):
+Enter one of the 10-digit recovery codes you saved when you turned 2FA on. Each code works once.
+
+Without a code, ask an admin: in the **Admin** users tab they check your email under user passwords and choose **Reset 2FA**. If you are the only admin, reset it in the database (this also signs that user out everywhere):
 
 ```bash
 docker compose exec postgres psql -U postgres -d zee_index -c \
-  "UPDATE \"User\" SET \"twoFactorEnabled\"=false, \"twoFactorSecret\"=NULL, \"sessionVersion\"=\"sessionVersion\"+1 WHERE email='you@example.com';"
+  "UPDATE \"User\" SET \"twoFactorEnabled\"=false, \"twoFactorSecret\"=NULL, \"twoFactorRecoveryCodes\"='{}', \"sessionVersion\"=\"sessionVersion\"+1 WHERE email='you@example.com';"
 ```
 
 ### Why was I signed out?

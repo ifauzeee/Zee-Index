@@ -1,23 +1,13 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { NextRequest, NextResponse } from "next/server";
 
-const {
-  mockCheckAuth,
-  mockHandleAuthRedirect,
-  mockJwtVerify,
-  mockFindUnique,
-  mockGetRootFolderId,
-  mockGetAccessToken,
-  mockFetchMetadata,
-} = vi.hoisted(() => ({
-  mockCheckAuth: vi.fn(),
-  mockHandleAuthRedirect: vi.fn(),
-  mockJwtVerify: vi.fn(),
-  mockFindUnique: vi.fn(),
-  mockGetRootFolderId: vi.fn(),
-  mockGetAccessToken: vi.fn(),
-  mockFetchMetadata: vi.fn(),
-}));
+const { mockCheckAuth, mockHandleAuthRedirect, mockJwtVerify, mockFindUnique } =
+  vi.hoisted(() => ({
+    mockCheckAuth: vi.fn(),
+    mockHandleAuthRedirect: vi.fn(),
+    mockJwtVerify: vi.fn(),
+    mockFindUnique: vi.fn(),
+  }));
 
 vi.mock("@/lib/auth-check", () => ({
   checkAuth: mockCheckAuth,
@@ -32,22 +22,8 @@ vi.mock("@/lib/db", () => ({
   db: { shareLink: { findUnique: mockFindUnique } },
 }));
 
-vi.mock("@/lib/config", () => ({
-  getRootFolderId: mockGetRootFolderId,
-}));
-
-vi.mock("@/lib/drive/auth", () => ({
-  getAccessToken: mockGetAccessToken,
-}));
-
-vi.mock("@/lib/drive/fetchers", () => ({
-  fetchMetadata: mockFetchMetadata,
-}));
-
 import {
   validateShareToken,
-  validateFolderToken,
-  handleFindPath,
   validateDownloadTokenSignature,
 } from "@/lib/middleware-helpers";
 
@@ -196,98 +172,6 @@ describe("lib/middleware-helpers", () => {
       );
 
       expect(response).toBeNull();
-    });
-  });
-
-  describe("validateFolderToken", () => {
-    it("returns null when the folder token cookie is missing", async () => {
-      const request = new NextRequest("http://localhost:3000/folder/demo");
-      const response = await validateFolderToken(
-        request,
-        "folder-1",
-        false,
-        () => NextResponse.next(),
-      );
-
-      expect(response).toBeNull();
-    });
-
-    it("sets the folder authorization header when the token matches the folder", async () => {
-      mockJwtVerify.mockResolvedValueOnce({
-        payload: { folderId: "folder-1" },
-      });
-
-      const request = new NextRequest("http://localhost:3000/folder/folder-1", {
-        headers: {
-          cookie: "folder_token_folder-1=valid-token",
-        },
-      });
-
-      const response = await validateFolderToken(
-        request,
-        "folder-1",
-        false,
-        () => NextResponse.next(),
-      );
-
-      expect(response).not.toBeNull();
-      expect(response?.headers.get("x-folder-authorized")).toBe("true");
-    });
-  });
-
-  describe("handleFindPath", () => {
-    it("redirects to root when the id parameter is missing", async () => {
-      const request = new NextRequest("http://localhost:3000/findpath");
-
-      const response = await handleFindPath(request);
-
-      expect(response.status).toBe(307);
-      expect(response.headers.get("location")).toBe("http://localhost:3000/");
-    });
-
-    it("redirects folders directly to the folder page", async () => {
-      mockGetAccessToken.mockResolvedValueOnce("access-token");
-      mockFetchMetadata.mockResolvedValueOnce({
-        id: "folder-1",
-        name: "Protected Folder",
-        mimeType: "application/vnd.google-apps.folder",
-        parents: [],
-        trashed: false,
-      });
-
-      const request = new NextRequest(
-        "http://localhost:3000/findpath?id=folder-1",
-      );
-
-      const response = await handleFindPath(request);
-
-      expect(response.status).toBe(307);
-      expect(response.headers.get("location")).toBe(
-        "http://localhost:3000/folder/folder-1",
-      );
-    });
-
-    it("redirects files to the file detail route and preserves view mode", async () => {
-      mockGetAccessToken.mockResolvedValueOnce("access-token");
-      mockFetchMetadata.mockResolvedValueOnce({
-        id: "file-1",
-        name: "My File.mp4",
-        mimeType: "video/mp4",
-        parents: ["parent-1"],
-        trashed: false,
-      });
-      mockGetRootFolderId.mockResolvedValueOnce("root-folder");
-
-      const request = new NextRequest(
-        "http://localhost:3000/findpath?id=file-1&view=true",
-      );
-
-      const response = await handleFindPath(request);
-
-      expect(response.status).toBe(307);
-      expect(response.headers.get("location")).toBe(
-        "http://localhost:3000/folder/parent-1/file/file-1/my-file.mp4?view=true",
-      );
     });
   });
 

@@ -428,7 +428,7 @@ describe("middleware rate limit tiers", () => {
     anonymous();
   });
 
-  it("rate limits credentials login with the AUTH tier, not the generic API tier", async () => {
+  it("leaves the AUTH tier for sign-in to the route, so it counts once", async () => {
     const tiers: Array<string | undefined> = [];
     mockCheckRateLimit.mockImplementation(
       (_req: NextRequest, type?: string) => {
@@ -442,8 +442,7 @@ describe("middleware rate limit tiers", () => {
       }),
     );
 
-    expect(tiers).toContain("AUTH");
-    expect(tiers).not.toContain("API");
+    expect(tiers).toEqual(["API"]);
   });
 
   it("keeps the generic API tier for a non-auth API route", async () => {

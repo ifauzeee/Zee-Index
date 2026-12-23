@@ -1,8 +1,10 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { NextRequest, NextResponse } from "next/server";
 
-const { mockUpsertUser } = vi.hoisted(() => ({
+const { mockUpsertUser, mockResolveRole, mockSendMail } = vi.hoisted(() => ({
   mockUpsertUser: vi.fn(),
+  mockResolveRole: vi.fn(),
+  mockSendMail: vi.fn(),
 }));
 
 type RouteHandler = (ctx: {
@@ -12,7 +14,9 @@ type RouteHandler = (ctx: {
 
 vi.mock("@/lib/user-management", () => ({
   upsertUser: mockUpsertUser,
+  resolveRole: mockResolveRole,
 }));
+vi.mock("@/lib/mailer", () => ({ sendMail: mockSendMail }));
 
 const handlers = vi.hoisted(() => ({
   POST: undefined as unknown as RouteHandler,
@@ -48,7 +52,13 @@ function makeRequest(body: unknown) {
 describe("app/api/admin/invite route", () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    mockUpsertUser.mockResolvedValue({ email: "u@e.com", role: "USER" });
+    mockUpsertUser.mockResolvedValue({
+      email: "u@e.com",
+      role: "USER",
+      hasPassword: true,
+    });
+    mockResolveRole.mockResolvedValue("USER");
+    mockSendMail.mockResolvedValue(true);
   });
 
   it("rejects an invalid email with 400", async () => {
@@ -80,6 +90,30 @@ describe("app/api/admin/invite route", () => {
       "USER",
       undefined,
     );
+  });
+
+  it("does not lower the role of an existing admin", async () => {
+    mockResolveRole.mockResolvedValue("ADMIN");
+    const res = await POST(makeRequest({ email: "boss@example.com" }));
+    expect(res.status).toBe(409);
+    expect(mockUpsertUser).not.toHaveBeenCalled();
+  });
+
+  it("mails the sign-in link without the password", async () => {
+    const res = await POST(
+      makeRequest({ email: "new@example.com", password: "secret123" }),
+    );
+    expect(await res.json()).toMatchObject({ emailSent: true });
+    const mail = mockSendMail.mock.calls[0][0];
+    expect(mail.to).toBe("new@example.com");
+    expect(mail.html).toContain("/login");
+    expect(mail.html).not.toContain("secret123");
+  });
+
+  it("reports when no email went out", async () => {
+    mockSendMail.mockResolvedValue(false);
+    const res = await POST(makeRequest({ email: "new@example.com" }));
+    expect(await res.json()).toMatchObject({ emailSent: false });
   });
 
   it("returns 500 when upsert fails", async () => {

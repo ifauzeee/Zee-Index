@@ -131,10 +131,10 @@ A `429` response carries `X-RateLimit-Limit`, `X-RateLimit-Remaining` and `X-Rat
 | GET    | `/api/auth/local/check`      | Public (API) | Is local storage unlocked?                                 |
 | POST   | `/api/auth/local/logout`     | Public (API) | Lock local storage again                                   |
 | GET    | `/api/auth/2fa/status`       | User   | Is 2FA on?                                                      |
-| POST   | `/api/auth/2fa/generate`     | User   | New secret and QR code                                          |
+| POST   | `/api/auth/2fa/generate`     | User   | New secret, QR code and recovery codes; `409` when already on                                  |
 | POST   | `/api/auth/2fa/verify`       | User (AUTH) | Confirm a code and enable 2FA                              |
-| POST   | `/api/auth/2fa/disable`      | User (AUTH) | Disable 2FA (requires a code)                              |
-| POST   | `/api/auth/2fa/verify-login` | User, pending 2FA (AUTH, per IP and account) | Enter the code after sign-in |
+| POST   | `/api/auth/2fa/disable`      | User (AUTH) | Disable 2FA (requires an app or recovery code)                              |
+| POST   | `/api/auth/2fa/verify-login` | User, pending 2FA (AUTH, per IP and account) | Enter an app or recovery code after sign-in |
 | POST   | `/api/auth/profile/password` | User (AUTH, per IP and account) | Change own password (current + new, min 8) |
 
 ### Configuration and setup
@@ -160,13 +160,14 @@ A `429` response carries `X-RateLimit-Limit`, `X-RateLimit-Remaining` and `X-Rat
 | GET                 | `/api/admin/analytics`          | Analytics data                                      |
 | POST                | `/api/admin/analytics/track`    | Page-view tracking (public, `API` tier)             |
 | GET                 | `/api/admin/logs`               | Activity log                                        |
-| GET, DELETE         | `/api/admin/audit`              | Security audit trail; clear it                      |
+| GET, DELETE         | `/api/admin/audit`              | Security audit trail; clear entries older than 7 days                    |
 | GET, PATCH          | `/api/admin/incidents`          | Incidents; acknowledge or resolve                   |
 | POST                | `/api/admin/incidents/evaluate` | Run the incident rules now                          |
 | GET, POST, DELETE   | `/api/admin/users`              | List, add and remove admins                         |
 | GET, POST, DELETE   | `/api/admin/editors`            | List, add and remove editors                        |
 | POST                | `/api/admin/invite`             | Invite a user by email (optional initial password, min 8) |
 | GET, POST, DELETE   | `/api/admin/user-password`      | Which users have a password; set or remove one      |
+| DELETE              | `/api/admin/user-2fa`           | Reset 2FA for a user (`?email=`)                    |
 | GET, POST, DELETE   | `/api/admin/user-access`        | Per-email access to protected folders               |
 | GET, POST           | `/api/admin/access-requests`    | Pending access requests; approve or deny            |
 | GET, POST, DELETE   | `/api/admin/protected-folders`  | Folder passwords                                    |

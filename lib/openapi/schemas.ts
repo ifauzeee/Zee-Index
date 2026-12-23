@@ -147,6 +147,7 @@ export const CopyBodySchema = z.object({
 export const TwoFactorGenerateResponseSchema = z.object({
   secret: z.string(),
   qrCodeDataURL: z.string(),
+  recoveryCodes: z.array(z.string()),
 });
 
 export const TwoFactorVerifyBodySchema = z.object({

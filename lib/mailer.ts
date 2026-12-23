@@ -7,12 +7,17 @@ interface MailOptions {
   html: string;
 }
 
-export async function sendMail({ to, subject, html }: MailOptions) {
+/** Returns whether the mail was handed to the SMTP server. */
+export async function sendMail({
+  to,
+  subject,
+  html,
+}: MailOptions): Promise<boolean> {
   const { SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASS, EMAIL_FROM } =
     process.env;
 
   if (!SMTP_HOST || !SMTP_PORT || !SMTP_USER || !SMTP_PASS) {
-    return;
+    return false;
   }
 
   const transporter = nodemailer.createTransport({
@@ -32,7 +37,9 @@ export async function sendMail({ to, subject, html }: MailOptions) {
       subject: subject,
       html: html,
     });
+    return true;
   } catch (err) {
     logger.error({ err }, "Failed to send mail");
+    return false;
   }
 }
