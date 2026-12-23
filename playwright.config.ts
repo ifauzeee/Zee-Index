@@ -38,8 +38,13 @@ export default defineConfig({
   ],
 
   webServer: {
-    command: "pnpm dev",
+    // CI has a build at this point, so test what gets deployed.
+    command: process.env.CI ? "pnpm start" : "pnpm dev",
     url: "http://localhost:3000",
     reuseExistingServer: !process.env.CI,
+    env: {
+      NEXT_PUBLIC_ENABLE_LOCAL_STORAGE: "true",
+      LOCAL_STORAGE_PATH: "e2e/fixtures/storage",
+    },
   },
 });

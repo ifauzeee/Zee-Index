@@ -1,179 +1,119 @@
-import { test, expect } from "@playwright/test";
+import { test, expect, type APIRequestContext } from "@playwright/test";
+import { adminEmail, adminPassword, loginAsAdmin } from "./admin-login";
 
-// ---------------------------------------------------------------------------
-// Helper: build a plausible but invalid / expired JWT (no real signature).
-// The middleware validates via jose.jwtVerify which will reject any token
-// whose signature does not match SHARE_SECRET_KEY — exactly what we want.
-// ---------------------------------------------------------------------------
-function buildExpiredShareToken(): string {
-  const header = Buffer.from(
-    JSON.stringify({ alg: "HS256", typ: "JWT" }),
-  ).toString("base64url");
-  const payload = Buffer.from(
-    JSON.stringify({
-      sub: "e2e-test",
-      exp: Math.floor(Date.now() / 1000) - 3600, // expired 1 h ago
-      iat: Math.floor(Date.now() / 1000) - 7200,
-      jti: "e2e-expired-link",
-    }),
-  ).toString("base64url");
-  const fakeSig = "AAAA_BBBBB_CCCCC_DDDDD"; // guaranteed wrong signature
-  return `${header}.${payload}.${fakeSig}`;
-}
+// Served from e2e/fixtures/storage, see playwright.config.ts.
+const FILE_ID = "local-storage:hello.txt";
+const CONTENT = "Hello from the Zee-Index E2E fixture.";
+const downloadUrl = (fileId = FILE_ID, extra = "") =>
+  `/api/download?fileId=${encodeURIComponent(fileId)}${extra}`;
 
-function buildFreshShareToken(jti = "e2e-fresh-link"): string {
-  const header = Buffer.from(
-    JSON.stringify({ alg: "HS256", typ: "JWT" }),
-  ).toString("base64url");
-  const payload = Buffer.from(
-    JSON.stringify({
-      sub: "e2e-test",
-      exp: Math.floor(Date.now() / 1000) + 3600, // 1 h from now
-      iat: Math.floor(Date.now() / 1000),
-      jti,
-    }),
-  ).toString("base64url");
-  const fakeSig = "AAAA_BBBBB_CCCCC_DDDDD";
-  return `${header}.${payload}.${fakeSig}`;
-}
+test.describe("Local storage", () => {
+  test("lists a folder and opens a file from it", async ({ page }) => {
+    await page.goto("/en/folder/local-storage%3A");
 
-// ===========================================================================
-// 1.  File download – HTTP Range header contract
-// ===========================================================================
-test.describe("Download endpoint – Range header", () => {
-  const fileId = "1BxiMVs0XRA5nFMdKvBdBZjgmUUqptlbs74OgVE2upms"; // valid format
+    await expect(page.getByText("docs", { exact: true })).toBeVisible();
+    await page.getByText("hello.txt", { exact: true }).click();
 
-  test("HEAD returns Accept-Ranges: bytes", async ({ request }) => {
-    const response = await request.fetch(`/api/download?fileId=${fileId}`, {
-      method: "HEAD",
-    });
-
-    // Without auth we expect 401/403, but the route still sets response
-    // headers when the error is thrown *after* header construction.
-    // Regardless of status, Accept-Ranges should be present when the
-    // server responds to a download-route request.
-    const acceptRanges = response.headers()["accept-ranges"];
-    // If the error short-circuits before headers are built (401/403),
-    // Accept-Ranges may not be set — that is fine. We verify the
-    // endpoint is reachable and returns a structured error.
-    if (response.status() === 200 || response.status() === 206) {
-      expect(acceptRanges).toBe("bytes");
-    } else {
-      // Auth-level rejection (401/403/429), or upstream Drive failure (500)
-      // with mock creds (public route → Drive layer throws → handleRouteError).
-      // HEAD responses carry no body by HTTP spec, so assert status only.
-      expect([401, 403, 429, 500]).toContain(response.status());
-    }
+    await expect(page).toHaveURL(/\/file\/local-storage%3Ahello\.txt\//);
+    await page.getByRole("button", { name: "Open Preview" }).click();
+    await expect(page.getByText(CONTENT)).toBeVisible();
   });
 
-  test("GET with Range header returns proper status or structured error", async ({
-    request,
-  }) => {
-    const response = await request.fetch(`/api/download?fileId=${fileId}`, {
-      headers: { Range: "bytes=0-1023" },
-    });
+  test("the API lists exactly the files on disk", async ({ request }) => {
+    const response = await request.get("/api/files?folderId=local-storage:");
 
-    // Rejected at auth level (401/403), rate-limited (429), invalid (400),
-    // or upstream Drive failure (500) with mock Google creds — the route
-    // is public, so an unknown fileId reaches the Drive layer (see above).
-    const status = response.status();
-    if (status === 200 || status === 206) {
-      // Real file served: Range honored.
-      expect(
-        response.headers()["accept-ranges"] ??
-          response.headers()["content-range"],
-      ).toBeDefined();
-    } else {
-      expect([400, 401, 403, 429, 500]).toContain(status);
-      const contentType = response.headers()["content-type"] ?? "";
-      // Error responses are JSON; a served file would be binary.
-      if (contentType.includes("application/json")) {
-        expect(await response.json()).toHaveProperty("error");
-      }
-    }
-  });
-
-  test("download with missing fileId returns 400", async ({ request }) => {
-    const response = await request.get("/api/download");
-
-    expect([400, 401, 403]).toContain(response.status());
-    const payload = await response.json();
-    expect(payload).toHaveProperty("error");
-  });
-
-  test("download with invalid share token signature returns 401", async ({
-    request,
-  }) => {
-    const token = buildExpiredShareToken();
-    const response = await request.get(
-      `/api/download?fileId=${fileId}&share_token=${token}`,
-    );
-
-    expect([401, 403]).toContain(response.status());
-    const payload = await response.json();
-    expect(payload).toHaveProperty("error");
+    expect(response.status()).toBe(200);
+    const { files } = await response.json();
+    expect(files.map((file: { name: string }) => file.name).sort()).toEqual([
+      "docs",
+      "hello.txt",
+    ]);
   });
 });
 
-// ===========================================================================
-// 2.  Share-link expiry / max-uses enforcement
-// ===========================================================================
-test.describe("Share-link expiry & max-uses", () => {
-  test("expired share token is rejected by share page", async ({ page }) => {
-    const expiredToken = buildExpiredShareToken();
-    await page.goto(`/share/nonexistent?share_token=${expiredToken}`);
+test.describe("Download", () => {
+  test("sends the whole file as an attachment", async ({ request }) => {
+    const response = await request.get(downloadUrl());
 
-    // The middleware validates the JWT and rejects expired tokens,
-    // redirecting to login with ShareLinkExpired error.
-    await expect
-      .poll(() => new URL(page.url()).pathname, { timeout: 15_000 })
-      .toMatch(/\/((en|id|zh-TW)\/)?(login|share|setup)/);
-
-    // If landed on login, the error param should be ShareLinkExpired
-    const url = new URL(page.url());
-    const error = url.searchParams.get("error");
-    if (new URL(page.url()).pathname.includes("login")) {
-      expect(error).toBe("ShareLinkExpired");
-    }
-  });
-
-  test("expired share token rejected at API level", async ({ request }) => {
-    const expiredToken = buildExpiredShareToken();
-    const response = await request.get(
-      `/api/files?share_token=${expiredToken}`,
+    expect(response.status()).toBe(200);
+    expect(response.headers()["content-disposition"]).toContain(
+      'attachment; filename="hello.txt"',
     );
-
-    // Expired JWT → middleware returns 401 for API routes
-    expect([401, 403]).toContain(response.status());
-    const payload = await response.json();
-    expect(payload).toHaveProperty("error");
+    expect((await response.text()).trim()).toBe(CONTENT);
   });
 
-  test("share track endpoint rejects requests without valid token", async ({
-    request,
-  }) => {
-    const response = await request.post("/api/share/track", {
-      headers: { "Content-Type": "application/json" },
-      data: { shareId: "nonexistent" },
+  test("answers HEAD without a body", async ({ request }) => {
+    const response = await request.head(downloadUrl());
+
+    expect(response.status()).toBe(200);
+    expect(response.headers()["accept-ranges"]).toBe("bytes");
+  });
+
+  test("sends only the requested range", async ({ request }) => {
+    const response = await request.get(downloadUrl(), {
+      headers: { Range: "bytes=0-4" },
     });
 
-    // Without auth the track endpoint should reject
-    expect([400, 401, 403, 404, 500]).toContain(response.status());
+    expect(response.status()).toBe(206);
+    expect(response.headers()["content-range"]).toMatch(/^bytes 0-4\/\d+$/);
+    expect(await response.text()).toBe("Hello");
   });
 
-  test("download with valid-structure but unverifiable share token is rejected", async ({
-    request,
-  }) => {
-    const fileId = "1BxiMVs0XRA5nFMdKvBdBZjgmUUqptlbs74OgVE2upms";
-    const token = buildFreshShareToken();
-    const response = await request.get(
-      `/api/download?fileId=${fileId}&share_token=${token}`,
-    );
+  for (const [name, url, status] of [
+    ["a missing fileId", "/api/download", 400],
+    ["a path outside the storage", downloadUrl("local-storage:../x"), 400],
+    ["a file that does not exist", downloadUrl("local-storage:none.txt"), 404],
+    ["a forged share token", downloadUrl(FILE_ID, "&share_token=a.b.c"), 401],
+  ] as const) {
+    test(`refuses ${name}`, async ({ request }) => {
+      const response = await request.get(url);
 
-    // Token has correct structure + future exp but wrong signature
-    // → jose.jwtVerify rejects it → 401
-    expect([401, 403]).toContain(response.status());
-    const payload = await response.json();
-    expect(payload).toHaveProperty("error");
+      expect(response.status()).toBe(status);
+      expect(await response.json()).toHaveProperty("error");
+    });
+  }
+});
+
+test.describe("Share links", () => {
+  test.skip(
+    !adminEmail || !adminPassword,
+    "Set E2E_ADMIN_EMAIL and E2E_ADMIN_PASSWORD",
+  );
+
+  test("work until they expire or are revoked", async ({ page, request }) => {
+    await loginAsAdmin(page);
+    const admin: APIRequestContext = page.request;
+    const share = async (options: object) => {
+      const response = await admin.post("/api/share", {
+        data: {
+          path: `/folder/${encodeURIComponent("local-storage:")}/file/${encodeURIComponent(FILE_ID)}/hello.txt`,
+          itemName: "hello.txt",
+          type: "timed",
+          expiresIn: "1h",
+          ...options,
+        },
+      });
+      expect(response.status()).toBe(200);
+      return (await response.json()) as { token: string; jti: string };
+    };
+    // `request` has no session: this is what the recipient gets.
+    const open = async (token: string) =>
+      (
+        await request.get(downloadUrl(FILE_ID, `&share_token=${token}`))
+      ).status();
+
+    const active = await share({});
+    const short = await share({ expiresIn: "1s" });
+    const membersOnly = await share({ loginRequired: true });
+
+    expect(await open(active.token)).toBe(200);
+    expect(await open(membersOnly.token)).toBe(401);
+    await expect.poll(() => open(short.token)).toBe(401);
+
+    const revoked = await admin.post("/api/share/revoke", {
+      data: { jti: active.jti },
+    });
+    expect(revoked.status()).toBe(200);
+    expect(await open(active.token)).toBe(401);
   });
 });

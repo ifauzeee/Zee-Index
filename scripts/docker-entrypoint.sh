@@ -3,21 +3,38 @@ set -e
 
 if [ -n "$DATABASE_URL" ]; then
   echo "Checking database existence..."
-  DB_HOST=$(echo "$DATABASE_URL" | sed -n 's/.*@\([^:]*\).*/\1/p' | cut -d/ -f1)
-  DB_USER=$(echo "$DATABASE_URL" | sed -n 's/.*\/\/\([^:]*\).*/\1/p')
-  DB_NAME=$(echo "$DATABASE_URL" | sed -n 's/.*\/\([^?]*\).*/\1/p' | rev | cut -d/ -f1 | rev)
-  DB_PASS=$(echo "$DATABASE_URL" | sed -n 's/.*:\([^@]*\)@.*/\1/p')
+  # A symbol in the password that is not percent-encoded splits the URL in the
+  # wrong place, which otherwise shows up as an endless wait or a login error.
+  AUTHORITY="${DATABASE_URL#*://}"
+  AUTHORITY="${AUTHORITY%%[/?#]*}"
+  if ! printf '%s' "$AUTHORITY" | grep -Eq '^([^@%]|%[0-9A-Fa-f]{2})+@[^@%]+$'; then
+    echo "DATABASE_URL is not valid. This usually means the database password contains @ / ? # or %." >&2
+    echo "Docker Compose: use only letters and digits in POSTGRES_PASSWORD. If the database already exists, change its password there too." >&2
+    echo "Your own DATABASE_URL: percent-encode those characters, for example @ as %40." >&2
+    exit 1
+  fi
+
+  # libpq rejects Prisma's own parameters, such as ?schema=public.
+  DB_URL="${DATABASE_URL%%\?*}"
+  DB_NAME="${DB_URL##*/}"
+  ADMIN_URL="${DB_URL%/*}/postgres"
 
   echo "Waiting for postgres to be ready..."
-  until pg_isready -h "$DB_HOST" -U "$DB_USER" 2>/dev/null; do
+  TRIES=0
+  until pg_isready -d "$ADMIN_URL"; do
+    TRIES=$((TRIES + 1))
+    if [ "$TRIES" -ge 60 ]; then
+      echo "PostgreSQL did not answer after 60 attempts. Check the host and port in DATABASE_URL and that the database is running." >&2
+      exit 1
+    fi
     sleep 1
   done
 
   echo "Ensuring database $DB_NAME exists..."
-  DB_EXISTS=$(PGPASSWORD="$DB_PASS" psql -h "$DB_HOST" -U "$DB_USER" -d postgres -tAc "SELECT 1 FROM pg_database WHERE datname = '$DB_NAME'" 2>/dev/null || echo "0")
+  DB_EXISTS=$(psql "$ADMIN_URL" -tAc "SELECT 1 FROM pg_database WHERE datname = '$DB_NAME'" 2>/dev/null || echo "0")
   if [ "$DB_EXISTS" != "1" ]; then
     echo "Creating database $DB_NAME..."
-    PGPASSWORD="$DB_PASS" psql -h "$DB_HOST" -U "$DB_USER" -d postgres -c "CREATE DATABASE \"$DB_NAME\"" || echo "Database may already exist"
+    psql "$ADMIN_URL" -c "CREATE DATABASE \"$DB_NAME\"" || echo "Database may already exist"
   fi
 fi
 

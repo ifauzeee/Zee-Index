@@ -46,7 +46,7 @@ Open `.env` and fill in at least the values below. Every variable is described i
 | `SHARE_SECRET_KEY`  | Another random string, at least 32 characters                                         |
 | `ADMIN_EMAILS`      | Your email (comma-separated for several admins)                                       |
 | `ADMIN_PASSWORD`    | The password you will sign in with (min 8 characters, avoid `$`)                      |
-| `POSTGRES_PASSWORD` | Database password. **Required**: Compose refuses to start without it                  |
+| `POSTGRES_PASSWORD` | Database password, letters and digits only. **Required**                              |
 | `CRON_SECRET`       | Random string, at least 16 characters (scheduled jobs)                                |
 
 Generate random secrets with either command:
@@ -92,15 +92,15 @@ docker compose up -d --build
 
 The first build takes a few minutes. Compose starts these services:
 
-| Service        | Purpose                                                          | Exposed on       |
-| -------------- | ---------------------------------------------------------------- | ---------------- |
-| `zee-index`    | The application (Next.js, Node 22)                               | `127.0.0.1:3000` |
-| `postgres`     | PostgreSQL 16: users, credentials, shares, logs, config          | `127.0.0.1:5432` |
-| `redis`        | Redis 7: cache and rate limits (`volatile-lru`, 128 MB)          | internal only    |
-| `caddy`        | Reverse proxy with automatic HTTPS                               | `80`, `443`      |
-| `cron-monitor` | Calls the incident, storage and cleanup cron jobs on an interval | internal only    |
-| `db-backup`    | Daily compressed `pg_dump` into `./backups`                      | internal only    |
-| `duckdns`      | Optional DuckDNS IP updater (idles when not configured)          | internal only    |
+| Service        | Purpose                                                 | Exposed on       |
+| -------------- | ------------------------------------------------------- | ---------------- |
+| `zee-index`    | The application (Next.js, Node 22)                      | `127.0.0.1:3000` |
+| `postgres`     | PostgreSQL 16: users, credentials, shares, logs, config | `127.0.0.1:5432` |
+| `redis`        | Redis 7: cache and rate limits (`volatile-lru`, 128 MB) | internal only    |
+| `caddy`        | Reverse proxy with automatic HTTPS                      | `80`, `443`      |
+| `cron-monitor` | Calls the scheduled jobs                                | internal only    |
+| `db-backup`    | Daily PostgreSQL and Redis backup into `./backups`      | internal only    |
+| `duckdns`      | Optional DuckDNS IP updater (idles when not configured) | internal only    |
 
 Check that everything is healthy:
 
