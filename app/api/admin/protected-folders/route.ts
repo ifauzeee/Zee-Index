@@ -96,16 +96,9 @@ export const DELETE = createAdminRoute(
     try {
       const { folderId } = body;
 
-      await db.protectedFolder
-        .delete({
-          where: { folderId },
-        })
-        .catch((err) =>
-          logger.warn(
-            { err, folderId },
-            "ProtectedFolder row missing on delete",
-          ),
-        );
+      // Unlike delete, deleteMany accepts a missing row but still throws
+      // when the database fails.
+      await db.protectedFolder.deleteMany({ where: { folderId } });
       // The folder may have just become visible: drop the shared ids cache
       // so every instance sees it on the next read.
       await invalidateProtectedFolderCache();

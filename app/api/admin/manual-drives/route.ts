@@ -83,16 +83,9 @@ export const DELETE = createAdminRoute(
       const updatedDrives = currentDrives.filter((d) => d.id !== id);
 
       await kv.set(MANUAL_DRIVES_KEY, updatedDrives);
-      await db.protectedFolder
-        .delete({
-          where: { folderId: id },
-        })
-        .catch((err) =>
-          logger.warn(
-            { err, folderId: id },
-            "ProtectedFolder row missing on manual drive delete",
-          ),
-        );
+      // Unlike delete, deleteMany accepts a missing row but still throws
+      // when the database fails.
+      await db.protectedFolder.deleteMany({ where: { folderId: id } });
 
       await kv.del(`zee-index:folder-path-v7:${id}`);
 

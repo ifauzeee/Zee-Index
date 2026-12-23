@@ -57,7 +57,7 @@ vi.mock("@/lib/db", () => ({
     protectedFolder: {
       findMany: mockFindMany,
       upsert: mockUpsert,
-      delete: mockDelete,
+      deleteMany: mockDelete,
     },
   },
 }));
@@ -154,7 +154,7 @@ describe("app/api/admin/protected-folders route", () => {
   });
 
   it("deletes folder protection on DELETE", async () => {
-    mockDelete.mockResolvedValue({ folderId: "folder-a" });
+    mockDelete.mockResolvedValue({ count: 1 });
 
     const response = await DELETE(
       createJsonRequest("DELETE", { folderId: "folder-a" }),
@@ -173,7 +173,7 @@ describe("app/api/admin/protected-folders route", () => {
   });
 
   it("returns success when folder does not exist on DELETE", async () => {
-    mockDelete.mockRejectedValue(new Error("not found"));
+    mockDelete.mockResolvedValue({ count: 0 });
 
     const response = await DELETE(
       createJsonRequest("DELETE", { folderId: "folder-missing" }),
@@ -184,5 +184,15 @@ describe("app/api/admin/protected-folders route", () => {
       success: true,
       message: "Perlindungan untuk folder folder-missing telah dihapus.",
     });
+  });
+
+  it("reports a database failure on DELETE instead of success", async () => {
+    mockDelete.mockRejectedValue(new Error("db down"));
+
+    const response = await DELETE(
+      createJsonRequest("DELETE", { folderId: "folder-a" }),
+    );
+
+    expect(response.status).toBe(500);
   });
 });

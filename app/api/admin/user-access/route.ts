@@ -96,16 +96,9 @@ export const DELETE = createAdminRoute(
     try {
       const { folderId, email } = body;
 
-      await db.folderAccess
-        .delete({
-          where: { folderId_email: { folderId, email } },
-        })
-        .catch((err) =>
-          logger.warn(
-            { err, folderId, email },
-            "FolderAccess row missing on delete",
-          ),
-        );
+      // Unlike delete, deleteMany accepts a missing row but still throws
+      // when the database fails.
+      await db.folderAccess.deleteMany({ where: { folderId, email } });
 
       await kv.srem(getFolderAccessKey(folderId), email);
 

@@ -26,13 +26,9 @@ export const POST = createAdminRoute(
 
       await kv.del(`share:link:${jti}`);
 
-      await db.shareLink
-        .delete({
-          where: { jti },
-        })
-        .catch((err) =>
-          logger.warn({ err, jti }, "ShareLink DB row missing on delete"),
-        );
+      // Unlike delete, deleteMany accepts a missing row but still throws
+      // when the database fails.
+      await db.shareLink.deleteMany({ where: { jti } });
 
       return NextResponse.json({
         success: true,

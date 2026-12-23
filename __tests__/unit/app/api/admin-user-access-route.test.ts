@@ -65,7 +65,7 @@ vi.mock("@/lib/db", () => ({
     folderAccess: {
       findMany: mockDbFolderAccessFindMany,
       upsert: mockDbFolderAccessUpsert,
-      delete: mockDbFolderAccessDelete,
+      deleteMany: mockDbFolderAccessDelete,
     },
   },
 }));
@@ -217,5 +217,16 @@ describe("app/api/admin/user-access DELETE", () => {
       makeRequest("DELETE", { folderId: "folder1", email: "user@example.com" }),
     );
     expect(response.status).toBe(500);
+  });
+
+  it("reports a database failure instead of a successful revoke", async () => {
+    mockDbFolderAccessDelete.mockRejectedValue(new Error("db down"));
+
+    const response = await DELETE(
+      makeRequest("DELETE", { folderId: "folder1", email: "user@example.com" }),
+    );
+
+    expect(response.status).toBe(500);
+    expect(mockKvSrem).not.toHaveBeenCalled();
   });
 });
