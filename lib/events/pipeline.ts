@@ -43,6 +43,8 @@ interface ActivityEventMapping {
   type: EventType;
   category: EventCategory;
   publishRealtime?: boolean;
+  /** Overrides the severity of the log entry, which rates audit value. */
+  severity?: AppEvent["severity"];
   message: (log: ActivityLog, metadata?: Record<string, unknown>) => string;
   payload?: (log: ActivityLog, metadata?: Record<string, unknown>) => unknown;
 }
@@ -232,8 +234,16 @@ const activityEventMap: Partial<Record<ActivityType, ActivityEventMapping>> = {
       action: "file_request_deleted",
     }),
   },
+  ACCESS_REQUESTED: {
+    type: "folder:update",
+    category: "folder",
+    message: (log) => `${getActor(log)} asked for access to ${getItem(log)}`,
+    payload: (log) => ({ folderId: log.itemId, action: "access_requested" }),
+  },
+  // Routine admin work: an "error" here would open an incident every time.
   ADMIN_ADDED: {
     type: "system:alert",
+    severity: "info",
     category: "system",
     message: (log) => `${getActor(log)} granted admin access`,
     payload: (log, metadata) => ({
@@ -244,6 +254,7 @@ const activityEventMap: Partial<Record<ActivityType, ActivityEventMapping>> = {
   },
   ADMIN_REMOVED: {
     type: "system:alert",
+    severity: "info",
     category: "system",
     message: (log) => `${getActor(log)} revoked admin access`,
     payload: (log, metadata) => ({
@@ -253,6 +264,7 @@ const activityEventMap: Partial<Record<ActivityType, ActivityEventMapping>> = {
   },
   CONFIG_CHANGED: {
     type: "system:alert",
+    severity: "info",
     category: "system",
     message: (log) => `${getActor(log)} changed system configuration`,
     payload: () => ({ source: "config" }),
@@ -360,7 +372,6 @@ const activityEventMap: Partial<Record<ActivityType, ActivityEventMapping>> = {
     payload: (_, metadata) => ({
       reason: str(metadata?.reason),
       scope: "auth",
-      requestedFolderId: str(metadata?.requestedFolderId),
     }),
   },
   SESSION_EXPIRED: {
@@ -491,7 +502,7 @@ export async function publishActivityEvent(log: ActivityLog): Promise<void> {
     timestamp: log.timestamp,
     type: mapping.type,
     message: mapping.message(log, metadata),
-    severity: toEventSeverity(log.severity),
+    severity: mapping.severity ?? toEventSeverity(log.severity),
     userId: log.userId,
     userEmail: log.userEmail || undefined,
     itemName: log.itemName,

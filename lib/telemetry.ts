@@ -93,7 +93,6 @@ const authFailureEventPayloadSchema = z.object({
   reason: z.string().optional(),
   scope: z.string().optional(),
   identifier: z.string().optional(),
-  requestedFolderId: z.string().optional(),
 });
 
 const securityAlertEventPayloadSchema = z.object({

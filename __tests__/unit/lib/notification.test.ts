@@ -55,10 +55,10 @@ describe("lib/notification", () => {
 
   it("formats incident notification with severity and metadata", () => {
     const text = formatIncidentNotification(makeIncident());
-    expect(text).toContain("*Severity:* ERROR");
-    expect(text).toContain("*Incident:* Auth failure burst");
-    expect(text).toContain("*Rule:* auth_failure_burst");
-    expect(text).toContain("*Count:* 5");
+    expect(text).toContain("Severity: ERROR");
+    expect(text).toContain("Incident: Auth failure burst");
+    expect(text).toContain("Rule: auth_failure_burst");
+    expect(text).toContain("Count: 5");
   });
 
   it("does not call fetch when no channels configured", async () => {
@@ -86,7 +86,8 @@ describe("lib/notification", () => {
       expect(init.method).toBe("POST");
       const body = JSON.parse(init.body);
       expect(body.text).toBe("hi");
-      expect(body.parse_mode).toBe("Markdown");
+      // Markdown would reject the "_" in rule ids.
+      expect(body.parse_mode).toBeUndefined();
       expect(["chat1", "chat2"]).toContain(body.chat_id);
     }
   });

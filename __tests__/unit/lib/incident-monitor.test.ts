@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const { mockKv, mockSendMail } = vi.hoisted(() => ({
+const { mockKv, mockSendMail, mockNotify } = vi.hoisted(() => ({
   mockKv: {
     get: vi.fn(),
     set: vi.fn(),
@@ -14,6 +14,7 @@ const { mockKv, mockSendMail } = vi.hoisted(() => ({
     smembers: vi.fn(),
   },
   mockSendMail: vi.fn(),
+  mockNotify: vi.fn(),
 }));
 
 vi.mock("@/lib/kv", () => ({
@@ -24,6 +25,10 @@ vi.mock("@/lib/mailer", () => ({
   sendMail: mockSendMail,
 }));
 
+vi.mock("@/lib/notification", () => ({
+  notifyIncidentChannels: mockNotify,
+}));
+
 import {
   evaluateIncidentRules,
   listIncidents,
@@ -32,6 +37,7 @@ import {
 
 describe("lib/incident-monitor", () => {
   beforeEach(() => {
+    process.env.ADMIN_EMAILS = "";
     vi.clearAllMocks();
     vi.spyOn(Date, "now").mockReturnValue(1_700_000_000_000);
 
@@ -99,6 +105,72 @@ describe("lib/incident-monitor", () => {
     expect(mockKv.hset).toHaveBeenCalled();
     expect(mockKv.zadd).toHaveBeenCalled();
     expect(mockSendMail).toHaveBeenCalled();
+  });
+
+  describe("an incident that is already known", () => {
+    const now = 1_700_000_000_000;
+    const trigger = async (known: object) => {
+      mockKv.hget.mockImplementation(async (key: string) =>
+        key.endsWith(":open-index")
+          ? "incident-1"
+          : {
+              id: "incident-1",
+              ruleId: "security_alert_immediate",
+              fingerprint: "security:rate_limited",
+              title: "Security alert detected",
+              description: "desc",
+              severity: "critical",
+              status: "open",
+              createdAt: now - 3_600_000,
+              updatedAt: now - 3_600_000,
+              lastTriggeredAt: now - 3_600_000,
+              triggerCount: 1,
+              cooldownSeconds: 600,
+              ...known,
+            },
+      );
+      mockKv.zrange.mockResolvedValueOnce([
+        {
+          id: "evt-1",
+          type: "security:alert",
+          message: "Rate limit threshold reached",
+          severity: "warning",
+          timestamp: now - 1000,
+          payload: { reason: "rate_limited" },
+        },
+      ]);
+      const summary = await evaluateIncidentRules();
+      expect(summary.updatedIncidents).toBe(1);
+    };
+
+    it("notifies again, once per cooldown", async () => {
+      await trigger({});
+      expect(mockNotify).toHaveBeenCalledOnce();
+      expect(mockSendMail).toHaveBeenCalledOnce();
+
+      mockKv.get.mockImplementation(async (key: string) =>
+        key.includes("notify-cooldown") ? now : null,
+      );
+      await trigger({});
+      expect(mockNotify).toHaveBeenCalledOnce();
+    });
+
+    it("stays quiet once acknowledged, until it returns after a day", async () => {
+      await trigger({ status: "acknowledged" });
+      expect(mockNotify).not.toHaveBeenCalled();
+      await trigger({
+        status: "acknowledged",
+        lastTriggeredAt: now - 2 * 86_400_000,
+      });
+      expect(mockNotify).toHaveBeenCalledOnce();
+    });
+
+    it("uses the chat channels without any admin e-mail", async () => {
+      mockKv.smembers.mockResolvedValue([]);
+      await trigger({});
+      expect(mockSendMail).not.toHaveBeenCalled();
+      expect(mockNotify).toHaveBeenCalledOnce();
+    });
   });
 
   it("updates incident status and clears open index when resolved", async () => {

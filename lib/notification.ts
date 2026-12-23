@@ -73,7 +73,6 @@ export async function sendTelegramNotification(text: string): Promise<void> {
           body: JSON.stringify({
             chat_id: chatId,
             text,
-            parse_mode: "Markdown",
           }),
         });
         if (!res.ok) {
@@ -95,14 +94,14 @@ export async function sendTelegramNotification(text: string): Promise<void> {
 export function formatIncidentNotification(incident: IncidentRecord): string {
   const triggered = new Date(incident.lastTriggeredAt).toISOString();
   return [
-    "🚨 *Zee-Index Alert*",
-    `*Severity:* ${incident.severity.toUpperCase()}`,
-    `*Incident:* ${incident.title}`,
+    "Zee-Index Alert",
+    `Severity: ${incident.severity.toUpperCase()}`,
+    `Incident: ${incident.title}`,
     incident.description,
-    `*Rule:* ${incident.ruleId}`,
-    `*Status:* ${incident.status}`,
-    `*Triggered:* ${triggered}`,
-    `*Count:* ${incident.triggerCount}`,
+    `Rule: ${incident.ruleId}`,
+    `Status: ${incident.status}`,
+    `Triggered: ${triggered}`,
+    `Count: ${incident.triggerCount}`,
   ].join("\n");
 }
 

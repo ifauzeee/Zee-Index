@@ -3,7 +3,7 @@ import { kv } from "@/lib/kv";
 import { logger } from "@/lib/logger";
 import { sendMail } from "@/lib/mailer";
 import { notifyIncidentChannels } from "@/lib/notification";
-import { REDIS_KEYS } from "@/lib/constants";
+import { listAdminEmails } from "@/lib/user-management";
 import { escapeHtml } from "@/lib/html-utils";
 import {
   EVENT_PIPELINE_KEYS,
@@ -83,6 +83,7 @@ const ALERT_DOWNLOAD_SPIKE_WINDOW_MS = Number(
 const DEFAULT_COOLDOWN_SECONDS = 15 * 60;
 const SECURITY_COOLDOWN_SECONDS = 10 * 60;
 const DOWNLOAD_COOLDOWN_SECONDS = 5 * 60;
+const ACKNOWLEDGED_QUIET_MS = 24 * 60 * 60 * 1000;
 
 interface IncidentCandidate {
   ruleId: string;
@@ -195,31 +196,7 @@ function getIndexField(ruleId: string, fingerprint: string): string {
   return `${ruleId}:${fingerprint}`;
 }
 
-async function collectAdminEmails(): Promise<string[]> {
-  const fromEnv = (process.env.ADMIN_EMAILS || "")
-    .split(",")
-    .map((value) => value.trim().toLowerCase())
-    .filter(Boolean);
-
-  let fromRedis: string[] = [];
-  try {
-    fromRedis = await kv.smembers(REDIS_KEYS.ADMIN_USERS);
-  } catch (err) {
-    logger.warn(
-      { err },
-      "[IncidentMonitor] Failed to fetch admin emails from KV",
-    );
-  }
-
-  return Array.from(
-    new Set([...fromEnv, ...fromRedis.map((e) => e.toLowerCase())]),
-  );
-}
-
 async function notifyIncident(incident: IncidentRecord): Promise<void> {
-  const recipients = await collectAdminEmails();
-  if (recipients.length === 0) return;
-
   const cooldownKey = `${INCIDENT_KEYS.notifyCooldownPrefix}${incident.ruleId}:${incident.fingerprint}`;
   const existingCooldown = await kv.get<number>(cooldownKey);
   if (existingCooldown) return;
@@ -238,13 +215,11 @@ async function notifyIncident(incident: IncidentRecord): Promise<void> {
     <p>Open Admin > Security tab untuk acknowledge/resolve incident ini.</p>
   `;
 
-  await sendMail({
-    to: recipients,
-    subject,
-    html,
-  });
-
-  await notifyIncidentChannels(incident);
+  const recipients = await listAdminEmails();
+  await Promise.all([
+    recipients.length > 0 && sendMail({ to: recipients, subject, html }),
+    notifyIncidentChannels(incident),
+  ]);
 
   await kv.set(cooldownKey, Date.now(), {
     ex: incident.cooldownSeconds,
@@ -286,6 +261,14 @@ async function createOrUpdateIncident(
       };
 
       await saveIncident(updated);
+      // An admin who acknowledged it is already looking, unless it comes back
+      // after a quiet period. notifyIncident keeps its own cooldown.
+      if (
+        existing.status === "open" ||
+        now - existing.lastTriggeredAt > ACKNOWLEDGED_QUIET_MS
+      ) {
+        await notifyIncident(updated);
+      }
       return "updated";
     }
   }
