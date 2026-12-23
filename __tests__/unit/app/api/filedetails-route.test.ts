@@ -31,6 +31,7 @@ vi.mock("@/lib/api-middleware", () => ({
 }));
 
 vi.mock("@/lib/auth", () => ({
+  collectAccessTokens: vi.fn().mockResolvedValue([]),
   validateShareToken: mockValidateShareToken,
   checkLocalStorageAccess: mockCheckLocalStorageAccess,
 }));

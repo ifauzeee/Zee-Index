@@ -13,7 +13,6 @@ import { announceSetupToken } from "@/lib/setup-token";
 import type { ApiKeyData } from "@/lib/api-key";
 import {
   validateShareToken,
-  validateFolderToken,
   handleFindPath,
   validateDownloadTokenSignature,
 } from "@/lib/middleware-helpers";
@@ -467,23 +466,6 @@ export default async function proxy(request: NextRequest) {
     const verifyUrl = new URL("/verify-2fa", request.url);
     verifyUrl.searchParams.set("callbackUrl", pathname);
     return applyCsp(request, NextResponse.redirect(verifyUrl));
-  }
-
-  let currentFolderId = "";
-  if (pathnameWithoutLocale.startsWith("/folder/")) {
-    currentFolderId = pathnameWithoutLocale.split("/")[2];
-  } else if (pathname.startsWith("/api/files")) {
-    currentFolderId = request.nextUrl.searchParams.get("folderId") || "";
-  }
-
-  if (currentFolderId) {
-    const folderRes = await validateFolderToken(
-      request,
-      currentFolderId,
-      isApi,
-      intlMiddleware,
-    );
-    if (folderRes) return applyCsp(request, folderRes);
   }
 
   if (pathname.startsWith("/findpath")) {

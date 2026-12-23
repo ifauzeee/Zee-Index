@@ -9,6 +9,7 @@ import { hasUserAccess } from "@/lib/auth";
 import { getPrivateFolderIds } from "@/lib/utils";
 import { logger } from "@/lib/logger";
 import { memoryCache } from "@/lib/memory-cache";
+import { FOLDER_PASSWORD_CACHE_PREFIX } from "@/lib/unlock-tokens";
 import { getRootFolderId } from "@/lib/config";
 import { kv } from "@/lib/kv";
 import {
@@ -218,6 +219,7 @@ export async function invalidateProtectedFolderCache(): Promise<void> {
   } catch (e) {
     logger.warn({ err: e }, "Failed to invalidate protected folder ids cache");
   }
+  memoryCache.deleteByPrefix(FOLDER_PASSWORD_CACHE_PREFIX);
   cachedProtectedIds = null;
   cachedRestrictedIds = null;
   lastProtectedUpdate = 0;

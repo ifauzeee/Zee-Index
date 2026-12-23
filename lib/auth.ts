@@ -5,7 +5,11 @@ import { memoryCache, CACHE_TTL } from "@/lib/memory-cache";
 import { NextRequest } from "next/server";
 import { getPrivateFolderIds } from "@/lib/utils";
 import { REDIS_KEYS } from "@/lib/constants";
-import { getLocalStorageAuthSecret } from "@/lib/local-auth-secret";
+import {
+  getLocalStorageLock,
+  isLocalUnlockValid,
+  readFolderToken,
+} from "@/lib/unlock-tokens";
 import { logger } from "@/lib/logger";
 
 export function isPrivateFolder(folderId: string): boolean {
@@ -16,28 +20,11 @@ export function isPrivateFolder(folderId: string): boolean {
 export async function checkLocalStorageAccess(
   request: NextRequest,
 ): Promise<boolean> {
-  const { getAppConfig } = await import("@/lib/app-config");
-  const config = await getAppConfig();
+  const { locked } = await getLocalStorageLock();
+  if (!locked) return true;
 
-  const dbProtected = await db.protectedFolder.findUnique({
-    where: { folderId: "local-storage:" },
-  });
-
-  const isProtected = config.localStorageAuthEnabled || !!dbProtected;
-  if (!isProtected) return true;
-
-  const cookie = request.cookies.get("local_storage_token");
-  if (!cookie) return false;
-
-  const secret = getLocalStorageAuthSecret();
-  if (!secret) return false;
-
-  try {
-    await jwtVerify(cookie.value, secret);
-    return true;
-  } catch {
-    return false;
-  }
+  const cookie = request.cookies.get(LOCAL_UNLOCK_COOKIE);
+  return !!cookie && isLocalUnlockValid(cookie.value);
 }
 
 interface CookieEntry {
@@ -45,8 +32,8 @@ interface CookieEntry {
   value: string;
 }
 
-const FOLDER_TOKEN_COOKIE_PREFIX = "folder_token_";
-const LOCAL_UNLOCK_COOKIE = "local_storage_token";
+export const FOLDER_TOKEN_COOKIE_PREFIX = "folder_token_";
+export const LOCAL_UNLOCK_COOKIE = "local_storage_token";
 
 /**
  * Ids the requester has proven access to, for `isAccessRestricted`: folders
@@ -59,38 +46,19 @@ export async function collectAccessTokens(
   bearerToken?: string | null,
 ): Promise<string[]> {
   const granted = new Set<string>();
-  const shareSecret = process.env.SHARE_SECRET_KEY;
 
   const folderTokens = cookies
     .filter((c) => c.name.startsWith(FOLDER_TOKEN_COOKIE_PREFIX))
     .map((c) => c.value);
   if (bearerToken) folderTokens.push(bearerToken);
 
-  if (shareSecret) {
-    const secret = new TextEncoder().encode(shareSecret);
-    await Promise.all(
-      folderTokens.map(async (token) => {
-        try {
-          const { payload } = await jwtVerify(token, secret);
-          if (typeof payload.folderId === "string") {
-            granted.add(payload.folderId);
-          }
-        } catch {
-          // Expired or forged tokens grant nothing.
-        }
-      }),
-    );
+  for (const id of await Promise.all(folderTokens.map(readFolderToken))) {
+    if (id) granted.add(id);
   }
 
   const unlock = cookies.find((c) => c.name === LOCAL_UNLOCK_COOKIE);
-  const localSecret = getLocalStorageAuthSecret();
-  if (unlock && localSecret) {
-    try {
-      await jwtVerify(unlock.value, localSecret);
-      granted.add("local-storage:");
-    } catch {
-      // Invalid unlock cookie grants nothing.
-    }
+  if (unlock && (await isLocalUnlockValid(unlock.value))) {
+    granted.add("local-storage:");
   }
 
   return [...granted];
@@ -143,13 +111,7 @@ export async function verifyFolderToken(
   requestedFolderId: string,
 ): Promise<boolean> {
   if (!token) return false;
-  try {
-    const secret = new TextEncoder().encode(process.env.SHARE_SECRET_KEY!);
-    const { payload } = await jwtVerify(token, secret);
-    return payload.folderId === requestedFolderId?.trim();
-  } catch {
-    return false;
-  }
+  return (await readFolderToken(token)) === requestedFolderId?.trim();
 }
 
 export async function hasUserAccess(
