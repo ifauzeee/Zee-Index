@@ -150,6 +150,7 @@
       "webpack": "5.104.1",
       "yaml": "2.8.3",
       "source-map-js": "^1.2.2",
+      "es-toolkit": "^1.53.1",
       "fast-copy": "^4.1.0",
       "seroval": "^1.6.11",
       "minimatch@^9": "11.0.10",
