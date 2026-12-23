@@ -15,7 +15,6 @@ vi.mock("@aws-sdk/client-s3", () => {
     ListObjectsV2Command: command("ListObjectsV2"),
     GetObjectCommand: command("GetObject"),
     HeadObjectCommand: command("HeadObject"),
-    PutObjectCommand: command("PutObject"),
     DeleteObjectCommand: command("DeleteObject"),
     CreateMultipartUploadCommand: command("CreateMultipartUpload"),
     UploadPartCommand: command("UploadPart"),
@@ -154,5 +153,63 @@ describe("S3 multipart uploads (Z2-15)", () => {
       Key: "abandoned.bin",
     });
     now.mockRestore();
+  });
+
+  it("numbers a name that is taken, also by an upload in progress", async () => {
+    send.mockImplementation(async (command: Sent) => {
+      if (command.name === "CreateMultipartUpload") return { UploadId: "up" };
+      if (command.name !== "ListObjectsV2") return {};
+      const key = command.input.Prefix as string;
+      return key === "docs/a.txt" ? { Contents: [{ Key: key }] } : {};
+    });
+
+    await provider.startUploadSession("s3:docs/", "a.txt");
+    await provider.startUploadSession("s3:docs/", "a.txt");
+
+    expect(sent("CreateMultipartUpload").map((c) => c.input.Key)).toEqual([
+      "docs/a (1).txt",
+      "docs/a (2).txt",
+    ]);
+  });
+});
+
+describe("S3 folders and ranges", () => {
+  beforeEach(() => {
+    send.mockReset();
+    process.env.STORAGE_S3_BUCKET = "bucket";
+  });
+
+  it("describes a folder that holds files", async () => {
+    send.mockResolvedValueOnce({ Contents: [{ Key: "docs/a.txt" }] });
+    const provider = new S3StorageProvider();
+    expect(await provider.getFileDetails("s3:docs/")).toMatchObject({
+      id: "s3:docs/",
+      name: "docs",
+      isFolder: true,
+    });
+
+    send.mockResolvedValueOnce({});
+    expect(await provider.getFileDetails("s3:gone/")).toBeNull();
+  });
+
+  it("forwards Range and reports the part that came back", async () => {
+    send.mockResolvedValueOnce({
+      Body: { transformToWebStream: () => new ReadableStream() },
+      ContentLength: 3,
+      ContentRange: "bytes 2-4/10",
+    });
+    const provider = new S3StorageProvider();
+
+    const part = await provider.getDownload("s3:v.mp4", "bytes=2-4");
+
+    expect(sent("GetObject")[0].input.Range).toBe("bytes=2-4");
+    expect(part).toMatchObject({ status: 206, size: 10, contentLength: 3 });
+
+    send.mockRejectedValueOnce(
+      Object.assign(new Error("range"), { name: "InvalidRange" }),
+    );
+    expect(await provider.getDownload("s3:v.mp4", "bytes=99-")).toMatchObject({
+      status: 416,
+    });
   });
 });

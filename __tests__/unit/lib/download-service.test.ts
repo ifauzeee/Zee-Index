@@ -112,7 +112,7 @@ describe("lib/services/download", () => {
       const request = new NextRequest(
         "http://localhost:3000/api/download?fileId=file-1",
         {
-          headers: { range: "bytes=0-1023", "x-forwarded-for": "10.0.0.5" },
+          headers: { range: "bytes=1024-2047", "x-forwarded-for": "10.0.0.5" },
         },
       );
 
@@ -222,6 +222,20 @@ describe("lib/services/download", () => {
         error: ERROR_MESSAGES.SHARE_DOWNLOAD_DISABLED,
         status: 401,
       });
+    });
+
+    it.each([
+      ["bytes=0-", "DOWNLOAD"],
+      ["bytes=-99999999", "DOWNLOAD"],
+      ["bytes=1048576-", "API"],
+    ])("counts %s against the %s limit", async (range, type) => {
+      await validateDownloadRequest(
+        new NextRequest("http://localhost:3000/api/download?fileId=file-1", {
+          headers: { range },
+        }),
+      );
+
+      expect(mockCheckRateLimit.mock.calls[0][1]).toBe(type);
     });
 
     it("rejects a range request on a preventDownload share", async () => {

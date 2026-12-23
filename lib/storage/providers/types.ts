@@ -15,12 +15,29 @@ export interface ProviderDownload {
   size: number;
   mimeType: string;
   filename: string;
-  /** Upstream status when serving a partial (Range) response, e.g. 206. */
+  /** Upstream status when serving a partial (Range) response: 206, or 416
+   *  (empty stream) when the range starts past the end of the file. */
   status?: number;
   /** Upstream Content-Range header (bytes a-b/total). */
   contentRange?: string | null;
   /** Actual byte count in the stream (range slice). */
   contentLength?: number | null;
+}
+
+/** The answer to a Range that starts past the end of the file. */
+export function unsatisfiableRange(
+  filename: string,
+  size?: number,
+): ProviderDownload {
+  return {
+    stream: new ReadableStream({ start: (controller) => controller.close() }),
+    size: size ?? 0,
+    mimeType: "application/octet-stream",
+    filename,
+    status: 416,
+    contentRange: size === undefined ? null : `bytes */${size}`,
+    contentLength: 0,
+  };
 }
 
 export interface StorageProvider {
@@ -42,46 +59,39 @@ export interface StorageProvider {
     fileId: string,
     range?: string | null,
   ): Promise<ProviderDownload | null>;
-  uploadFile(
-    parentId: string,
-    fileName: string,
-    buffer: Buffer,
-    mimeType?: string,
-  ): Promise<ZeeFile | null>;
   deleteFile(fileId: string): Promise<boolean>;
 
   // Optional: create a folder. When unimplemented, folder creation is
   // unsupported for that provider.
   createFolder?(parentId: string, folderName: string): Promise<ZeeFile | null>;
 
-  // Optional: streaming upload session (Dropbox upload sessions, S3 multipart
-  // uploads). When implemented, the route forwards chunks to the provider
-  // instead of buffering the entire file in server memory. The provider
-  // tracks the session and resolves the final path internally. `offset` is
-  // the chunk's start byte from Content-Range; providers reject a chunk that
-  // does not continue where the previous one ended with UploadSessionError.
-  startUploadSession?(
+  // Uploads arrive in chunks and are forwarded (S3, Dropbox) or staged on
+  // disk (WebDAV), never held whole in memory. `offset` is the chunk's start
+  // byte from Content-Range; a chunk that does not continue where the
+  // previous one ended is rejected with UploadSessionError. A file whose name
+  // is taken is stored under a numbered name, never on top of the old one.
+  startUploadSession(
     parentId: string,
     fileName: string,
     mimeType?: string,
   ): Promise<string>;
-  appendUploadSession?(
+  appendUploadSession(
     sessionToken: string,
     chunk: ArrayBuffer,
     offset?: number,
   ): Promise<void>;
-  finishUploadSession?(
+  finishUploadSession(
     sessionToken: string,
     chunk: ArrayBuffer,
     offset?: number,
   ): Promise<ZeeFile | null>;
 }
 
-/** A client mistake in an upload session: unknown session or a chunk out of order. */
+/** A client mistake in an upload session: unknown session, a chunk out of order, or too much data. */
 export class UploadSessionError extends Error {
   constructor(
     message: string,
-    readonly status: 400 | 404,
+    readonly status: 400 | 404 | 413,
   ) {
     super(message);
     this.name = "UploadSessionError";

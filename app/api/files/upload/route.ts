@@ -44,31 +44,6 @@ const uploadQuerySchema = z
     }
   });
 
-// Providers without session streaming (WebDAV) buffer the file in memory
-// until the last chunk. Each upload gets its own random id at init (two
-// uploads with the same file name used to share one buffer), a size cap,
-// and is dropped when idle so abandoned uploads cannot exhaust memory (Z2-15).
-const PROVIDER_UPLOAD_MAX_BYTES = 200 * 1024 * 1024;
-const PROVIDER_UPLOAD_IDLE_MS = 15 * 60 * 1000;
-const PROVIDER_UPLOAD_PREFIX = "provider-upload://";
-
-interface BufferedUpload {
-  fileName: string;
-  chunks: Buffer[];
-  totalSize: number;
-  touchedAt: number;
-}
-
-const providerBuffers = new Map<string, BufferedUpload>();
-
-function dropIdleProviderUploads(now: number): void {
-  for (const [id, upload] of providerBuffers) {
-    if (now - upload.touchedAt > PROVIDER_UPLOAD_IDLE_MS) {
-      providerBuffers.delete(id);
-    }
-  }
-}
-
 export const POST = createEditorRoute(
   async ({ request, session, query }) => {
     const uploadType = query.type;
@@ -97,15 +72,13 @@ export const POST = createEditorRoute(
         }
 
         if (parentId.startsWith("local-storage:")) {
-          const { cleanupIdleLocalUploads } =
+          const { cleanupIdleLocalUploads, createLocalUploadUrl } =
             await import("@/lib/storage/local");
           // Sweep stale .partial files from aborted uploads whenever a new
-          // local upload starts (mirrors dropIdleProviderUploads).
+          // local upload starts.
           void cleanupIdleLocalUploads(24 * 60 * 60 * 1000).catch(() => {});
           return NextResponse.json({
-            uploadUrl: `local-storage-upload://${encodeURIComponent(
-              parentId,
-            )}/${encodeURIComponent(name)}`,
+            uploadUrl: createLocalUploadUrl(parentId, name),
           });
         }
 
@@ -115,42 +88,13 @@ export const POST = createEditorRoute(
           (parentId === provider.rootId ||
             parentId.startsWith(provider.idPrefix))
         ) {
-          // Use session-based streaming upload if the provider supports it
-          // (Dropbox upload sessions, S3 multipart uploads). This avoids
-          // buffering the entire file in server memory.
-          if (provider.startUploadSession) {
-            const sessionToken = await provider.startUploadSession(
-              parentId,
-              name,
-              mimeType,
-            );
-            return NextResponse.json({
-              uploadUrl: `provider-session://${sessionToken}`,
-            });
-          }
-
-          // Fallback: buffer entire file server-side (for providers without
-          // session support, i.e. WebDAV). Works for small files; large files
-          // need provider-specific streaming (add session methods above).
-          if (size > PROVIDER_UPLOAD_MAX_BYTES) {
-            return NextResponse.json(
-              { error: "File too large for this storage provider." },
-              { status: 413 },
-            );
-          }
-          dropIdleProviderUploads(Date.now());
-          const uploadId = crypto.randomUUID();
-          providerBuffers.set(uploadId, {
-            fileName: name,
-            chunks: [],
-            totalSize: 0,
-            touchedAt: Date.now(),
-          });
-          return NextResponse.json({
-            uploadUrl: `${PROVIDER_UPLOAD_PREFIX}${uploadId}`,
-            useProvider: true,
+          const sessionToken = await provider.startUploadSession(
+            parentId,
+            name,
             mimeType,
-            size,
+          );
+          return NextResponse.json({
+            uploadUrl: `provider-session://${sessionToken}`,
           });
         }
 
@@ -209,9 +153,9 @@ export const POST = createEditorRoute(
           const provider = getActiveProvider();
           const parent = parentId || provider?.rootId || "";
 
-          if (!provider?.appendUploadSession || !provider.finishUploadSession) {
+          if (!provider) {
             return NextResponse.json(
-              { error: "Storage provider tidak mendukung session upload." },
+              { error: "Tidak ada storage provider aktif." },
               { status: 400 },
             );
           }
@@ -245,92 +189,6 @@ export const POST = createEditorRoute(
             sessionToken,
             chunkBuffer,
             start,
-          );
-
-          if (!file) {
-            throw new Error("Gagal mengunggah file ke storage provider.");
-          }
-
-          if (parent) {
-            await invalidateFolderCache(parent);
-          }
-
-          void logActivity("UPLOAD", {
-            itemName: file.name,
-            itemId: file.id,
-            itemSize: file.size,
-            userEmail: session.user?.email,
-            status: "success",
-            metadata: {
-              operation: "file_upload",
-              fileId: file.id,
-              parentId: parent,
-              uploadType: "chunk",
-            },
-          });
-
-          return NextResponse.json({ status: "completed", file });
-        }
-
-        if (uploadUrl.startsWith(PROVIDER_UPLOAD_PREFIX)) {
-          const uploadId = uploadUrl.slice(PROVIDER_UPLOAD_PREFIX.length);
-          dropIdleProviderUploads(Date.now());
-          const entry = providerBuffers.get(uploadId);
-          if (!entry) {
-            return NextResponse.json(
-              { error: "Upload session not found or expired." },
-              { status: 404 },
-            );
-          }
-          const provider = getActiveProvider();
-          const parent = parentId || provider?.rootId || "";
-
-          if (!provider) {
-            return NextResponse.json(
-              { error: "Tidak ada storage provider aktif." },
-              { status: 400 },
-            );
-          }
-
-          const contentRange = request.headers.get("Content-Range") || "";
-          const rangeMatch = contentRange.match(/bytes (\d+)-(\d+)\/(\d+)/);
-          const chunkBuffer = Buffer.from(await request.arrayBuffer());
-          const [start, end, total] = rangeMatch
-            ? rangeMatch.slice(1, 4).map(Number)
-            : [NaN, NaN, NaN];
-
-          // Chunks must arrive in order, match their declared range, and stay
-          // under the cap; anything else would assemble a corrupt file.
-          if (
-            start !== entry.totalSize ||
-            end - start + 1 !== chunkBuffer.length ||
-            end >= total ||
-            total > PROVIDER_UPLOAD_MAX_BYTES
-          ) {
-            return NextResponse.json(
-              { error: "Invalid Content-Range for this upload." },
-              { status: 400 },
-            );
-          }
-
-          entry.chunks.push(chunkBuffer);
-          entry.totalSize += chunkBuffer.length;
-          entry.touchedAt = Date.now();
-
-          const isLast = end + 1 === total;
-
-          if (!isLast) {
-            return NextResponse.json({ status: "partial" });
-          }
-
-          const fullBuffer = Buffer.concat(entry.chunks);
-          providerBuffers.delete(uploadId);
-
-          const file = await provider.uploadFile(
-            parent,
-            entry.fileName,
-            fullBuffer,
-            request.headers.get("Content-Type") || undefined,
           );
 
           if (!file) {
