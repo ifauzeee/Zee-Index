@@ -262,3 +262,13 @@ describe("Google sign-in linking", () => {
     expect(signIn({ account: { provider: "guest" } })).toBe(true);
   });
 });
+
+describe("Google provider", () => {
+  it("keeps the OAuth tokens out of the database", () => {
+    const google = authConfig.providers.find(
+      (p) => (p as { id?: string }).id === "google",
+    ) as unknown as { account: (tokens: object) => object };
+
+    expect(google.account({ access_token: "a", id_token: "b" })).toEqual({});
+  });
+});

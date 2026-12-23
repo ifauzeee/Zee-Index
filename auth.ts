@@ -64,6 +64,8 @@ export const authConfig: NextAuthConfig = {
       // Invited users already have a row, so Google has to link to it. Safe
       // because the signIn callback only accepts emails Google has verified.
       allowDangerousEmailAccountLinking: true,
+      // Nothing reads the Google tokens, so do not store them.
+      account: () => ({}),
     }),
     Credentials({
       id: "credentials",
@@ -178,7 +180,7 @@ export const authConfig: NextAuthConfig = {
               userRole: role,
               status: "success",
             });
-            logger.info(
+            logger.debug(
               { email: normalizedInputEmail, role },
               "[Auth] Success: Credentials match",
             );
@@ -364,7 +366,7 @@ export const authConfig: NextAuthConfig = {
             currentVersion === null ||
             currentVersion !== (token.sessionVersion ?? 0)
           ) {
-            logger.info(
+            logger.debug(
               { email: token.email },
               "[Auth] Session revoked; signing out",
             );

@@ -28,6 +28,18 @@ describe("app/api/docs route", () => {
     }
   });
 
+  it("pins every file loaded from the CDN to a hash", async () => {
+    const response = await GET(
+      new NextRequest("http://localhost:3000/api/docs"),
+    );
+
+    const cdnTags = (await response.text()).match(/<[^>]*cdn\.[^>]*>/g) ?? [];
+    expect(cdnTags).toHaveLength(3);
+    for (const tag of cdnTags) {
+      expect(tag).toMatch(/ integrity="sha256-[^"]{44}" crossorigin/);
+    }
+  });
+
   it("falls back to no nonce when the middleware did not set one", async () => {
     const request = new NextRequest("http://localhost:3000/api/docs");
 

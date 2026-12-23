@@ -1,12 +1,27 @@
+import { NextResponse } from "next/server";
+import { ERROR_MESSAGES } from "@/lib/constants";
 import { createUserRoute } from "@/lib/api-middleware";
 import { eventBus, AppEvent } from "@/lib/events/eventBus";
 
 export const dynamic = "force-dynamic";
 
+const MAX_STREAMS_PER_USER = 5;
+// shortcut: counted per process; move to Redis when running several instances.
+const openStreams = new Map<string, number>();
+
 export const GET = createUserRoute(
   async ({ request, session }) => {
     const userId = session.user.email || "guest";
     const userRole = (session.user.role as string) || "USER";
+
+    const open = openStreams.get(userId) ?? 0;
+    if (open >= MAX_STREAMS_PER_USER) {
+      return NextResponse.json(
+        { error: ERROR_MESSAGES.RATE_LIMIT_EXCEEDED, code: "RATE_LIMITED" },
+        { status: 429 },
+      );
+    }
+    openStreams.set(userId, open + 1);
 
     const encoder = new TextEncoder();
     const id = crypto.randomUUID();
@@ -21,6 +36,9 @@ export const GET = createUserRoute(
         const cleanup = () => {
           if (closed) return;
           closed = true;
+          const left = (openStreams.get(userId) ?? 1) - 1;
+          if (left > 0) openStreams.set(userId, left);
+          else openStreams.delete(userId);
           unsubscribe();
           if (heartbeatInterval !== null) {
             clearInterval(heartbeatInterval);
