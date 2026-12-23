@@ -5,9 +5,6 @@ import {
 } from "@/lib/manual-drives";
 import { registry, ErrorResponseSchema } from "./schemas";
 
-/*  Paths — Admin — Invite / Protected Folders / Manual Drives         */
-/* ------------------------------------------------------------------ */
-
 registry.registerPath({
   method: "post",
   path: "/api/admin/invite",
@@ -216,10 +213,6 @@ registry.registerPath({
     },
   },
 });
-
-/* ------------------------------------------------------------------ */
-/*  Paths — Admin — Drives / User Password                             */
-/* ------------------------------------------------------------------ */
 
 registry.registerPath({
   method: "get",

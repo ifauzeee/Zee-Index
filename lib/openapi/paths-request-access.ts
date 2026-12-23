@@ -1,9 +1,6 @@
 import { z } from "zod";
 import { registry, ErrorResponseSchema } from "./schemas";
 
-/*  Paths — Request Access                                             */
-/* ------------------------------------------------------------------ */
-
 registry.registerPath({
   method: "post",
   path: "/api/request-access",
@@ -46,5 +43,3 @@ registry.registerPath({
     },
   },
 });
-
-/* ------------------------------------------------------------------ */

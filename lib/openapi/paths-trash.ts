@@ -2,9 +2,6 @@ import { z } from "zod";
 import { driveIdSchema } from "@/lib/drive/ids";
 import { registry, ErrorResponseSchema } from "./schemas";
 
-/*  Paths — Trash                                                      */
-/* ------------------------------------------------------------------ */
-
 registry.registerPath({
   method: "get",
   path: "/api/trash",
@@ -108,5 +105,3 @@ registry.registerPath({
     },
   },
 });
-
-/* ------------------------------------------------------------------ */

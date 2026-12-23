@@ -145,7 +145,6 @@ A `429` response carries `X-RateLimit-Limit`, `X-RateLimit-Remaining` and `X-Rat
 
 | Method | Endpoint             | Access        | Description                                                  |
 | ------ | -------------------- | ------------- | ------------------------------------------------------------ |
-| GET    | `/api/config`        | Public (API)  | Public app settings and branding                             |
 | GET    | `/api/config/public` | Public        | Guest login, author visibility, local storage lock flags     |
 | GET    | `/api/setup/status`  | Public (API)   | Which Google values are already set in the environment (client ID, root folder ID, whether a secret is set; never the secret) |
 | POST   | `/api/setup/prepare` | Public / Admin (AUTH) | Start setup: checks the setup token (or admin), keeps the typed values on the server for 10 minutes, returns the OAuth `state` |

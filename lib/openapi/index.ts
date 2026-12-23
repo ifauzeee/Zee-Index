@@ -19,10 +19,6 @@ import "./paths-cron";
 import "./paths-admin";
 import "./paths-admin-settings";
 
-/* ------------------------------------------------------------------ */
-/*  Generate document                                                  */
-/* ------------------------------------------------------------------ */
-
 export function getOpenApiDocument() {
   const generator = new OpenApiGeneratorV3(registry.definitions);
   return generator.generateDocument({

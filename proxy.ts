@@ -34,7 +34,6 @@ const PUBLIC_PATHS = new Set(["/login", "/verify-2fa", "/setup", "/request"]);
 // Exact paths let the route wrapper decide; prefixes cover sub-routes the
 // handler owns (auth callbacks, setup steps, share item reads, cron jobs).
 const PUBLIC_API_EXACT = new Set([
-  "/api/config",
   "/api/config/public",
   "/api/files",
   "/api/folderpath",
@@ -104,7 +103,7 @@ export function createContentSecurityPolicy(
     // blob URLs into the sandboxed (script-free) reader iframe.
     `style-src 'self' 'unsafe-inline' blob: https://fonts.googleapis.com ${SWAGGER_UI_CDN}/ ${MONACO_CDN}/`,
     "font-src 'self' data: https://fonts.gstatic.com",
-    "img-src 'self' data: blob: https://*.googleusercontent.com https://drive.google.com https://images.unsplash.com https://image.tmdb.org",
+    "img-src 'self' data: blob: https://*.googleusercontent.com https://drive.google.com https://image.tmdb.org",
     "media-src 'self' blob: https://*.googleapis.com",
     "connect-src 'self' https://*.googleapis.com https://*.google.com https://*.googleusercontent.com https://www.google-analytics.com",
     "frame-src 'self' https://accounts.google.com https://drive.google.com https://view.officeapps.live.com",

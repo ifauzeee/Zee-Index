@@ -9,9 +9,6 @@ import {
   TwoFactorVerifyLoginBodySchema,
 } from "./schemas";
 
-/*  Paths — Auth / 2FA                                                */
-/* ------------------------------------------------------------------ */
-
 registry.registerPath({
   method: "post",
   path: "/api/auth/2fa/generate",
@@ -150,10 +147,6 @@ registry.registerPath({
     },
   },
 });
-
-/* ------------------------------------------------------------------ */
-/*  Paths — Auth (non-2FA)                                             */
-/* ------------------------------------------------------------------ */
 
 registry.registerPath({
   method: "get",
