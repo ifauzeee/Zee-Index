@@ -36,7 +36,7 @@ async function fetchStorageDetails() {
 
   const envLimitGB = process.env.STORAGE_LIMIT_GB;
   const limit = envLimitGB
-    ? parseByteCount(envLimitGB) * 1024 * 1024 * 1024
+    ? (Number(envLimitGB) || 0) * 1024 * 1024 * 1024
     : parseByteCount(aboutData.storageQuota?.limit);
 
   const rawFiles: DriveFile[] = [];
@@ -48,7 +48,7 @@ async function fetchStorageDetails() {
       orderBy: "quotaBytesUsed desc",
       pageSize: "1000",
       fields:
-        "files(id, name, mimeType, size, modifiedTime, createdTime, webViewLink, hasThumbnail, parents, trashed)",
+        "nextPageToken, files(id, name, mimeType, size, modifiedTime, createdTime, webViewLink, hasThumbnail, parents, trashed)",
       supportsAllDrives: "true",
       includeItemsFromAllDrives: "true",
     });

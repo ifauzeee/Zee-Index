@@ -2,6 +2,7 @@ import { kv } from "@/lib/kv";
 import { memoryCache, CACHE_TTL } from "@/lib/memory-cache";
 import { getAccessToken } from "./auth";
 import { getRootFolderId } from "@/lib/config";
+import { runLimited } from "./batch";
 import { fetchWithRetry } from "./client";
 import {
   DriveFile,
@@ -32,120 +33,179 @@ async function getCredentialHash(): Promise<string> {
   return creds.refreshToken.slice(-10);
 }
 
-export async function listSharedDrives(): Promise<SharedDrive[]> {
-  const accessToken = await getAccessToken();
-  const url = `${GOOGLE_DRIVE_API_BASE_URL}/drives?pageSize=100`;
-
-  const response = await fetchWithRetry(url, {
-    headers: { Authorization: `Bearer ${accessToken}` },
-    cache: "no-store",
-  });
-
-  if (!response.ok) {
-    return [];
+/**
+ * Fetches a Drive list and follows `nextPageToken`. `params.fields` must ask
+ * for it. Returns null when Google refuses the request.
+ */
+async function listAllPages<T>(
+  path: string,
+  key: string,
+  params: Record<string, string>,
+  accessToken: string,
+  maxPages = 50,
+): Promise<T[] | null> {
+  const items: T[] = [];
+  const query = new URLSearchParams(params);
+  for (let page = 0; page < maxPages; page++) {
+    const response = await fetchWithRetry(
+      `${GOOGLE_DRIVE_API_BASE_URL}/${path}?${query.toString()}`,
+      {
+        headers: { Authorization: `Bearer ${accessToken}` },
+        cache: "no-store",
+      },
+    );
+    if (!response.ok) return null;
+    const data: Record<string, unknown> = await response.json();
+    items.push(...((data[key] as T[] | undefined) ?? []));
+    if (typeof data.nextPageToken !== "string") break;
+    query.set("pageToken", data.nextPageToken);
   }
+  return items;
+}
 
-  const data = await response.json();
-  return data.drives || [];
+export async function listSharedDrives(): Promise<SharedDrive[]> {
+  const drives = await listAllPages<SharedDrive>(
+    "drives",
+    "drives",
+    { pageSize: "100", fields: "nextPageToken, drives(id, name)" },
+    await getAccessToken(),
+  );
+  return drives ?? [];
 }
 
 export async function listSharedWithMeFolders(): Promise<DriveFile[]> {
-  const accessToken = await getAccessToken();
-  const url = `${GOOGLE_DRIVE_API_BASE_URL}/files`;
-  const params = new URLSearchParams({
-    q: `sharedWithMe = true and mimeType = '${MIME_TYPES.FOLDER}' and trashed = false`,
-    fields: "files(id, name, mimeType, owners(displayName))",
-    pageSize: "100",
-  });
+  const folders = await listAllPages<DriveFile>(
+    "files",
+    "files",
+    {
+      q: `sharedWithMe = true and mimeType = '${MIME_TYPES.FOLDER}' and trashed = false`,
+      fields: "nextPageToken, files(id, name, mimeType, owners(displayName))",
+      pageSize: "1000",
+    },
+    await getAccessToken(),
+  );
+  return folders ?? [];
+}
 
-  const response = await fetchWithRetry(`${url}?${params.toString()}`, {
-    headers: { Authorization: `Bearer ${accessToken}` },
-    cache: "no-store",
-  });
+const PARENTS_PER_QUERY = 50;
+const PARALLEL_QUERIES = 10;
 
-  if (!response.ok) {
-    return [];
+/**
+ * Lists files that sit directly in any of `folderIds` and match `filter`,
+ * asking about 50 folders per request. `complete` is false when some folders
+ * could not be read.
+ */
+async function listChildrenOf(
+  accessToken: string,
+  folderIds: string[],
+  filter: string,
+  fields: string,
+  maxPages?: number,
+): Promise<{ files: DriveFile[]; complete: boolean }> {
+  const queryBatch = async (
+    ids: string[],
+  ): Promise<{ files: DriveFile[]; complete: boolean }> => {
+    const parents = ids.map((id) => `'${id}' in parents`).join(" or ");
+    let files: DriveFile[] | null = null;
+    try {
+      files = await listAllPages<DriveFile>(
+        "files",
+        "files",
+        {
+          q: `(${parents}) and trashed=false${filter}`,
+          fields: `nextPageToken, files(${fields})`,
+          pageSize: "1000",
+          supportsAllDrives: "true",
+          includeItemsFromAllDrives: "true",
+        },
+        accessToken,
+        maxPages,
+      );
+    } catch (err) {
+      // Retries are used up: splitting would only add more requests.
+      logger.warn({ err }, "[Drive] Listing a batch of folders failed");
+      return { files: [], complete: false };
+    }
+    if (files) return { files, complete: true };
+    if (ids.length === 1) return { files: [], complete: false };
+
+    // One unreadable folder makes Google refuse the whole query.
+    const half = Math.ceil(ids.length / 2);
+    const first = await queryBatch(ids.slice(0, half));
+    const second = await queryBatch(ids.slice(half));
+    return {
+      files: [...first.files, ...second.files],
+      complete: first.complete && second.complete,
+    };
+  };
+
+  const valid = folderIds.filter(isDriveId);
+  const batches: string[][] = [];
+  for (let i = 0; i < valid.length; i += PARENTS_PER_QUERY) {
+    batches.push(valid.slice(i, i + PARENTS_PER_QUERY));
+  }
+  const results = await runLimited(batches, PARALLEL_QUERIES, queryBatch);
+  return {
+    files: results.flatMap((result) => result.files),
+    complete: results.every((result) => result.complete),
+  };
+}
+
+const MAX_TREE_DEPTH = 10;
+
+/** The root and every folder below it. `complete` is false after an error. */
+export async function getFolderTree(
+  accessToken: string,
+  rootFolderId: string,
+): Promise<{ folderIds: string[]; complete: boolean }> {
+  const credHash = await getCredentialHash();
+  const cacheKey = `${REDIS_KEYS.FOLDER_TREE}${credHash}:${rootFolderId}`;
+  try {
+    const cachedTree: string[] | null = await kv.get(cacheKey);
+    if (cachedTree) {
+      return { folderIds: cachedTree, complete: true };
+    }
+  } catch (e) {
+    logger.warn({ err: e }, "Failed to get folder tree from cache");
   }
 
-  const data = await response.json();
-  return data.files || [];
+  const seen = new Set<string>([rootFolderId]);
+  let level = [rootFolderId];
+  let complete = true;
+  for (let depth = 0; depth < MAX_TREE_DEPTH && level.length > 0; depth++) {
+    const children = await listChildrenOf(
+      accessToken,
+      level,
+      ` and mimeType='${MIME_TYPES.FOLDER}'`,
+      "id",
+    );
+    complete &&= children.complete;
+    level = [];
+    for (const { id } of children.files) {
+      if (seen.has(id)) continue;
+      seen.add(id);
+      level.push(id);
+    }
+  }
+
+  const folderIds = Array.from(seen);
+  // Searches and access checks would miss folders for as long as it is cached.
+  if (complete) {
+    try {
+      await kv.set(cacheKey, folderIds, { ex: REDIS_TTL.FOLDER_TREE });
+    } catch (e) {
+      logger.warn({ err: e }, "Failed to cache folder tree");
+    }
+  }
+
+  return { folderIds, complete };
 }
 
 export async function getAllDescendantFolders(
   accessToken: string,
   rootFolderId: string,
 ): Promise<string[]> {
-  const credHash = await getCredentialHash();
-  const cacheKey = `${REDIS_KEYS.FOLDER_TREE}${credHash}:${rootFolderId}`;
-  try {
-    const cachedTree: string[] | null = await kv.get(cacheKey);
-    if (cachedTree) {
-      return cachedTree;
-    }
-  } catch (e) {
-    logger.warn({ err: e }, "Failed to get folder tree from cache");
-  }
-
-  const allFolderIds = new Set<string>([rootFolderId]);
-  const queue: [string, number][] = [[rootFolderId, 0]];
-  const MAX_DEPTH = 10;
-
-  while (queue.length > 0) {
-    const [folderId, depth] = queue.shift()!;
-    if (depth >= MAX_DEPTH || !isDriveId(folderId)) {
-      continue;
-    }
-
-    let pageToken: string | null = null;
-    do {
-      const params = new URLSearchParams({
-        q: `'${folderId}' in parents and mimeType='${MIME_TYPES.FOLDER}' and trashed=false`,
-        fields: "nextPageToken, files(id)",
-        pageSize: "1000",
-        supportsAllDrives: "true",
-        includeItemsFromAllDrives: "true",
-      });
-      if (pageToken) params.set("pageToken", pageToken);
-
-      try {
-        const response = await fetchWithRetry(
-          `${GOOGLE_DRIVE_API_BASE_URL}/files?${params.toString()}`,
-          {
-            headers: { Authorization: `Bearer ${accessToken}` },
-            cache: "no-store",
-          },
-        );
-        if (!response.ok) {
-          break;
-        }
-
-        const data: {
-          files?: { id: string }[];
-          nextPageToken?: string | null;
-        } = await response.json();
-
-        if (data.files) {
-          for (const folder of data.files) {
-            if (!allFolderIds.has(folder.id)) {
-              allFolderIds.add(folder.id);
-              queue.push([folder.id, depth + 1]);
-            }
-          }
-        }
-        pageToken = data.nextPageToken ?? null;
-      } catch {
-        pageToken = null;
-      }
-    } while (pageToken);
-  }
-  const folderArray = Array.from(allFolderIds);
-  try {
-    await kv.set(cacheKey, folderArray, { ex: REDIS_TTL.FOLDER_TREE });
-  } catch (e) {
-    logger.warn({ err: e }, "Failed to cache folder tree");
-  }
-
-  return folderArray;
+  return (await getFolderTree(accessToken, rootFolderId)).folderIds;
 }
 
 export async function listFilesFromDrive(
@@ -156,8 +216,8 @@ export async function listFilesFromDrive(
 ) {
   assertDriveId(folderId);
   const credHash = await getCredentialHash();
-  const cacheKey = `${REDIS_KEYS.FOLDER_CONTENT}${credHash}:${folderId}:${pageToken || "first"}`;
-  const memoryCacheKey = `${MEMORY_CACHE_KEYS.FOLDER_CONTENT}${folderId}:${pageToken || "first"}`;
+  const cacheKey = `${REDIS_KEYS.FOLDER_CONTENT}${credHash}:${folderId}:${pageSize}:${pageToken || "first"}`;
+  const memoryCacheKey = `${MEMORY_CACHE_KEYS.FOLDER_CONTENT}${folderId}:${pageSize}:${pageToken || "first"}`;
 
   const fetcher = async () => {
     try {
@@ -240,8 +300,10 @@ export async function listFilesFromDrive(
   return fetcher();
 }
 
+/** Null when the file does not exist or, unless asked for, is in the trash. */
 export async function getFileDetailsFromDrive(
   fileId: string,
+  { includeTrashed = false }: { includeTrashed?: boolean } = {},
 ): Promise<DriveFile | null> {
   // Not a Drive id means not a Drive file; never put it in the URL.
   if (!isDriveId(fileId)) return null;
@@ -294,12 +356,14 @@ export async function getFileDetailsFromDrive(
     return fileDetails;
   };
 
-  return memoryCache.getWithSWR(
+  const details = await memoryCache.getWithSWR(
     memoryCacheKey,
     fetcher,
     CACHE_TTL.FILE_DETAILS,
     CACHE_TTL.FILE_DETAILS / 2,
   );
+  // Deleted files go to the trash, where Google still serves them by id.
+  return details?.trashed && !includeTrashed ? null : details;
 }
 
 export async function getFolderPath(
@@ -423,94 +487,82 @@ export async function getFolderPath(
   return path;
 }
 
-export async function searchFilesInFolder(
+// shortcut: at most 3000 matches per 50 folders, raise when searches need more
+const MAX_SEARCH_PAGES = 3;
+
+export async function searchFilesInFolders(
   accessToken: string,
-  folderId: string,
+  folderIds: string[],
   searchTerm: string,
   queryField: string,
   mimeQuery: string,
   dateQuery: string,
-): Promise<DriveFile[]> {
-  assertDriveId(folderId);
-  const sanitizedSearchTerm = escapeDriveQueryValue(searchTerm);
-  let driveQuery = "trashed=false";
-  if (sanitizedSearchTerm) {
-    driveQuery += ` and ${queryField} contains '${sanitizedSearchTerm}'`;
-  }
-  driveQuery += ` and '${folderId}' in parents`;
-  driveQuery += mimeQuery;
-  driveQuery += dateQuery;
-
-  const params = new URLSearchParams({
-    q: driveQuery,
-    fields:
-      "files(id, name, mimeType, size, modifiedTime, createdTime, webViewLink, thumbnailLink, hasThumbnail, parents)",
-    pageSize: "1000",
-    supportsAllDrives: "true",
-    includeItemsFromAllDrives: "true",
-  });
-
-  const response = await fetchWithRetry(
-    `${GOOGLE_DRIVE_API_BASE_URL}/files?${params.toString()}`,
-    {
-      headers: { Authorization: `Bearer ${accessToken}` },
-      cache: "no-store",
-    },
+): Promise<{ files: DriveFile[]; complete: boolean }> {
+  const term = escapeDriveQueryValue(searchTerm);
+  return listChildrenOf(
+    accessToken,
+    folderIds,
+    `${term ? ` and ${queryField} contains '${term}'` : ""}${mimeQuery}${dateQuery}`,
+    "id, name, mimeType, size, modifiedTime, createdTime, webViewLink, thumbnailLink, hasThumbnail, parents",
+    MAX_SEARCH_PAGES,
   );
-
-  if (!response.ok) {
-    return [];
-  }
-
-  const data = await response.json();
-  return (data.files || []) as DriveFile[];
 }
 
-export async function listTrashedFiles() {
+/** Trashed items whose folder is inside one of `rootIds` (all when empty). */
+export async function listTrashedFiles(
+  rootIds: Iterable<string>,
+): Promise<DriveFile[]> {
   const accessToken = await getAccessToken();
-  const params = new URLSearchParams({
-    q: "trashed=true",
-    fields:
-      "files(id, name, mimeType, size, modifiedTime, createdTime, webViewLink, thumbnailLink, hasThumbnail, parents, trashed)",
-    pageSize: "100",
-    orderBy: "modifiedTime desc",
-    supportsAllDrives: "true",
-    includeItemsFromAllDrives: "true",
-  });
-
-  const response = await fetchWithRetry(
-    `${GOOGLE_DRIVE_API_BASE_URL}/files?${params.toString()}`,
+  const files = await listAllPages<DriveFile>(
+    "files",
+    "files",
     {
-      headers: { Authorization: `Bearer ${accessToken}` },
-      cache: "no-store",
+      q: "trashed=true",
+      fields:
+        "nextPageToken, files(id, name, mimeType, size, modifiedTime, createdTime, webViewLink, thumbnailLink, hasThumbnail, parents, trashed)",
+      pageSize: "1000",
+      orderBy: "modifiedTime desc",
+      supportsAllDrives: "true",
+      includeItemsFromAllDrives: "true",
     },
+    accessToken,
   );
+  if (!files) throw new Error("Failed to fetch trash");
 
-  if (!response.ok) throw new Error("Failed to fetch trash");
-  const data = await response.json();
-  return (data.files || []).map((file: unknown) => {
-    const driveFile = file as DriveFile;
-    return {
-      ...driveFile,
-      isFolder: driveFile.mimeType === MIME_TYPES.FOLDER,
-    };
-  });
+  const folders = new Set<string>();
+  for (const rootId of rootIds) {
+    for (const id of await getAllDescendantFolders(accessToken, rootId)) {
+      folders.add(id);
+    }
+  }
+
+  return files
+    .filter(
+      (file) =>
+        folders.size === 0 || file.parents?.some((id) => folders.has(id)),
+    )
+    .map((file) => ({
+      ...file,
+      isFolder: file.mimeType === MIME_TYPES.FOLDER,
+    }));
 }
 
 export async function listFileRevisions(
   fileId: string,
 ): Promise<DriveRevision[]> {
   assertDriveId(fileId);
-  const accessToken = await getAccessToken();
-  const response = await fetch(
-    `${GOOGLE_DRIVE_API_BASE_URL}/files/${fileId}/revisions?fields=revisions(id,modifiedTime,keepForever,size,originalFilename,lastModifyingUser)`,
+  const revisions = await listAllPages<DriveRevision>(
+    `files/${fileId}/revisions`,
+    "revisions",
     {
-      headers: { Authorization: `Bearer ${accessToken}` },
+      fields:
+        "nextPageToken, revisions(id,modifiedTime,keepForever,size,originalFilename,lastModifyingUser)",
+      pageSize: "1000",
     },
+    await getAccessToken(),
   );
-  if (!response.ok) throw new Error("Failed to list revisions");
-  const data = await response.json();
-  return data.revisions || [];
+  if (!revisions) throw new Error("Failed to list revisions");
+  return revisions;
 }
 
 export async function fetchMetadata(

@@ -77,7 +77,7 @@ describe("lib/drive/client", () => {
     });
 
     it("returns non-retryable error responses directly", async () => {
-      const mockResponse = { ok: false, status: 403 };
+      const mockResponse = new Response("{}", { status: 403 });
       global.fetch = vi.fn().mockResolvedValue(mockResponse);
 
       const result = await fetchWithRetry(
@@ -89,6 +89,40 @@ describe("lib/drive/client", () => {
 
       expect(result.status).toBe(403);
       expect(fetch).toHaveBeenCalledTimes(1);
+    });
+
+    it("retries a 403 only when it is a rate limit", async () => {
+      global.fetch = vi
+        .fn()
+        .mockResolvedValueOnce(
+          Response.json(
+            { error: { errors: [{ reason: "userRateLimitExceeded" }] } },
+            { status: 403 },
+          ),
+        )
+        .mockResolvedValueOnce(new Response("{}"));
+
+      const result = await fetchWithRetry("https://api.test.com", {}, 3, 1);
+
+      expect(result.ok).toBe(true);
+      expect(fetch).toHaveBeenCalledTimes(2);
+    });
+
+    it("sets a time limit and tries only once more after a timeout", async () => {
+      global.fetch = vi
+        .fn()
+        .mockRejectedValue(
+          Object.assign(new Error("slow"), { name: "TimeoutError" }),
+        );
+
+      await expect(
+        fetchWithRetry("https://api.test.com", {}, 5, 1),
+      ).rejects.toThrow("slow");
+
+      expect(fetch).toHaveBeenCalledTimes(2);
+      expect(vi.mocked(fetch).mock.calls[0][1]?.signal).toBeInstanceOf(
+        AbortSignal,
+      );
     });
 
     it("throws after exhausting retries on network error", async () => {

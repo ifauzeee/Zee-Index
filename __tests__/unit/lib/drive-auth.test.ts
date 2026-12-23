@@ -107,6 +107,45 @@ describe("lib/drive/auth", () => {
       );
     });
 
+    it("shares one refresh between simultaneous requests", async () => {
+      (kv.get as any).mockResolvedValue(null);
+      (getAppCredentials as any).mockResolvedValue({
+        clientId: "id",
+        clientSecret: "secret",
+        refreshToken: "shared-refresh-token",
+      });
+      global.fetch = vi
+        .fn()
+        .mockImplementation(async () =>
+          Response.json({ access_token: "one", expires_in: 3600 }),
+        );
+
+      const tokens = await Promise.all([
+        getAccessToken(),
+        getAccessToken(),
+        getAccessToken(),
+      ]);
+
+      expect(tokens).toEqual(["one", "one", "one"]);
+      expect(global.fetch).toHaveBeenCalledTimes(1);
+      await getAccessToken();
+      expect(global.fetch).toHaveBeenCalledTimes(2);
+    });
+
+    it("reports an HTML error page as a failed login", async () => {
+      (kv.get as any).mockResolvedValue(null);
+      (getAppCredentials as any).mockResolvedValue({
+        clientId: "id",
+        clientSecret: "secret",
+        refreshToken: "token",
+      });
+      global.fetch = vi
+        .fn()
+        .mockResolvedValue(new Response("<html>", { status: 502 }));
+
+      await expect(getAccessToken()).rejects.not.toBeInstanceOf(SyntaxError);
+    });
+
     it("throws error when app is not configured", async () => {
       (kv.get as any).mockResolvedValue(null);
       (getAppCredentials as any).mockResolvedValue(null);
