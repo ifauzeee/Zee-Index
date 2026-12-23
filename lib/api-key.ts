@@ -2,6 +2,7 @@ import { db } from "@/lib/db";
 import { kv } from "@/lib/kv";
 import { REDIS_KEYS } from "@/lib/constants";
 import { logger } from "@/lib/logger";
+import { apiKeyCheckLimiter } from "@/lib/ratelimit";
 
 const KEY_PREFIX_LEN = 8;
 const KEY_CACHE_TTL = 300; // 5 min
@@ -63,9 +64,13 @@ function cacheIndexKeyFor(keyId: string): string {
  * The cache is keyed by a hash of the whole key. It used to be keyed by the
  * 8-character prefix, so after one valid use any token sharing that prefix
  * was accepted without a hash check (audit Z2-09).
+ *
+ * With `clientIp`, keys missing from the cache are limited per address, so
+ * guessing cannot load the database.
  */
 export async function validateApiKey(
   rawKey: string,
+  clientIp?: string,
 ): Promise<ApiKeyData | null> {
   const prefix = rawKey.slice(0, KEY_PREFIX_LEN);
   const cacheKey = cacheKeyFor(await hashForCache(rawKey));
@@ -85,6 +90,10 @@ export async function validateApiKey(
     }
   } catch {
     // Cache miss — proceed to DB
+  }
+
+  if (clientIp && !(await apiKeyCheckLimiter.check(clientIp)).success) {
+    return null;
   }
 
   // Slow path: DB lookup by prefix, then verify the whole key.

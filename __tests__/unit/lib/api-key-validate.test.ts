@@ -1,7 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import bcrypt from "bcryptjs";
 
-const { store, mockFindUnique, mockUpdate } = vi.hoisted(() => ({
+const { store, mockFindUnique, mockUpdate, mockCheck } = vi.hoisted(() => ({
+  mockCheck: vi.fn(),
   store: new Map<string, unknown>(),
   mockFindUnique: vi.fn(),
   mockUpdate: vi.fn(),
@@ -20,6 +21,9 @@ vi.mock("@/lib/kv", () => ({
     },
   },
 }));
+vi.mock("@/lib/ratelimit", () => ({
+  apiKeyCheckLimiter: { check: mockCheck },
+}));
 vi.mock("@/lib/db", () => ({
   db: { apiKey: { findUnique: mockFindUnique, update: mockUpdate } },
 }));
@@ -33,6 +37,7 @@ describe("validateApiKey (Z2-09)", () => {
   beforeEach(async () => {
     vi.clearAllMocks();
     store.clear();
+    mockCheck.mockResolvedValue({ success: true });
     mockUpdate.mockResolvedValue({});
     mockFindUnique.mockResolvedValue({
       id: "key-1",
@@ -52,6 +57,16 @@ describe("validateApiKey (Z2-09)", () => {
       permissions: ["files:read"],
     });
     expect(await validateApiKey(KEY)).not.toBeNull();
+    expect(mockFindUnique).toHaveBeenCalledTimes(1);
+  });
+
+  it("skips the database for an address that tried too many keys", async () => {
+    await validateApiKey(KEY, "203.0.113.9");
+    mockCheck.mockResolvedValue({ success: false });
+
+    expect(await validateApiKey(SAME_PREFIX_KEY, "203.0.113.9")).toBeNull();
+    // A key that was checked recently keeps working from the same address.
+    expect(await validateApiKey(KEY, "203.0.113.9")).not.toBeNull();
     expect(mockFindUnique).toHaveBeenCalledTimes(1);
   });
 

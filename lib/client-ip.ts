@@ -1,3 +1,5 @@
+import { BlockList, isIP, isIPv6 } from "node:net";
+
 const CLOUDFLARE_RANGES = [
   "173.245.48.0/20",
   "103.21.244.0/22",
@@ -23,43 +25,15 @@ const CLOUDFLARE_RANGES = [
   "2c0f:f248::/32",
 ];
 
-function parseIpv4(value: string): number[] | null {
-  const parts = value.split(".");
-  if (parts.length !== 4) return null;
-  const octets = parts.map((p) => (/^\d{1,3}$/.test(p) ? Number(p) : NaN));
-  if (octets.some((n) => Number.isNaN(n) || n > 255)) return null;
-  return octets;
+const cloudflare = new BlockList();
+for (const range of CLOUDFLARE_RANGES) {
+  const [base, bits] = range.split("/");
+  cloudflare.addSubnet(base, Number(bits), isIPv6(base) ? "ipv6" : "ipv4");
 }
 
-/** True when `ip` is inside the given CIDR ranges (IPv4; IPv6 by prefix). */
 function isInCloudflareRange(ip: string): boolean {
-  const ipv4 = parseIpv4(ip);
-  for (const range of CLOUDFLARE_RANGES) {
-    const [base, bitsRaw] = range.split("/");
-    const bits = Number(bitsRaw);
-    if (ipv4 && parseIpv4(base) && !base.includes(":")) {
-      const target = parseIpv4(base)!;
-      const mask = bits === 0 ? 0 : (~0 << (32 - bits)) >>> 0;
-      const toInt = (o: number[]) =>
-        ((o[0] << 24) | (o[1] << 16) | (o[2] << 8) | o[3]) >>> 0;
-      if ((toInt(ipv4) & mask) >>> 0 === (toInt(target) & mask) >>> 0) {
-        return true;
-      }
-    } else if (!ipv4 && base.includes(":")) {
-      // IPv6: compare the leading hextets that the prefix covers.
-      const normalize = (v: string) => v.toLowerCase().split(":");
-      const a = normalize(ip);
-      const b = normalize(base);
-      const fullHextets = Math.floor(bits / 16);
-      if (
-        a.length >= fullHextets &&
-        b.slice(0, fullHextets).every((h, i) => a[i] === h)
-      ) {
-        return true;
-      }
-    }
-  }
-  return false;
+  const version = isIP(ip);
+  return version !== 0 && cloudflare.check(ip, version === 6 ? "ipv6" : "ipv4");
 }
 
 /**

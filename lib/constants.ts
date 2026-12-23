@@ -130,4 +130,9 @@ export const RATE_LIMITS = {
     LIMIT: 1000,
     WINDOW: 60,
   },
+  /** Keys not checked recently, per IP; a valid one counts once per 5 min. */
+  API_KEY_CHECK: {
+    LIMIT: 30,
+    WINDOW: 60,
+  },
 } as const;

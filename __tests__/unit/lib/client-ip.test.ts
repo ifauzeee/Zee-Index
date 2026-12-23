@@ -62,4 +62,14 @@ describe("lib/client-ip", () => {
       ),
     ).toBe("2001:db8::5");
   });
+
+  it("compares IPv6 ranges bit by bit", () => {
+    const via = (edge: string) =>
+      getClientIp(new Headers({ "x-forwarded-for": `203.0.113.9, ${edge}` }));
+
+    // 2a06:98c0::/29 ends at 2a06:98c7.
+    expect(via("2a06:98c7::1")).toBe("203.0.113.9");
+    expect(via("2a06:98c8::1")).toBe("2a06:98c8::1");
+    expect(via("2a06:1::1")).toBe("2a06:1::1");
+  });
 });
