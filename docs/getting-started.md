@@ -82,7 +82,7 @@ NEXT_PUBLIC_ROOT_FOLDER_ID="root"    # or a folder ID, see below
 
 `NEXT_PUBLIC_ROOT_FOLDER_ID` is the Drive folder Zee-Index shows as its root. Use `root` for the whole drive, or the ID from a folder URL: in `https://drive.google.com/drive/folders/1AbCdEf...`, the ID is `1AbCdEf...`.
 
-> `NEXT_PUBLIC_*` values are baked into the browser bundle at build time. After changing one, rebuild with `docker compose up -d --build`.
+> `NEXT_PUBLIC_*` values are baked into the browser bundle at build time. After changing one, rebuild with `docker compose up -d --build`. The root folder ID is read at startup instead, so `docker compose up -d` is enough for it.
 
 ## 5. Start the stack
 

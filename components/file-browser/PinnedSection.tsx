@@ -1,5 +1,6 @@
 "use client";
 
+import { useRootFolderId } from "@/components/providers/RootFolderProvider";
 import Link from "next/link";
 import { Pin, Folder, PinOff, ChevronRight } from "lucide-react";
 import { motion } from "framer-motion";
@@ -12,7 +13,7 @@ export default function PinnedSection() {
   const { data: pinnedFolders = [] } = usePinnedFoldersQuery();
   const { currentFolderId, shareToken } = useAppStore();
   const t = useTranslations("PinnedSection");
-  const rootId = process.env.NEXT_PUBLIC_ROOT_FOLDER_ID;
+  const rootId = useRootFolderId();
 
   const isRoot =
     !currentFolderId ||

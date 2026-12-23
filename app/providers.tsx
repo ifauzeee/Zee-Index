@@ -5,12 +5,14 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import dynamic from "next/dynamic";
 import { useState } from "react";
 import { ThemeProvider } from "@/components/providers/ThemeProvider";
+import { RootFolderProvider } from "@/components/providers/RootFolderProvider";
 import { ModalProvider } from "@/components/providers/ModalProvider";
 import { AppInitializer } from "@/components/providers/AppInitializer";
 
 type Props = {
   children?: React.ReactNode;
   nonce?: string;
+  rootFolderId: string;
 };
 
 const ReactQueryDevtools = dynamic(
@@ -19,7 +21,7 @@ const ReactQueryDevtools = dynamic(
   { ssr: false },
 );
 
-export function Providers({ children, nonce }: Props) {
+export function Providers({ children, nonce, rootFolderId }: Props) {
   const [queryClient] = useState(
     () =>
       new QueryClient({
@@ -45,7 +47,11 @@ export function Providers({ children, nonce }: Props) {
           nonce={nonce}
         >
           <AppInitializer>
-            <ModalProvider>{children}</ModalProvider>
+            <ModalProvider>
+              <RootFolderProvider value={rootFolderId}>
+                {children}
+              </RootFolderProvider>
+            </ModalProvider>
           </AppInitializer>
         </ThemeProvider>
         {process.env.NODE_ENV === "development" && (

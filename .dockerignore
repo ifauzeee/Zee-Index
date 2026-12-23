@@ -87,3 +87,6 @@ bundle-analyzer
 
 # Local DB backups (generated at runtime)
 backups
+
+# Files of the local storage root (mounted at runtime)
+storage
