@@ -69,6 +69,7 @@ export default function FileDetail(props: FileDetailProps) {
     canShowAuthor: controller.canShowAuthor,
     tags: controller.fileTags,
     directLink: controller.directLink,
+    accessToken: controller.bestToken,
     onAddTag: controller.addTag,
     onRemoveTag: controller.removeTag,
     onCopyLink: controller.handleCopyLink,
@@ -111,7 +112,7 @@ export default function FileDetail(props: FileDetailProps) {
           case "ebook":
             return <EbookPreview src={controller.directLink} />;
           case "markdown":
-            if (controller.showTextPreview && controller.textContent) {
+            if (controller.showTextPreview && controller.textContent !== null) {
               return (
                 <div className="w-full h-full overflow-y-auto">
                   <MarkdownViewer content={controller.textContent} />

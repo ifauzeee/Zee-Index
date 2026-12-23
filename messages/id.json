@@ -182,7 +182,7 @@
     "emptyFile": "File kosong tidak bisa diunggah"
   },
   "MoveModal": {
-    "title": "Pindahkan {itemName}",
+    "title": "Pindahkan <b>{itemName}</b>",
     "selectDest": "Pilih folder tujuan:",
     "noSubfolders": "Tidak ada subfolder",
     "cancel": "Batal",
@@ -221,7 +221,8 @@
     "previewDocument": "Pratinjau Dokumen",
     "toggleInfoPanel": "Alihkan Panel Informasi",
     "previousFile": "Berkas Sebelumnya",
-    "nextFile": "Berkas Berikutnya"
+    "nextFile": "Berkas Berikutnya",
+    "loadFailed": "Gagal memuat isi file"
   },
   "RenameModal": {
     "title": "Ganti Nama File",
@@ -288,7 +289,8 @@
     "saveError": "Gagal menyimpan gambar",
     "success": "Gambar berhasil disimpan!",
     "zoom": "Zoom",
-    "rotation": "Rotasi"
+    "rotation": "Rotasi",
+    "unsupportedType": "Jenis gambar ini tidak bisa disimpan setelah diedit. Gunakan JPEG, PNG, atau WebP."
   },
   "FileRevisionsModal": {
     "title": "Riwayat Versi: {fileName}",

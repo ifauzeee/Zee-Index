@@ -182,7 +182,7 @@
     "emptyFile": "無法上傳空白檔案"
   },
   "MoveModal": {
-    "title": "移動 {itemName}",
+    "title": "移動 <b>{itemName}</b>",
     "selectDest": "選取目的資料夾：",
     "noSubfolders": "沒有子資料夾",
     "cancel": "取消",
@@ -221,7 +221,8 @@
     "previewDocument": "預覽文件",
     "toggleInfoPanel": "切換資訊面板",
     "previousFile": "上一個檔案",
-    "nextFile": "下一個檔案"
+    "nextFile": "下一個檔案",
+    "loadFailed": "載入檔案內容失敗"
   },
   "RenameModal": {
     "title": "重新命名檔案",
@@ -288,7 +289,8 @@
     "saveError": "儲存圖片失敗",
     "success": "圖片已成功儲存！",
     "zoom": "縮放",
-    "rotation": "旋轉"
+    "rotation": "旋轉",
+    "unsupportedType": "此圖片類型無法在編輯後儲存，請使用 JPEG、PNG 或 WebP。"
   },
   "FileRevisionsModal": {
     "title": "版本紀錄：{fileName}",

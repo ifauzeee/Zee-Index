@@ -182,7 +182,7 @@
     "emptyFile": "Empty files cannot be uploaded"
   },
   "MoveModal": {
-    "title": "Move {itemName}",
+    "title": "Move <b>{itemName}</b>",
     "selectDest": "Select destination folder:",
     "noSubfolders": "No subfolders",
     "cancel": "Cancel",
@@ -221,7 +221,8 @@
     "previewDocument": "Preview Document",
     "toggleInfoPanel": "Toggle Info Panel",
     "previousFile": "Previous File",
-    "nextFile": "Next File"
+    "nextFile": "Next File",
+    "loadFailed": "Failed to load the file content"
   },
   "RenameModal": {
     "title": "Rename File",
@@ -288,7 +289,8 @@
     "saveError": "Failed to save image",
     "success": "Image saved successfully!",
     "zoom": "Zoom",
-    "rotation": "Rotation"
+    "rotation": "Rotation",
+    "unsupportedType": "This image type cannot be saved after editing. Use JPEG, PNG or WebP."
   },
   "FileRevisionsModal": {
     "title": "Version History: {fileName}",
