@@ -553,7 +553,9 @@
     "uploadFailed": "Gagal mengunggah sebagian file. Silakan coba lagi.",
     "poweredBy": "Powered by Zee-Index",
     "senderSubfolder": "Nama Pengirim / Subfolder (Opsional)",
-    "senderSubfolderPlaceholder": "Contoh: Budi Santoso atau Tugas-1"
+    "senderSubfolderPlaceholder": "Contoh: Budi Santoso atau Tugas-1",
+    "emptyFile": "File kosong tidak bisa diunggah",
+    "fileFailed": "Gagal"
   },
   "TrashPage": {
     "accessDenied": "Akses Ditolak: Halaman ini khusus Admin",

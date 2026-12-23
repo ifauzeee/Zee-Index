@@ -553,7 +553,9 @@
     "uploadFailed": "部分檔案上傳失敗，請再試一次。",
     "poweredBy": "由 Zee-Index 提供技術支援",
     "senderSubfolder": "寄件者名稱 / 子資料夾（選填）",
-    "senderSubfolderPlaceholder": "範例：Budi Santoso 或 Assignment-1"
+    "senderSubfolderPlaceholder": "範例：Budi Santoso 或 Assignment-1",
+    "emptyFile": "無法上傳空白檔案",
+    "fileFailed": "失敗"
   },
   "TrashPage": {
     "accessDenied": "存取被拒：此頁面僅限管理員",

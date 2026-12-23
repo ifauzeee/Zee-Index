@@ -553,7 +553,9 @@
     "uploadFailed": "Failed to upload some files. Please try again.",
     "poweredBy": "Powered by Zee-Index",
     "senderSubfolder": "Sender Name / Subfolder (Optional)",
-    "senderSubfolderPlaceholder": "Example: Budi Santoso or Assignment-1"
+    "senderSubfolderPlaceholder": "Example: Budi Santoso or Assignment-1",
+    "emptyFile": "Empty files cannot be uploaded",
+    "fileFailed": "Failed"
   },
   "TrashPage": {
     "accessDenied": "Access Denied: This page is for Admins only",
