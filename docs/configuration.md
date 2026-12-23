@@ -27,23 +27,24 @@ Zee-Index is configured in two places:
 
 - **Validation.** At startup, `lib/env.ts` validates the variables with Zod. In production, an invalid value, a missing admin password, or an `ADMIN_PASSWORD` or `CRON_SECRET` that an older `.env.example` shipped stops the process with a list of problems. In development it only logs them. `SKIP_ENV_VALIDATION=true` turns validation off. Use it only for builds without a real `.env`.
 - **Warnings.** Missing `REDIS_URL`, SMTP, or (in production) `CRON_SECRET`, and a plaintext `ADMIN_PASSWORD` in production, are logged as warnings.
-- **`NEXT_PUBLIC_*`** variables are compiled into the browser bundle. In Docker they are build arguments, so change them and run `docker compose up -d --build`, not just a restart.
+- **`NEXT_PUBLIC_*`** variables are compiled into the browser bundle. In Docker they are build arguments, so change them and run `docker compose up -d --build`, not just a restart. `NEXT_PUBLIC_ROOT_FOLDER_ID` is the exception: Docker images read it when the app starts, so `docker compose up -d` is enough.
 - **Docker Compose** expands `$name` inside values of `.env`. Keep `$` out of values, or write it as `$$` if Compose is the only consumer.
 - **Secrets** are never returned by any API. The admin panel only shows masked summaries.
 
 ## Core
 
-| Variable                | Required | Default     | Description                                                                                                                                                  |
-| ----------------------- | -------- | ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `NEXTAUTH_URL`          | Yes      | —           | Public URL of the app, e.g. `https://files.example.com`. Used for auth callbacks and absolute links. Must be a valid URL.                                    |
-| `NEXTAUTH_SECRET`       | Yes      | —           | Signs session JWTs and derives the setup token. **Min 32 characters.** Changing it signs everyone out.                                                       |
-| `SHARE_SECRET_KEY`      | Yes      | —           | Signs share-link and download tokens. **Min 32 characters.** Changing it invalidates every existing share link.                                              |
-| `NEXT_PUBLIC_APP_NAME`  | No       | `Zee Index` | Default name in titles and share/OG pages. Overridden by **Admin → Branding → App name**.                                                                    |
-| `ALLOW_SEARCH_INDEXING` | No       | `false`     | `true` lets search engines index the public pages. Otherwise `/robots.txt` and a `noindex` tag keep them out. Link previews in chats work either way.        |
-| `LOG_LEVEL`             | No       | `info`      | Pino level: `debug`, `info`, `warn`, `error`. JSON logs in production, pretty logs in development.                                                           |
-| `ALLOWED_ORIGINS`       | No       | (empty)     | Comma-separated origins allowed to call `/api/download` cross-site. Empty allows all.                                                                        |
-| `DOWNLOAD_TIMEOUT_MS`   | No       | `60000`     | Timeout for proxied downloads from storage providers, in milliseconds.                                                                                       |
-| `SETUP_TOKEN`           | No       | derived     | Token required to finish first-run `/setup` (min 16 characters). When empty, one is derived from `NEXTAUTH_SECRET` and logged while the app is unconfigured. |
+| Variable                   | Required | Default     | Description                                                                                                                                                                                   |
+| -------------------------- | -------- | ----------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `NEXTAUTH_URL`             | Yes      | —           | Public URL of the app, e.g. `https://files.example.com`. Used for auth callbacks and absolute links. Changes sent from pages on any other origin are refused. Must be a valid URL.            |
+| `NEXTAUTH_SECRET`          | Yes      | —           | Signs session JWTs and derives the setup token. **Min 32 characters.** Changing it signs everyone out.                                                                                        |
+| `SHARE_SECRET_KEY`         | Yes      | —           | Signs share-link and download tokens. **Min 32 characters.** Changing it invalidates every existing share link.                                                                               |
+| `NEXT_PUBLIC_APP_NAME`     | No       | `Zee Index` | Default name in titles and share/OG pages. Overridden by **Admin → Branding → App name**.                                                                                                     |
+| `ALLOW_SEARCH_INDEXING`    | No       | `false`     | `true` lets search engines index the public pages. Otherwise `/robots.txt` and a `noindex` tag keep them out. Link previews in chats work either way.                                         |
+| `SHARE_SENSITIVE_KEYWORDS` | No       | built-in    | Comma-separated words. A file whose name contains one can only be shared with "Login required". Empty uses the built-in list (`invoice`, `password`, `ktp`, ...), `none` turns the check off. |
+| `LOG_LEVEL`                | No       | `info`      | Pino level: `debug`, `info`, `warn`, `error`. JSON logs in production, pretty logs in development.                                                                                            |
+| `ALLOWED_ORIGINS`          | No       | (empty)     | Comma-separated origins allowed to call `/api/download` cross-site. Empty allows all.                                                                                                         |
+| `DOWNLOAD_TIMEOUT_MS`      | No       | `60000`     | Timeout for proxied downloads from storage providers, in milliseconds.                                                                                                                        |
+| `SETUP_TOKEN`              | No       | derived     | Token required to finish first-run `/setup` (min 16 characters). When empty, one is derived from `NEXTAUTH_SECRET` and logged while the app is unconfigured.                                  |
 
 ## Admin sign-in
 
