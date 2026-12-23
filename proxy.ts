@@ -92,9 +92,9 @@ export function createContentSecurityPolicy(
   nonce: string,
   options?: { allowUnsafeEval?: boolean },
 ): string {
-  // unsafe-eval is needed by recharts (new Function() for tooltip rendering).
-  // Omit only if no chart library requires it.
-  const allowUnsafeEval = options?.allowUnsafeEval ?? true;
+  // Only React's development build evaluates strings.
+  const allowUnsafeEval =
+    options?.allowUnsafeEval ?? process.env.NODE_ENV !== "production";
   const scriptEval = allowUnsafeEval ? " 'unsafe-eval'" : "";
 
   return [
