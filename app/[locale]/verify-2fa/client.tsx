@@ -5,6 +5,7 @@ import { safeCallbackUrl } from "@/lib/safe-callback";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useSession } from "next-auth/react";
 import { useTranslations } from "next-intl";
+import { useApiError } from "@/hooks/useApiError";
 import { motion } from "framer-motion";
 import { AlertCircle, Loader2, ShieldCheck } from "lucide-react";
 
@@ -18,6 +19,7 @@ export function Verify2FAClient() {
   const { update, status } = useSession();
 
   const t = useTranslations("Auth");
+  const apiError = useApiError();
 
   // 6 digits from the app, or a 10-digit recovery code.
   const isComplete = code.length === 6 || code.length === 10;
@@ -47,7 +49,7 @@ export function Verify2FAClient() {
       const data = await res.json();
 
       if (!res.ok) {
-        throw new Error(data.error || t("verifyFailed"));
+        throw new Error(apiError(data, t("verifyFailed")));
       }
 
       await update({ twoFactorVerified: true });

@@ -20,6 +20,7 @@ import {
 } from "lucide-react";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useFormatter, useTranslations } from "next-intl";
+import { useApiError } from "@/hooks/useApiError";
 import { getErrorMessage } from "@/lib/errors";
 
 interface FolderAccess {
@@ -38,6 +39,7 @@ interface AccessRequest {
 export default function UserFolderAccessManager() {
   const { addToast } = useAppStore();
   const t = useTranslations("UserFolderAccessManager");
+  const apiError = useApiError();
   const format = useFormatter();
   const { confirm } = useConfirm();
   const [permissions, setPermissions] = useState<Record<string, string[]>>({});
@@ -91,9 +93,9 @@ export default function UserFolderAccessManager() {
         body: JSON.stringify(newAccess),
       });
       const result = await response.json();
-      if (!response.ok) throw new Error(result.error);
+      if (!response.ok) throw new Error(apiError(result, t("processFailed")));
 
-      addToast({ message: result.message, type: "success" });
+      addToast({ message: t("accessGranted"), type: "success" });
       setNewAccess({ folderId: "", email: "" });
       fetchData();
     } catch (error: unknown) {

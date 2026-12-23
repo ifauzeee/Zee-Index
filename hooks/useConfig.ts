@@ -2,6 +2,7 @@
 
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
+import { useApiError } from "@/hooks/useApiError";
 import { getErrorMessage } from "@/lib/errors";
 import { useAppStore } from "@/lib/store";
 import type { AppConfig } from "@/lib/app-config.shared";
@@ -60,6 +61,7 @@ export function useAdminConfigQuery() {
 
 export function useUpdateConfigMutation() {
   const t = useTranslations("AdminPage");
+  const apiError = useApiError();
   const queryClient = useQueryClient();
   const addToast = useAppStore((state) => state.addToast);
 
@@ -72,7 +74,7 @@ export function useUpdateConfigMutation() {
       });
       if (!response.ok) {
         const result = await response.json().catch(() => ({}));
-        throw new Error(result.error || t("configSaveFailed"));
+        throw new Error(apiError(result, t("configSaveFailed")));
       }
       const result = await response.json();
       return result.config as AppConfig;

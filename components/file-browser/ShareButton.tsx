@@ -8,6 +8,7 @@ import { useAddShareLinkMutation } from "@/hooks/useShareLinks";
 import { motion, AnimatePresence } from "framer-motion";
 import type { DriveFile } from "@/lib/drive";
 import { useTranslations } from "next-intl";
+import { useApiError } from "@/hooks/useApiError";
 import { isWatermarkTextSupported } from "@/lib/watermark-text";
 import { cn } from "@/lib/utils";
 import { SecurityPolicies, DurationSettings } from "./share/ShareModalContent";
@@ -30,6 +31,7 @@ export default function ShareButton({
   onClose,
 }: ShareButtonProps) {
   const t = useTranslations("ShareButton");
+  const apiError = useApiError();
   const [internalIsOpen, setInternalIsOpen] = useState(false);
   const { addToast } = useAppStore();
   const user = useUser();
@@ -120,7 +122,7 @@ export default function ShareButton({
 
       if (!response.ok) {
         const errorData = await response.json();
-        throw new Error(errorData.error || t("createError"));
+        throw new Error(apiError(errorData, t("createError")));
       }
 
       const { shareableUrl, newShareLink } = await response.json();

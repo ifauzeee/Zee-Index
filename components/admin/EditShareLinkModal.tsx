@@ -5,6 +5,7 @@ import { Edit, Loader2 } from "lucide-react";
 import { useAppStore, ShareLink } from "@/lib/store";
 import { useUpdateShareLinkMutation } from "@/hooks/useShareLinks";
 import { useTranslations } from "next-intl";
+import { useApiError } from "@/hooks/useApiError";
 import { isWatermarkTextSupported } from "@/lib/watermark-text";
 import ModalShell from "@/components/ui/ModalShell";
 
@@ -20,6 +21,7 @@ export default function EditShareLinkModal({
   const { addToast } = useAppStore();
   const updateShareLink = useUpdateShareLinkMutation();
   const t = useTranslations("AdminPage");
+  const apiError = useApiError();
 
   const [editLoginRequired, setEditLoginRequired] = useState(
     link.loginRequired,
@@ -83,7 +85,7 @@ export default function EditShareLinkModal({
 
       const result = await response.json();
       if (!response.ok) {
-        throw new Error(result.error || t("shareLinkUpdateFailed"));
+        throw new Error(apiError(result, t("shareLinkUpdateFailed")));
       }
 
       updateShareLink.mutate(result.updatedShareLink);

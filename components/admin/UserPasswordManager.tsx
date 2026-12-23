@@ -17,9 +17,11 @@ import { cn } from "@/lib/utils";
 import { useAppStore } from "@/lib/store";
 import { useConfirm } from "@/components/providers/ModalProvider";
 import { useTranslations } from "next-intl";
+import { useApiError } from "@/hooks/useApiError";
 
 export default function UserPasswordManager() {
   const t = useTranslations("UserPasswordManager");
+  const apiError = useApiError();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [isChecking, setIsChecking] = useState(false);
@@ -47,7 +49,7 @@ export default function UserPasswordManager() {
           checked: true,
         });
       } else {
-        throw new Error(data.error || t("checkFailed"));
+        throw new Error(apiError(data, t("checkFailed")));
       }
     } catch (error: unknown) {
       const message = error instanceof Error ? error.message : t("checkFailed");
@@ -76,7 +78,7 @@ export default function UserPasswordManager() {
         setPassword("");
         handleCheck(); // Refresh status
       } else {
-        throw new Error(data.error || t("setFailed"));
+        throw new Error(apiError(data, t("setFailed")));
       }
     } catch (error: unknown) {
       const message = error instanceof Error ? error.message : t("setFailed");
@@ -110,7 +112,7 @@ export default function UserPasswordManager() {
           });
           handleCheck(); // Refresh status
         } else {
-          throw new Error(data.error || t("removeFailed"));
+          throw new Error(apiError(data, t("removeFailed")));
         }
       } catch (error: unknown) {
         const message =

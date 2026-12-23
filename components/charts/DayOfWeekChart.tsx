@@ -10,6 +10,7 @@ import {
   ResponsiveContainer,
   CartesianGrid,
 } from "recharts";
+import { useLocale } from "next-intl";
 import type { DayOfWeekDownload } from "@/lib/adminStats";
 
 interface ChartProps {
@@ -17,10 +18,20 @@ interface ChartProps {
 }
 
 const DayOfWeekChart: React.FC<ChartProps> = ({ data }) => {
+  const weekday = new Intl.DateTimeFormat(useLocale(), {
+    weekday: "short",
+    timeZone: "UTC",
+  });
+  // The API lists the days from Sunday; 1 January 2023 was one.
+  const days = data.map((day, index) => ({
+    ...day,
+    name: weekday.format(Date.UTC(2023, 0, 1 + index)),
+  }));
+
   return (
     <ResponsiveContainer width="100%" height={300}>
       <BarChart
-        data={data}
+        data={days}
         margin={{ top: 5, right: 20, left: -20, bottom: 5 }}
       >
         <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />

@@ -18,6 +18,7 @@ import {
 } from "lucide-react";
 import { AnimatePresence } from "framer-motion";
 import { useTranslations } from "next-intl";
+import { useApiError } from "@/hooks/useApiError";
 import { getErrorMessage } from "@/lib/errors";
 import { parseManualDrivesFromEnv } from "@/lib/manual-drives";
 import { logger } from "@/lib/logger";
@@ -39,12 +40,13 @@ interface ScannedDrive {
 
 interface ManualDriveResponse {
   drives: ManualDrive[];
-  error?: string;
+  code?: string;
 }
 
 export default function ManualDrivesManager() {
   const { addToast } = useAppStore();
   const t = useTranslations("ManualDrivesManager");
+  const apiError = useApiError();
   const { confirm } = useConfirm();
   const [dbDrives, setDbDrives] = useState<ManualDrive[]>([]);
   const [isLoading, setIsLoading] = useState(true);
@@ -140,7 +142,7 @@ export default function ManualDrivesManager() {
       });
 
       const data: ManualDriveResponse = await res.json();
-      if (!res.ok) throw new Error(data.error);
+      if (!res.ok) throw new Error(apiError(data, t("addFailed")));
 
       addToast({ message: t("addSuccess"), type: "success" });
       const newDbDrives = data.drives.map((drive) => ({
