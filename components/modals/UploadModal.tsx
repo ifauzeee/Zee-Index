@@ -2,7 +2,7 @@
 
 import { useEffect, useState, useRef } from "react";
 import { AnimatePresence } from "framer-motion";
-import { X, UploadCloud, FolderPlus, FilePlus, Loader2 } from "lucide-react";
+import { UploadCloud, FolderPlus, FilePlus, Loader2 } from "lucide-react";
 import { useAppStore } from "@/lib/store";
 import { cn } from "@/lib/utils";
 import { useScrollLock } from "@/hooks/useScrollLock";
@@ -87,16 +87,8 @@ export default function UploadModal({
           onClose={onClose}
           variant="slideUp"
           className="max-w-lg"
-          showCloseButton={false}
+          title={t("title")}
         >
-          <button
-            onClick={onClose}
-            className="absolute top-3 right-3 text-muted-foreground hover:text-foreground"
-          >
-            <X size={20} />
-          </button>
-          <h3 className="text-lg font-semibold mb-4">{t("title")}</h3>
-
           <div className="space-y-6">
             <div
               className={cn(
@@ -161,12 +153,13 @@ export default function UploadModal({
             <div className="border-t my-4"></div>
 
             <form onSubmit={handleCreateFolder} className="space-y-2">
-              <label className="text-sm font-medium">
+              <label htmlFor="new-folder-name" className="text-sm font-medium">
                 {t("createNewFolder")}
               </label>
               <div className="flex gap-2">
                 <input
                   type="text"
+                  id="new-folder-name"
                   ref={folderNameRef}
                   value={newFolderName}
                   onChange={(e) => setNewFolderName(e.target.value)}

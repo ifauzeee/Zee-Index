@@ -31,6 +31,7 @@ export default function RenameModal({
       <form onSubmit={handleSubmit}>
         <input
           type="text"
+          aria-label={t("nameLabel")}
           value={newName}
           onChange={(e) => setNewName(e.target.value)}
           className="w-full px-3 py-2 rounded-md border bg-background focus:ring-2 focus:ring-ring focus:outline-none"
