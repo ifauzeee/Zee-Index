@@ -60,3 +60,20 @@ it("reports success only when every item was deleted", async () => {
   });
   expect(useAppStore.getState().selectedFiles).toEqual([]);
 });
+
+it("reports copies that failed and keeps only those selected", async () => {
+  global.fetch = vi
+    .fn()
+    .mockResolvedValueOnce({ ok: true })
+    .mockRejectedValueOnce(new Error("offline"));
+
+  render(<BulkActionBar />);
+  fireEvent.click(screen.getByText("copy"));
+  await waitFor(() => expect(addToast).toHaveBeenCalledTimes(2));
+
+  expect(addToast).toHaveBeenLastCalledWith({
+    message: "copyFailed (1/2)",
+    type: "error",
+  });
+  expect(useAppStore.getState().selectedFiles.map((f) => f.id)).toEqual(["b"]);
+});

@@ -2,7 +2,7 @@ import { useState, useCallback } from "react";
 import { useTranslations } from "next-intl";
 import type { DriveFile } from "@/lib/drive";
 import React from "react";
-import { getErrorMessage } from "@/lib/errors";
+import { bulkMove } from "@/lib/bulk-move";
 
 interface UseDragAndDropProps {
   isAdmin: boolean;
@@ -39,35 +39,24 @@ export function useDragAndDrop({
       newParentId: string,
     ) => {
       setIsDropMoving(true);
-      const payload = {
-        fileIds: filesToMove.map((f) => f.id),
-        currentParentId: sourceFolderId || currentFolderId,
+      const { failed, error } = await bulkMove(
+        filesToMove,
         newParentId,
-      };
-
-      try {
-        const response = await fetch("/api/files/bulk-move", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(payload),
-        });
-        const result = await response.json();
-        if (!response.ok && response.status !== 207)
-          throw new Error(result.error || tErr("moveFailed"));
+        sourceFolderId || currentFolderId,
+      );
+      if (failed > 0) {
         addToast({
-          message: result.message,
-          type: response.ok ? "success" : "info",
-        });
-        triggerRefresh();
-        clearSelection();
-      } catch (error: unknown) {
-        addToast({
-          message: getErrorMessage(error, tErr("moveFailed")),
+          message: `${error ?? tErr("moveFailed")} (${failed}/${filesToMove.length})`,
           type: "error",
         });
-      } finally {
-        setIsDropMoving(false);
+      } else {
+        addToast({ message: tErr("moveSuccess"), type: "success" });
       }
+      if (failed < filesToMove.length) {
+        triggerRefresh();
+        clearSelection();
+      }
+      setIsDropMoving(false);
     },
     [addToast, triggerRefresh, clearSelection, currentFolderId, tErr],
   );

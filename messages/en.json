@@ -724,7 +724,6 @@
     "moving": "Moving items...",
     "moveSuccess": "Moved successfully",
     "moveFailed": "Move failed",
-    "moveLocationError": "Failed to get current location.",
     "selected": "{count} selected",
     "move": "Move",
     "copy": "Copy",

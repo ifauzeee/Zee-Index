@@ -330,7 +330,11 @@ registry.registerPath({
       description: "Partial success — some files failed to move",
       content: {
         "application/json": {
-          schema: z.object({ success: z.boolean(), message: z.string() }),
+          schema: z.object({
+            success: z.boolean(),
+            failed: z.number(),
+            message: z.string(),
+          }),
         },
       },
     },
@@ -388,6 +392,36 @@ registry.registerPath({
     },
     500: {
       description: "Internal server error",
+      content: { "application/json": { schema: ErrorResponseSchema } },
+    },
+  },
+});
+
+registry.registerPath({
+  method: "get",
+  path: "/api/files/{fileId}/revisions/{revisionId}",
+  tags: ["Files"],
+  summary: "Download a file revision",
+  description:
+    "Streams the content of one revision. Admin only. Google Docs, Sheets and Slides revisions have no content to download.",
+  request: {
+    params: z.object({ fileId: z.string(), revisionId: z.string() }),
+  },
+  responses: {
+    200: {
+      description: "Revision content",
+      content: {
+        "application/octet-stream": {
+          schema: z.string().openapi({ format: "binary" }),
+        },
+      },
+    },
+    400: {
+      description: "Invalid id",
+      content: { "application/json": { schema: ErrorResponseSchema } },
+    },
+    502: {
+      description: "Google Drive refused the download",
       content: { "application/json": { schema: ErrorResponseSchema } },
     },
   },

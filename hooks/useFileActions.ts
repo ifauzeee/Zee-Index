@@ -2,6 +2,7 @@ import { useState, useCallback } from "react";
 import type { InfiniteData } from "@tanstack/react-query";
 import type { DriveFile } from "@/lib/drive";
 import { getErrorMessage } from "@/lib/errors";
+import { getParentFolderId } from "@/lib/file-location";
 import { useAppStore } from "@/lib/store";
 
 export type ActionState = {
@@ -34,8 +35,7 @@ type FileListQueryData = InfiniteData<FileListPage>;
 
 export function useFileActions(currentFolderId: string) {
   const queryClient = useQueryClient();
-  const { addToast, triggerRefresh, shareToken, folderTokens, refreshKey } =
-    useAppStore();
+  const { addToast, triggerRefresh } = useAppStore();
   const { data: favoriteFiles = [] } = useFavoritesQuery();
   const toggleFavorite = useToggleFavoriteMutation();
   const { data: pinnedFolders = [] } = usePinnedFoldersQuery();
@@ -47,6 +47,28 @@ export function useFileActions(currentFolderId: string) {
   });
   const [previewFile, setPreviewFile] = useState<DriveFile | null>(null);
   const [archivePreview, setArchivePreview] = useState<DriveFile | null>(null);
+
+  /**
+   * Edits the open folder's cached listing at once, whichever tokens it was
+   * loaded with, and returns a function that restores it.
+   */
+  const updateCachedFiles = (update: (files: DriveFile[]) => DriveFile[]) => {
+    const filter = { queryKey: ["files", currentFolderId] };
+    const previous = queryClient.getQueriesData<FileListQueryData>(filter);
+    queryClient.setQueriesData<FileListQueryData>(filter, (old) =>
+      old
+        ? {
+            ...old,
+            pages: old.pages.map((page) => ({
+              ...page,
+              files: update(page.files),
+            })),
+          }
+        : old,
+    );
+    return () =>
+      previous.forEach(([key, data]) => queryClient.setQueryData(key, data));
+  };
 
   const handleContextMenu = useCallback(
     (event: { clientX: number; clientY: number }, file: DriveFile) => {
@@ -111,28 +133,11 @@ export function useFileActions(currentFolderId: string) {
     }
 
     const fileToRename = actionState.file;
-    const queryKey = [
-      "files",
-      currentFolderId,
-      shareToken,
-      folderTokens[currentFolderId],
-      refreshKey,
-    ];
-
-    const previousData = queryClient.getQueryData<FileListQueryData>(queryKey);
-
-    queryClient.setQueryData<FileListQueryData>(queryKey, (old) => {
-      if (!old) return old;
-      return {
-        ...old,
-        pages: old.pages.map((page) => ({
-          ...page,
-          files: page.files.map((f: DriveFile) =>
-            f.id === fileToRename.id ? { ...f, name: newName } : f,
-          ),
-        })),
-      };
-    });
+    const restore = updateCachedFiles((files) =>
+      files.map((f: DriveFile) =>
+        f.id === fileToRename.id ? { ...f, name: newName } : f,
+      ),
+    );
 
     setActionState({ type: null, file: null });
 
@@ -147,9 +152,8 @@ export function useFileActions(currentFolderId: string) {
 
       addToast({ message: "Name successfully changed!", type: "success" });
       triggerRefresh();
-      queryClient.invalidateQueries({ queryKey });
     } catch (error: unknown) {
-      queryClient.setQueryData(queryKey, previousData);
+      restore();
       addToast({
         message: getErrorMessage(error, "Failed to rename"),
         type: "error",
@@ -162,26 +166,9 @@ export function useFileActions(currentFolderId: string) {
     const fileToDelete = actionState.file;
     setActionState({ type: null, file: null });
 
-    const queryKey = [
-      "files",
-      currentFolderId,
-      shareToken,
-      folderTokens[currentFolderId],
-      refreshKey,
-    ];
-
-    const previousData = queryClient.getQueryData<FileListQueryData>(queryKey);
-
-    queryClient.setQueryData<FileListQueryData>(queryKey, (old) => {
-      if (!old) return old;
-      return {
-        ...old,
-        pages: old.pages.map((page) => ({
-          ...page,
-          files: page.files.filter((f: DriveFile) => f.id !== fileToDelete.id),
-        })),
-      };
-    });
+    const restore = updateCachedFiles((files) =>
+      files.filter((f: DriveFile) => f.id !== fileToDelete.id),
+    );
 
     try {
       const response = await fetch("/api/files/delete", {
@@ -194,9 +181,8 @@ export function useFileActions(currentFolderId: string) {
 
       addToast({ message: "File successfully deleted!", type: "success" });
       triggerRefresh();
-      queryClient.invalidateQueries({ queryKey });
     } catch (error: unknown) {
-      queryClient.setQueryData(queryKey, previousData);
+      restore();
       addToast({
         message: getErrorMessage(error, "Failed to delete file"),
         type: "error",
@@ -205,34 +191,14 @@ export function useFileActions(currentFolderId: string) {
   };
 
   const handleMove = async (newParentId: string) => {
-    if (!actionState.file || !actionState.file.parents) {
-      setActionState({ type: null, file: null });
-      return;
-    }
-    const currentParentId = actionState.file.parents[0];
+    if (!actionState.file) return;
     const fileToMove = actionState.file;
+    const currentParentId = getParentFolderId(fileToMove) ?? currentFolderId;
     setActionState({ type: null, file: null });
 
-    const queryKey = [
-      "files",
-      currentFolderId,
-      shareToken,
-      folderTokens[currentFolderId],
-      refreshKey,
-    ];
-
-    const previousData = queryClient.getQueryData<FileListQueryData>(queryKey);
-
-    queryClient.setQueryData<FileListQueryData>(queryKey, (old) => {
-      if (!old) return old;
-      return {
-        ...old,
-        pages: old.pages.map((page) => ({
-          ...page,
-          files: page.files.filter((f: DriveFile) => f.id !== fileToMove.id),
-        })),
-      };
-    });
+    const restore = updateCachedFiles((files) =>
+      files.filter((f: DriveFile) => f.id !== fileToMove.id),
+    );
 
     try {
       const response = await fetch("/api/files/move", {
@@ -249,9 +215,8 @@ export function useFileActions(currentFolderId: string) {
 
       addToast({ message: "File successfully moved!", type: "success" });
       triggerRefresh();
-      queryClient.invalidateQueries({ queryKey });
     } catch (error: unknown) {
-      queryClient.setQueryData(queryKey, previousData);
+      restore();
       addToast({
         message: getErrorMessage(error, "Failed to move file"),
         type: "error",

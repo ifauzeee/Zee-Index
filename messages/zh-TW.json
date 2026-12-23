@@ -724,7 +724,6 @@
     "moving": "移動中...",
     "moveSuccess": "移動成功",
     "moveFailed": "移動失敗",
-    "moveLocationError": "無法取得目前位置。",
     "selected": "已選取 {count} 個",
     "move": "移動",
     "copy": "複製",

@@ -724,7 +724,6 @@
     "moving": "Memindahkan item...",
     "moveSuccess": "Berhasil dipindahkan",
     "moveFailed": "Gagal memindahkan",
-    "moveLocationError": "Gagal mendapatkan lokasi saat ini.",
     "selected": "{count} terpilih",
     "move": "Pindah",
     "copy": "Salin",
