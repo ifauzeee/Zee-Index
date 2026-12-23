@@ -85,14 +85,13 @@ function FileCardInner({
   const isFolder = file.mimeType === "application/vnd.google-apps.folder";
   const IconComponent = getIcon(file.mimeType);
 
-  const {
-    isBulkMode,
-    selectedFiles,
-    toggleSelection,
-    setBulkMode,
-    sharePolicy,
-  } = useAppStore();
-  const isSelected = selectedFiles.some((f) => f.id === file.id);
+  const isBulkMode = useAppStore((state) => state.isBulkMode);
+  const toggleSelection = useAppStore((state) => state.toggleSelection);
+  const setBulkMode = useAppStore((state) => state.setBulkMode);
+  const sharePolicy = useAppStore((state) => state.sharePolicy);
+  const isSelected = useAppStore((state) =>
+    state.selectedFiles.some((f) => f.id === file.id),
+  );
 
   const handleClick = useCallback(
     (e: React.MouseEvent) => {
@@ -263,7 +262,11 @@ function FileCardInner({
                 className="hover:underline"
                 onClick={(e) => {
                   e.stopPropagation();
-                  if (onNavigate) onNavigate(file.id);
+                  // Let the browser handle "open in new tab" clicks.
+                  if (!onNavigate || e.ctrlKey || e.metaKey || e.shiftKey)
+                    return;
+                  e.preventDefault();
+                  onNavigate(file.id);
                 }}
               >
                 {file.name}
@@ -314,18 +317,4 @@ function FileCardInner({
   );
 }
 
-const areCardPropsEqual = (
-  prevProps: FileCardProps,
-  nextProps: FileCardProps,
-) => {
-  return (
-    prevProps.file.id === nextProps.file.id &&
-    prevProps.file.name === nextProps.file.name &&
-    prevProps.file.uploadStatus === nextProps.file.uploadStatus &&
-    prevProps.thumbnailSrc === nextProps.thumbnailSrc &&
-    prevProps.isNavigating === nextProps.isNavigating &&
-    prevProps.isAdmin === nextProps.isAdmin
-  );
-};
-
-export default memo(FileCardInner, areCardPropsEqual);
+export default memo(FileCardInner);
