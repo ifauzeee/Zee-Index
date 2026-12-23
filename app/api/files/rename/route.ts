@@ -2,6 +2,7 @@ import { logger } from "@/lib/logger";
 export const dynamic = "force-dynamic";
 
 import { NextResponse } from "next/server";
+import { apiError } from "@/lib/api-error";
 import { getAccessToken, getFileDetailsFromDrive } from "@/lib/drive";
 import { z } from "zod";
 import { invalidateFolderCache } from "@/lib/cache";
@@ -15,7 +16,7 @@ const renameSchema = z.object({
   fileId: driveIdSchema,
   newName: z
     .string()
-    .min(1, { message: "Nama baru tidak boleh kosong." })
+    .min(1, { message: "The new name is required." })
     .transform((val) => stripHtmlTags(val)),
 });
 export const POST = createEditorRoute(
@@ -24,7 +25,7 @@ export const POST = createEditorRoute(
       const { fileId, newName } = body;
 
       if (!(await canModifyAll(request, session, [fileId]))) {
-        return NextResponse.json({ error: "Access denied." }, { status: 403 });
+        return apiError("ACCESS_DENIED", 403);
       }
       const fileDetails = await getFileDetailsFromDrive(fileId);
 
@@ -33,9 +34,7 @@ export const POST = createEditorRoute(
         !fileDetails.parents ||
         fileDetails.parents.length === 0
       ) {
-        throw new Error(
-          "Tidak dapat menemukan file atau informasi folder induk.",
-        );
+        throw new Error("The file or its parent folder was not found.");
       }
       const parentId = fileDetails.parents[0];
 
@@ -55,7 +54,7 @@ export const POST = createEditorRoute(
         const errorData = await response.json();
         throw new Error(
           `Google Drive API Error: ${
-            errorData.error?.message || "Gagal mengubah nama file."
+            errorData.error?.message || "Failed to rename the file."
           }`,
         );
       }

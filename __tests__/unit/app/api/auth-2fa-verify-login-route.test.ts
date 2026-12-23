@@ -131,6 +131,7 @@ describe("app/api/auth/2fa/verify-login route", () => {
     expect(response.status).toBe(429);
     await expect(response.json()).resolves.toEqual({
       error: "Too many requests. Please try again later.",
+      code: "RATE_LIMITED",
     });
     // The account budget must be spent before the code is checked.
     expect(mockAuthenticator.check).not.toHaveBeenCalled();
@@ -152,7 +153,7 @@ describe("app/api/auth/2fa/verify-login route", () => {
 
     expect(response.status).toBe(400);
     const data = await response.json();
-    expect(data.error).toContain("tidak diperlukan");
+    expect(data.error).toContain("does not need");
   });
 
   it("returns 400 when no token", async () => {
@@ -182,7 +183,7 @@ describe("app/api/auth/2fa/verify-login route", () => {
 
     expect(response.status).toBe(400);
     const data = await response.json();
-    expect(data.error).toContain("tidak ditemukan");
+    expect(data.error).toContain("not set up");
   });
 
   it("returns 400 when TOTP token is invalid", async () => {

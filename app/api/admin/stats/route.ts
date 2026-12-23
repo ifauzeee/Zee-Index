@@ -97,13 +97,13 @@ const getAdminStatsCached = unstable_cache(
     }
 
     const downloadsByDayOfWeek: DayOfWeekDownload[] = [
-      { name: "Min", downloads: 0 },
-      { name: "Sen", downloads: 0 },
-      { name: "Sel", downloads: 0 },
-      { name: "Rab", downloads: 0 },
-      { name: "Kam", downloads: 0 },
-      { name: "Jum", downloads: 0 },
-      { name: "Sab", downloads: 0 },
+      { name: "Sun", downloads: 0 },
+      { name: "Mon", downloads: 0 },
+      { name: "Tue", downloads: 0 },
+      { name: "Wed", downloads: 0 },
+      { name: "Thu", downloads: 0 },
+      { name: "Fri", downloads: 0 },
+      { name: "Sat", downloads: 0 },
     ];
     for (const row of downloadsByDayRows) {
       downloadsByDayOfWeek[row.dow].downloads = Number(row.count);

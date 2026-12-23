@@ -16,6 +16,7 @@ import {
 } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import { useTranslations } from "next-intl";
+import { useApiError } from "@/hooks/useApiError";
 import AdminBackButton from "@/components/admin/AdminBackButton";
 import { ListSkeleton } from "@/components/admin/skeletons";
 import { getErrorMessage } from "@/lib/errors";
@@ -29,6 +30,7 @@ interface ProtectedFolder {
 export default function ProtectedFoldersManager() {
   const { addToast } = useAppStore();
   const t = useTranslations("ProtectedFoldersManager");
+  const apiError = useApiError();
   const [folders, setFolders] = useState<Record<string, ProtectedFolder>>({});
   const [isLoading, setIsLoading] = useState(true);
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -67,8 +69,11 @@ export default function ProtectedFoldersManager() {
         body: JSON.stringify({ ...newFolder, id: "admin" }),
       });
       const result = await response.json();
-      if (!response.ok) throw new Error(result.error);
-      addToast({ message: result.message, type: "success" });
+      if (!response.ok) throw new Error(apiError(result, t("saveFailed")));
+      addToast({
+        message: t("saved", { folderId: newFolder.folderId }),
+        type: "success",
+      });
       setNewFolder({ folderId: "", password: "" });
       fetchFolders();
     } catch (error: unknown) {
@@ -87,8 +92,11 @@ export default function ProtectedFoldersManager() {
         body: JSON.stringify({ folderId: folderToDelete }),
       });
       const result = await response.json();
-      if (!response.ok) throw new Error(result.error);
-      addToast({ message: result.message, type: "success" });
+      if (!response.ok) throw new Error(apiError(result, t("removeFailed")));
+      addToast({
+        message: t("removed", { folderId: folderToDelete }),
+        type: "success",
+      });
       fetchFolders();
     } catch (error: unknown) {
       addToast({ message: getErrorMessage(error), type: "error" });

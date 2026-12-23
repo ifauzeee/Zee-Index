@@ -16,11 +16,13 @@ registry.registerPath({
       content: {
         "application/json": {
           schema: z.object({
-            clientId: z.string().min(1),
-            clientSecret: z.string().min(1),
+            clientId: z.string().trim().optional(),
+            clientSecret: z.string().trim().optional(),
             authCode: z.string().min(1),
             redirectUri: z.string().url(),
-            rootFolderId: z.string().min(1),
+            rootFolderId: z.string().trim().optional(),
+            setupToken: z.string().optional(),
+            state: z.string().optional(),
           }),
         },
       },
@@ -56,4 +58,60 @@ registry.registerPath({
   },
 });
 
-/* ------------------------------------------------------------------ */
+registry.registerPath({
+  method: "get",
+  path: "/api/setup/status",
+  tags: ["Setup"],
+  summary: "Values already configured",
+  description:
+    "Which Google values the environment already has. The client secret itself is never returned.",
+  responses: {
+    200: {
+      description: "Configured values",
+      content: {
+        "application/json": {
+          schema: z.object({
+            clientId: z.string().nullable(),
+            rootFolderId: z.string().nullable(),
+            hasClientSecret: z.boolean(),
+          }),
+        },
+      },
+    },
+  },
+});
+
+registry.registerPath({
+  method: "post",
+  path: "/api/setup/prepare",
+  tags: ["Setup"],
+  summary: "Start the setup",
+  description:
+    "Keeps the values on the server for 10 minutes and returns the OAuth state. Needs the setup token on a new install, an admin session afterwards.",
+  request: {
+    body: {
+      content: {
+        "application/json": {
+          schema: z.object({
+            clientId: z.string().trim().max(512).optional(),
+            clientSecret: z.string().trim().max(512).optional(),
+            rootFolderId: z.string().trim().max(256).optional(),
+            setupToken: z.string().trim().max(256).optional(),
+          }),
+        },
+      },
+    },
+  },
+  responses: {
+    200: {
+      description: "OAuth state to send to Google",
+      content: {
+        "application/json": { schema: z.object({ state: z.string() }) },
+      },
+    },
+    403: {
+      description: "Wrong setup token or not an admin",
+      content: { "application/json": { schema: ErrorResponseSchema } },
+    },
+  },
+});

@@ -158,6 +158,7 @@ describe("app/api/auth/folder POST", () => {
     expect(response.status).toBe(429);
     await expect(response.json()).resolves.toEqual({
       error: "Too many requests. Please try again later.",
+      code: "RATE_LIMITED",
     });
   });
 
@@ -229,6 +230,7 @@ describe("app/api/auth/folder POST", () => {
     expect(response.status).toBe(401);
     await expect(response.json()).resolves.toEqual({
       error: "Invalid ID or password.",
+      code: "INVALID_CREDENTIALS",
     });
   });
 

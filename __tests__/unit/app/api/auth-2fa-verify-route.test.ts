@@ -120,7 +120,7 @@ describe("app/api/auth/2fa/verify route", () => {
 
     expect(response.status).toBe(400);
     const data = await response.json();
-    expect(data.error).toContain("kedaluwarsa");
+    expect(data.error).toContain("expired");
   });
 
   it("returns 400 when token is invalid", async () => {
@@ -136,7 +136,7 @@ describe("app/api/auth/2fa/verify route", () => {
 
     expect(response.status).toBe(400);
     const data = await response.json();
-    expect(data.error).toContain("tidak valid");
+    expect(data.error).toContain("not valid");
   });
 
   it("returns 400 on missing body", async () => {

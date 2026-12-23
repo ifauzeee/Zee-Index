@@ -8,6 +8,7 @@ import { cn } from "@/lib/utils";
 import { useScrollLock } from "@/hooks/useScrollLock";
 import { FileEntry } from "@/lib/fileParser";
 import { useTranslations } from "next-intl";
+import { useApiError } from "@/hooks/useApiError";
 import ModalShell from "@/components/ui/ModalShell";
 
 export type UploadStart = "newFolder" | "files" | "folder";
@@ -41,6 +42,7 @@ export default function UploadModal({
   const folderInputRef = useRef<HTMLInputElement>(null);
   const folderNameRef = useRef<HTMLInputElement>(null);
   const t = useTranslations("UploadModal");
+  const apiError = useApiError();
 
   useEffect(() => {
     if (start === "newFolder") folderNameRef.current?.focus();
@@ -64,7 +66,7 @@ export default function UploadModal({
         }),
       });
       const data = await response.json();
-      if (!response.ok) throw new Error(data.error || t("errorMessage"));
+      if (!response.ok) throw new Error(apiError(data, t("errorMessage")));
       addToast({
         message: t("successMessage", { folderName: newFolderName }),
         type: "success",

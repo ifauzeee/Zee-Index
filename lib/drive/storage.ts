@@ -27,7 +27,7 @@ async function fetchStorageDetails() {
   );
 
   if (!aboutResponse.ok) {
-    throw new Error("Gagal mengambil data kuota Google Drive.");
+    throw new Error("Failed to fetch the Google Drive quota.");
   }
   const aboutData: {
     storageQuota?: { usage?: string; limit?: string };
@@ -65,7 +65,7 @@ async function fetchStorageDetails() {
     );
 
     if (!largestFilesResponse.ok) {
-      throw new Error("Gagal mengambil data file terbesar.");
+      throw new Error("Failed to fetch the largest files.");
     }
 
     const largestFilesData: {
@@ -108,27 +108,27 @@ async function fetchStorageDetails() {
   const finalUsage = rootFolderId ? localUsage : globalUsage;
   const breakdownMap: Record<string, { size: number; count: number }> = {};
   allFiles.forEach((file: DriveFile) => {
-    let type = "Lainnya";
+    let type = "other";
     const mime = file.mimeType || "";
 
-    if (mime.startsWith("image/")) type = "Gambar";
-    else if (mime.startsWith("video/")) type = "Video";
-    else if (mime.startsWith("audio/")) type = "Audio";
-    else if (mime === "application/pdf") type = "PDF";
+    if (mime.startsWith("image/")) type = "image";
+    else if (mime.startsWith("video/")) type = "video";
+    else if (mime.startsWith("audio/")) type = "audio";
+    else if (mime === "application/pdf") type = "pdf";
     else if (
       mime.includes("zip") ||
       mime.includes("rar") ||
       mime.includes("tar") ||
       mime.includes("7z")
     )
-      type = "Arsip";
+      type = "archive";
     else if (
       mime.includes("word") ||
       mime.includes("document") ||
       mime.includes("sheet") ||
       mime.includes("presentation")
     )
-      type = "Dokumen";
+      type = "document";
 
     if (!breakdownMap[type]) {
       breakdownMap[type] = { size: 0, count: 0 };

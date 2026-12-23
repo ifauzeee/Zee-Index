@@ -52,9 +52,19 @@ function createRequestError(
   fallbackMessage: string,
   folderId: string,
 ): RequestError {
-  return new RequestError(payload.error || fallbackMessage, {
+  // Drive problems get their own screen; other codes (rate limit) do not.
+  const driveCode = payload.code?.startsWith("DRIVE_")
+    ? payload.code
+    : undefined;
+  // API texts are English, so show ours. The expired link is matched below.
+  const message =
+    driveCode || payload.error === "ShareLinkExpired"
+      ? payload.error
+      : undefined;
+
+  return new RequestError(message || fallbackMessage, {
     status,
-    code: payload.code,
+    code: driveCode,
     isProtected: payload.protected ?? false,
     isLocalAuthNeeded: payload.isLocalAuthNeeded ?? false,
     folderId: payload.folderId || folderId,
@@ -97,13 +107,10 @@ const fetchFilesApi = async ({
       .json()
       .catch(() => ({}));
     if (response.status === 401 && errorData.protected) {
-      throw new ProtectedError(
-        errorData.error || fallbacks.protectedFolder,
-        folderId,
-      );
+      throw new ProtectedError(fallbacks.protectedFolder, folderId);
     }
     if (response.status === 401 && errorData.isLocalAuthNeeded) {
-      throw new RequestError(errorData.error || fallbacks.localLocked, {
+      throw new RequestError(fallbacks.localLocked, {
         status: 401,
         isLocalAuthNeeded: true,
       });

@@ -101,4 +101,32 @@ registry.registerPath({
   },
 });
 
-/* ------------------------------------------------------------------ */
+registry.registerPath({
+  method: "get",
+  path: "/api/cron/content-index",
+  tags: ["Cron"],
+  summary: "Index files and their contents",
+  description:
+    "Refreshes the file index from Google Drive, then indexes document contents that are new or changed. Requires CRON_SECRET Bearer token.",
+  responses: {
+    200: {
+      description:
+        "Indexing result. `skipped` is `true` while an earlier run is still active",
+      content: {
+        "application/json": {
+          schema: z.object({
+            success: z.boolean(),
+            indexed: z.number().optional(),
+            skipped: z.union([z.number(), z.boolean()]),
+            failed: z.number().optional(),
+            message: z.string(),
+          }),
+        },
+      },
+    },
+    500: {
+      description: "Indexing failed",
+      content: { "application/json": { schema: ErrorResponseSchema } },
+    },
+  },
+});

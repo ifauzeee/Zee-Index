@@ -132,7 +132,7 @@ describe("app/api/request-access route", () => {
     expect(response.status).toBe(200);
     await expect(response.json()).resolves.toEqual({
       success: true,
-      message: "Permintaan akses dikirim ke Admin.",
+      message: "Access request sent to the admins.",
     });
     expect(mockKvSAdd).toHaveBeenCalled();
     expect(mockKvSMembers).toHaveBeenCalledWith("zee-index:admins");
@@ -161,7 +161,7 @@ describe("app/api/request-access route", () => {
     expect(response.status).toBe(200);
     await expect(response.json()).resolves.toEqual({
       success: true,
-      message: "Permintaan akses dikirim ke Admin.",
+      message: "Access request sent to the admins.",
     });
     expect(mockSendMail).not.toHaveBeenCalled();
   });
@@ -178,7 +178,7 @@ describe("app/api/request-access route", () => {
 
     expect(response.status).toBe(500);
     await expect(response.json()).resolves.toEqual({
-      error: "Gagal memproses permintaan.",
+      error: "Failed to process the request.",
     });
   });
 

@@ -207,7 +207,7 @@ Commit the generated `prisma/migrations/<timestamp>_<name>/migration.sql`. Docke
 
 ## Translations
 
-UI text lives in `messages/en.json`, `messages/id.json` and `messages/zh-TW.json`, read with `next-intl` (`useTranslations` / `getTranslations`). Add every new key to all three files: `pnpm check:i18n` fails on missing keys. API error messages are in English.
+UI text lives in `messages/en.json`, `messages/id.json` and `messages/zh-TW.json`, read with `next-intl` (`useTranslations` / `getTranslations`). Add every new key to all three files: `pnpm check:i18n` fails on missing keys. API error messages are in English. For an error the user can act on, return `apiError("CODE", status)` from `lib/api-error.ts` and add the code to `ApiErrors` in the three files; components show it with `useApiError()`.
 
 ## Testing
 

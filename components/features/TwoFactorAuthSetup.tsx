@@ -8,6 +8,7 @@ import Image from "next/image";
 import { useAppStore } from "@/lib/store";
 import { useConfirm } from "@/components/providers/ModalProvider";
 import { useTranslations } from "next-intl";
+import { useApiError } from "@/hooks/useApiError";
 
 /** 6 digits from the app, or a 10-digit recovery code. */
 const isCompleteCode = (code: string) =>
@@ -28,6 +29,7 @@ export default function TwoFactorAuthSetup() {
   const { data: session } = useSession();
   const { confirm } = useConfirm();
   const t = useTranslations("TwoFactorAuthSetup");
+  const apiError = useApiError();
 
   const checkStatus = useCallback(async () => {
     setIsLoading(true);
@@ -80,7 +82,7 @@ export default function TwoFactorAuthSetup() {
         body: JSON.stringify({ token: verificationCode }),
       });
       const data = await response.json();
-      if (!response.ok) throw new Error(data.error || t("verifyFailed"));
+      if (!response.ok) throw new Error(apiError(data, t("verifyFailed")));
       addToast({ message: t("enabledSuccess"), type: "success" });
       setIsEnabled(true);
       setSetup(null);
@@ -124,7 +126,7 @@ export default function TwoFactorAuthSetup() {
         body: JSON.stringify({ token: verificationCode }),
       });
       const data = await response.json();
-      if (!response.ok) throw new Error(data.error || t("disableFailed"));
+      if (!response.ok) throw new Error(apiError(data, t("disableFailed")));
 
       addToast({ message: t("disabledSuccess"), type: "info" });
       setIsEnabled(false);

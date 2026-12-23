@@ -3,7 +3,7 @@
 Zee-Index exposes a JSON API under `/api`. The browser app uses the same API, so everything the UI does is available here.
 
 - **Interactive docs:** `/api/docs` (Swagger UI) and `/api/docs/openapi` (OpenAPI JSON), generated from `lib/openapi/`. Open them while signed in.
-- **Static spec:** [`openapi.yaml`](openapi.yaml), covering the main public, share, auth, admin and health endpoints. Preview it with `npx @redocly/cli preview-docs docs/api/openapi.yaml`, or import it into Postman or [editor.swagger.io](https://editor.swagger.io/).
+- **Client tools:** save `/api/docs/openapi` as a file and import it into Postman or [editor.swagger.io](https://editor.swagger.io/). A unit test compares the document with the routes: the operations, request bodies and validated query parameters must match.
 - **Source:** every endpoint is a `route.ts` under [`app/api`](../../app/api).
 
 - [Authentication](#authentication)
@@ -45,8 +45,10 @@ A session waiting for its 2FA code counts as anonymous on public routes and gets
 Errors are JSON:
 
 ```json
-{ "error": "Human readable message" }
+{ "error": "Share link not found.", "code": "SHARE_NOT_FOUND" }
 ```
+
+`error` is always in English. `code` is present on errors a caller can act on and does not change when the text does; the list is `ApiErrors` in [`messages/en.json`](../../messages/en.json).
 
 Validation errors may add `"details": [...]` (Zod issues). Typical statuses: `400` invalid input, `401` not signed in, `403` not allowed, `404` not found (also for items outside your roots), `413` body too large, `415` unsupported media type, `429` rate limited, `503` app not configured yet.
 
@@ -74,6 +76,7 @@ A `429` response carries `X-RateLimit-Limit`, `X-RateLimit-Remaining` and `X-Rat
 | GET    | `/api/filedetails`              | Signed in, or with `share_token` | Metadata of one file: `fileId`                    |
 | GET    | `/api/folderpath`               | Public | Breadcrumb path of a folder: `folderId`. Names of restricted ancestors are hidden |
 | GET    | `/api/download`                 | Public | Stream or download: `fileId`, optional `share_token`, `access_token`, `preview=1`, `export=pdf`. Supports `Range` |
+| GET    | `/api/download/link` | Public | Link to one file that works without cookies for 6 hours, for external players: `fileId`, optional `access_token` |
 | GET    | `/api/search`                   | Public | Search Drive: `q`, `folderId`, `searchType` (`name` or `fullText`), filters `mimeType`, `modifiedTime`, `minSize` |
 | GET    | `/api/search/global`            | Public | Search everything visible to the caller, including indexed document text    |
 | POST   | `/api/search/index`             | Admin  | Index document contents for full-text search                                |
@@ -100,6 +103,7 @@ A `429` response carries `X-RateLimit-Limit`, `X-RateLimit-Remaining` and `X-Rat
 | POST   | `/api/files/delete`             | Admin  | Delete a file. Drive files go to the trash, others are permanent |
 | POST   | `/api/files/bulk-delete`        | Admin  | Move several Drive files to the trash                           |
 | GET    | `/api/files/[fileId]/revisions` | Admin  | Drive revision history                                          |
+| GET    | `/api/files/[fileId]/revisions/[revisionId]` | Admin | Download one revision                          |
 | POST   | `/api/folder/create`            | Editor | Create a folder (Drive, Dropbox, local)                                |
 | GET, POST, DELETE | `/api/trash`         | Admin  | List the Drive trash, restore items, delete them forever        |
 

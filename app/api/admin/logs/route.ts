@@ -27,7 +27,7 @@ export const GET = createAdminRoute(async ({ request }) => {
         try {
           return typeof entry === "string" ? JSON.parse(entry) : entry;
         } catch (e) {
-          logger.error({ err: e, entry }, "Gagal mem-parsing entri log");
+          logger.error({ err: e, entry }, "Failed to parse a log entry");
           return null;
         }
       })
@@ -38,9 +38,9 @@ export const GET = createAdminRoute(async ({ request }) => {
       hasMore: logs.length === LOGS_PER_PAGE,
     });
   } catch (error) {
-    logger.error({ err: error }, "Gagal mengambil log aktivitas");
+    logger.error({ err: error }, "Failed to fetch activity logs");
     return NextResponse.json(
-      { error: "Gagal mengambil log aktivitas." },
+      { error: "Failed to fetch activity logs." },
       { status: 500 },
     );
   }

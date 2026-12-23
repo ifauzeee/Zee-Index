@@ -1,4 +1,9 @@
 import { z } from "zod";
+import {
+  fileRequestCreateSchema,
+  fileRequestDeleteSchema,
+  fileRequestUploadInitSchema,
+} from "@/lib/link-payloads";
 import { registry, ErrorResponseSchema } from "./schemas";
 
 /*  Paths — File Request                                               */
@@ -14,12 +19,7 @@ registry.registerPath({
     body: {
       content: {
         "application/json": {
-          schema: z.object({
-            folderId: z.string().min(1),
-            folderName: z.string().min(1),
-            title: z.string().min(1),
-            expiresIn: z.number().int().min(1),
-          }),
+          schema: fileRequestCreateSchema,
         },
       },
     },
@@ -72,7 +72,7 @@ registry.registerPath({
     body: {
       content: {
         "application/json": {
-          schema: z.object({ token: z.string().min(1) }),
+          schema: fileRequestDeleteSchema,
         },
       },
     },
@@ -136,13 +136,22 @@ registry.registerPath({
   tags: ["File Request"],
   summary: "Upload to file request",
   description:
-    "Uploads a file via a public file request link using resumable upload (init + chunk phases).",
+    "Two steps, as in POST /api/files/upload: `type=init` with the JSON body, then `type=chunk` with raw bytes and `Content-Range`. At most 2 GiB per file.",
   request: {
     query: z.object({
       type: z.enum(["init", "chunk"]),
       token: z.string().min(1),
       uploadUrl: z.string().url().optional(),
     }),
+    body: {
+      required: false,
+      content: {
+        "application/json": { schema: fileRequestUploadInitSchema },
+        "application/octet-stream": {
+          schema: z.string().openapi({ format: "binary" }),
+        },
+      },
+    },
   },
   responses: {
     200: {

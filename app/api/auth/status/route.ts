@@ -18,7 +18,10 @@ export const GET = createPublicRoute(
     } catch (error) {
       logger.error({ err: error }, "[Auth Status API] Error");
       return NextResponse.json(
-        { status: "unhealthy", error: "Gagal memeriksa status autentikasi." },
+        {
+          status: "unhealthy",
+          error: "Failed to check the authentication status.",
+        },
         { status: 500 },
       );
     }

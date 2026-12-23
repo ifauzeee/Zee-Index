@@ -2,6 +2,7 @@ import { logger } from "@/lib/logger";
 export const dynamic = "force-dynamic";
 
 import { NextResponse } from "next/server";
+import { apiError } from "@/lib/api-error";
 import { createAdminRoute } from "@/lib/api-middleware";
 import { db } from "@/lib/db";
 import { Prisma } from "@prisma/client";
@@ -39,10 +40,7 @@ export const PATCH = createAdminRoute(
       });
 
       if (!shareRecord) {
-        return NextResponse.json(
-          { error: "Tautan berbagi tidak ditemukan." },
-          { status: 404 },
-        );
+        return apiError("SHARE_NOT_FOUND", 404);
       }
 
       const {
@@ -88,7 +86,7 @@ export const PATCH = createAdminRoute(
     } catch (error) {
       logger.error({ err: error }, "Error updating share link");
       return NextResponse.json(
-        { error: "Gagal memperbarui tautan berbagi." },
+        { error: "Failed to update the share link." },
         { status: 500 },
       );
     }

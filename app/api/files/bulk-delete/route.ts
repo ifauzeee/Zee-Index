@@ -36,18 +36,16 @@ export const POST = createAdminRoute(
         status: failedDeletes.length > 0 ? "failure" : "success",
         error:
           failedDeletes.length > 0
-            ? `${failedDeletes.length} item gagal dihapus.`
+            ? `Failed to delete ${failedDeletes.length} item(s).`
             : undefined,
       });
 
       if (failedDeletes.length > 0) {
-        logger.error(`Gagal menghapus ${failedDeletes.length} item.`);
+        logger.error(`Failed to delete ${failedDeletes.length} item(s).`);
         return NextResponse.json(
           {
             success: false,
-            message: `${
-              fileIds.length - failedDeletes.length
-            } item berhasil dihapus, ${failedDeletes.length} gagal.`,
+            message: `Deleted ${fileIds.length - failedDeletes.length} item(s), ${failedDeletes.length} failed.`,
           },
           { status: 207 },
         );
@@ -55,16 +53,13 @@ export const POST = createAdminRoute(
 
       return NextResponse.json({
         success: true,
-        message: `${fileIds.length} item berhasil dihapus.`,
+        message: `Deleted ${fileIds.length} item(s).`,
       });
     } catch (error: unknown) {
-      const errorMessage = getErrorMessage(
-        error,
-        "Terjadi kesalahan tidak dikenal.",
-      );
+      const errorMessage = getErrorMessage(error, "Unknown error");
       logger.error({ err: errorMessage }, "Bulk Delete API Error");
       return NextResponse.json(
-        { error: "Internal Server Error.", details: errorMessage },
+        { error: "Internal Server Error." },
         { status: 500 },
       );
     }

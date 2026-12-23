@@ -17,7 +17,7 @@ async function doWeeklyReport(): Promise<Response> {
     const adminEmails = normalizeAdminEmails();
     if (adminEmails.length === 0) {
       return NextResponse.json({
-        message: "Tidak ada admin untuk dikirimi laporan.",
+        message: "No admin to send the report to.",
       });
     }
 
@@ -54,22 +54,19 @@ async function doWeeklyReport(): Promise<Response> {
     });
     if (!sent) {
       return NextResponse.json(
-        { error: "Laporan gagal dikirim. Periksa SMTP." },
+        { error: "Failed to send the report. Check SMTP." },
         { status: 502 },
       );
     }
 
     return NextResponse.json({
       success: true,
-      message: "Laporan mingguan berhasil dikirim.",
+      message: "Weekly report sent.",
     });
   } catch (error: unknown) {
-    logger.error(
-      { err: getErrorMessage(error) },
-      "Gagal membuat laporan mingguan",
-    );
+    logger.error({ err: getErrorMessage(error) }, "Weekly report failed");
     return NextResponse.json(
-      { error: "Gagal memproses laporan." },
+      { error: "Weekly report failed." },
       { status: 500 },
     );
   }
@@ -82,7 +79,7 @@ export const GET = createCronRoute(async () => {
     return NextResponse.json({
       success: true,
       skipped: true,
-      message: "Laporan mingguan sebelumnya masih dibuat.",
+      message: "Previous weekly report still running.",
     });
   }
 

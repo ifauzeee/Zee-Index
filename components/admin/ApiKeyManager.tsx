@@ -2,6 +2,7 @@
 
 import { useEffect, useState, useCallback } from "react";
 import { useTranslations } from "next-intl";
+import { useApiError } from "@/hooks/useApiError";
 import { useAppStore } from "@/lib/store";
 import { format } from "date-fns";
 import {
@@ -53,6 +54,7 @@ export default function ApiKeyManager() {
   const { addToast } = useAppStore();
   const { confirm } = useConfirm();
   const t = useTranslations("AdminPage");
+  const apiError = useApiError();
 
   const fetchKeys = useCallback(
     async (isBackground = false) => {
@@ -104,7 +106,7 @@ export default function ApiKeyManager() {
       });
       if (!res.ok) {
         const data = await res.json();
-        throw new Error(data.error || "Failed to create");
+        throw new Error(apiError(data, t("apiKeyCreateFailed")));
       }
       const data = await res.json();
       setCreatedKey(data.apiKey);

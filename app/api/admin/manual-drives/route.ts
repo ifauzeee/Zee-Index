@@ -1,5 +1,6 @@
 import { logger } from "@/lib/logger";
 import { NextResponse } from "next/server";
+import { apiError } from "@/lib/api-error";
 import { createAdminRoute } from "@/lib/api-middleware";
 import { kv } from "@/lib/kv";
 import bcrypt from "bcryptjs";
@@ -22,7 +23,7 @@ export const GET = createAdminRoute(async () => {
   } catch (error) {
     logger.error({ err: error }, "Failed to fetch manual drives");
     return NextResponse.json(
-      { error: "Gagal mengambil data" },
+      { error: "Failed to fetch data." },
       { status: 500 },
     );
   }
@@ -37,10 +38,7 @@ export const POST = createAdminRoute(
       );
 
       if (currentDrives.some((d) => d.id === id)) {
-        return NextResponse.json(
-          { error: "Folder ID ini sudah ada dalam daftar." },
-          { status: 400 },
-        );
+        return apiError("MANUAL_DRIVE_EXISTS", 400);
       }
 
       let isProtected = false;
@@ -95,7 +93,10 @@ export const DELETE = createAdminRoute(
       return NextResponse.json({ success: true, drives: updatedDrives });
     } catch (error) {
       logger.error({ err: error }, "Failed to delete manual drive");
-      return NextResponse.json({ error: "Gagal menghapus" }, { status: 500 });
+      return NextResponse.json(
+        { error: "Failed to delete the drive." },
+        { status: 500 },
+      );
     }
   },
   { bodySchema: manualDriveDeleteSchema },

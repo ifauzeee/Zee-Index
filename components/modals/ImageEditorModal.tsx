@@ -7,6 +7,7 @@ import { useAppStore } from "@/lib/store";
 import type { DriveFile } from "@/lib/drive";
 import { useScrollLock } from "@/hooks/useScrollLock";
 import { useTranslations } from "next-intl";
+import { buildDownloadUrl } from "@/lib/utils";
 
 interface ImageEditorModalProps {
   file: DriveFile;
@@ -92,6 +93,8 @@ export default function ImageEditorModal({
 
   useScrollLock(true);
 
+  const imageUrl = `${buildDownloadUrl(file.id)}&preview=1`;
+
   const onCropComplete = useCallback(
     (_: unknown, croppedAreaPixels: CropArea) => {
       setCroppedAreaPixels(croppedAreaPixels);
@@ -105,7 +108,7 @@ export default function ImageEditorModal({
       if (!croppedAreaPixels) throw new Error(t("error"));
 
       const blob = await getCroppedImg(
-        `/api/proxy-image?fileId=${encodeURIComponent(file.id)}`,
+        imageUrl,
         file.mimeType,
         croppedAreaPixels,
         rotation,
@@ -161,7 +164,7 @@ export default function ImageEditorModal({
 
       <div className="relative flex-1 bg-zinc-900">
         <Cropper
-          image={`/api/proxy-image?fileId=${encodeURIComponent(file.id)}`}
+          image={imageUrl}
           crop={crop}
           zoom={zoom}
           rotation={rotation}

@@ -74,4 +74,54 @@ registry.registerPath({
   },
 });
 
-/* ------------------------------------------------------------------ */
+registry.registerPath({
+  method: "get",
+  path: "/api/docs",
+  tags: ["Misc"],
+  summary: "API documentation page",
+  description: "Swagger UI for this document. Needs a session.",
+  responses: {
+    200: {
+      description: "HTML page",
+      content: { "text/html": { schema: z.string() } },
+    },
+  },
+});
+
+registry.registerPath({
+  method: "get",
+  path: "/api/docs/openapi",
+  tags: ["Misc"],
+  summary: "OpenAPI document",
+  description: "This document as JSON. Needs a session.",
+  responses: {
+    200: {
+      description: "OpenAPI 3.0 document",
+      content: {
+        "application/json": { schema: z.record(z.string(), z.any()) },
+      },
+    },
+  },
+});
+
+registry.registerPath({
+  method: "get",
+  path: "/api/og",
+  tags: ["Misc"],
+  summary: "Social preview image",
+  description: "Renders the 1200x630 image used in link previews.",
+  request: {
+    query: z.object({
+      title: z.string().optional(),
+      locale: z.enum(["en", "id", "zh-TW"]).optional(),
+    }),
+  },
+  responses: {
+    200: {
+      description: "PNG image",
+      content: {
+        "image/png": { schema: z.string().openapi({ format: "binary" }) },
+      },
+    },
+  },
+});

@@ -1,5 +1,6 @@
 import { logger } from "@/lib/logger";
 import { NextResponse } from "next/server";
+import { apiError } from "@/lib/api-error";
 import { createUserRoute } from "@/lib/api-middleware";
 import { disableTwoFactor, getTwoFactorState } from "@/lib/credentials";
 import { verifySecondFactor } from "@/lib/totp";
@@ -8,7 +9,7 @@ import { z } from "zod";
 export const dynamic = "force-dynamic";
 
 const disable2faSchema = z.object({
-  token: z.string().min(1, "Kode verifikasi tidak valid."),
+  token: z.string().min(1, "The verification code is required."),
 });
 
 export const POST = createUserRoute(
@@ -19,30 +20,24 @@ export const POST = createUserRoute(
       const userEmail = session.user.email!;
       const { secret } = await getTwoFactorState(userEmail);
       if (!secret) {
-        return NextResponse.json(
-          { error: "Konfigurasi 2FA tidak ditemukan." },
-          { status: 400 },
-        );
+        return apiError("TWO_FACTOR_NOT_CONFIGURED", 400);
       }
 
       const isValid = await verifySecondFactor(userEmail, body.token, secret);
       if (!isValid) {
-        return NextResponse.json(
-          { error: "Kode verifikasi tidak valid." },
-          { status: 400 },
-        );
+        return apiError("TWO_FACTOR_INVALID_CODE", 400);
       }
 
       await disableTwoFactor(userEmail);
 
       return NextResponse.json({
         success: true,
-        message: "2FA berhasil dinonaktifkan.",
+        message: "2FA disabled.",
       });
     } catch (error) {
       logger.error({ err: error }, "2FA Disable Error");
       return NextResponse.json(
-        { error: "Gagal menonaktifkan 2FA." },
+        { error: "Failed to disable 2FA." },
         { status: 500 },
       );
     }

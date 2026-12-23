@@ -89,8 +89,7 @@ export default function FolderReadme({ fileId }: FolderReadmeProps) {
       });
 
       if (!response.ok) {
-        const body = await response.json().catch(() => null);
-        throw new Error(body?.details || body?.error || "Save failed");
+        throw new Error(`Save failed: HTTP ${response.status}`);
       }
 
       setContent(draftContent);

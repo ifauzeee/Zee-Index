@@ -25,13 +25,13 @@ async function doStorageCheck(): Promise<Response> {
 
     if (warningSentTimestamp && Number(warningSentTimestamp) > sevenDaysAgo) {
       return NextResponse.json({
-        message: "Peringatan sudah dikirim baru-baru ini.",
+        message: "A warning was already sent recently.",
       });
     }
 
     const adminEmails = normalizeAdminEmails();
     if (adminEmails.length === 0) {
-      throw new Error("Tidak ada admin untuk dikirimi peringatan.");
+      throw new Error("No admin to send the warning to.");
     }
 
     const warningHtml = `
@@ -52,7 +52,7 @@ async function doStorageCheck(): Promise<Response> {
 
     if (!sent) {
       return NextResponse.json(
-        { error: "Peringatan kapasitas gagal dikirim. Periksa SMTP." },
+        { error: "Failed to send the storage warning. Check SMTP." },
         { status: 502 },
       );
     }
@@ -61,13 +61,13 @@ async function doStorageCheck(): Promise<Response> {
 
     return NextResponse.json({
       success: true,
-      message: "Peringatan kapasitas terkirim.",
+      message: "Storage warning sent.",
     });
   }
 
   return NextResponse.json({
     success: true,
-    message: "Kapasitas penyimpanan masih aman.",
+    message: "Storage usage is below the limit.",
   });
 }
 
@@ -79,18 +79,15 @@ export const GET = createCronRoute(async () => {
       return NextResponse.json({
         success: true,
         skipped: true,
-        message: "Pemeriksaan penyimpanan sebelumnya masih berjalan.",
+        message: "Previous storage check still running.",
       });
     }
 
     return outcome.value;
   } catch (error: unknown) {
-    logger.error(
-      { err: getErrorMessage(error) },
-      "Gagal memeriksa penyimpanan",
-    );
+    logger.error({ err: getErrorMessage(error) }, "Storage check failed");
     return NextResponse.json(
-      { error: "Gagal memproses pemeriksaan penyimpanan." },
+      { error: "Storage check failed." },
       { status: 500 },
     );
   }

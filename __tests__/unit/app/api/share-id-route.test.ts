@@ -105,7 +105,7 @@ describe("app/api/share/[id] route", () => {
 
     expect(response.status).toBe(404);
     const data = await response.json();
-    expect(data.error).toContain("tidak ditemukan");
+    expect(data.error).toContain("not found");
   });
 
   it.each([-1, 0, 1.5])("rejects maxUses %s", async (maxUses) => {

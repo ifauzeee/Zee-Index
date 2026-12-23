@@ -46,7 +46,7 @@ export const GET = createPublicRoute(
 
       if (!folderId || folderId === "undefined") {
         return NextResponse.json(
-          { error: "Folder ID tidak ditemukan." },
+          { error: "Missing folder ID." },
           { status: 400 },
         );
       }
@@ -105,7 +105,7 @@ export const GET = createPublicRoute(
           if (isLocalStorage && localTokens.length === 0) {
             return NextResponse.json(
               {
-                error: "Autentikasi Local Storage diperlukan",
+                error: "Local Storage authentication required.",
                 isLocalAuthNeeded: true,
               },
               { status: 401 },

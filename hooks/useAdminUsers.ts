@@ -2,6 +2,7 @@
 
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
+import { useApiError } from "@/hooks/useApiError";
 import { getErrorMessage } from "@/lib/errors";
 import { useAppStore } from "@/lib/store";
 
@@ -35,6 +36,7 @@ export function useEditorEmailsQuery() {
 
 export function useAdminEmailMutation() {
   const t = useTranslations("AdminPage");
+  const apiError = useApiError();
   const queryClient = useQueryClient();
   const addToast = useAppStore((state) => state.addToast);
 
@@ -54,8 +56,10 @@ export function useAdminEmailMutation() {
       const result = await response.json();
       if (!response.ok)
         throw new Error(
-          result.error ||
-            (action === "add" ? t("adminAddFailed") : t("adminRemoveFailed")),
+          apiError(
+            result,
+            action === "add" ? t("adminAddFailed") : t("adminRemoveFailed"),
+          ),
         );
       queryClient.invalidateQueries({ queryKey: ["adminEmails"] });
       return result;
@@ -91,6 +95,7 @@ export function useAdminEmailMutation() {
 
 export function useEditorEmailMutation() {
   const t = useTranslations("AdminPage");
+  const apiError = useApiError();
   const queryClient = useQueryClient();
   const addToast = useAppStore((state) => state.addToast);
 
@@ -110,8 +115,10 @@ export function useEditorEmailMutation() {
       const result = await response.json();
       if (!response.ok)
         throw new Error(
-          result.error ||
-            (action === "add" ? t("editorAddFailed") : t("editorRemoveFailed")),
+          apiError(
+            result,
+            action === "add" ? t("editorAddFailed") : t("editorRemoveFailed"),
+          ),
         );
       queryClient.invalidateQueries({ queryKey: ["editorEmails"] });
       return result;

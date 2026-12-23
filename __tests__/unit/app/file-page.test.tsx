@@ -49,7 +49,9 @@ vi.mock("@/components/file-browser/FileDetailClient", () => ({
   },
 }));
 
-import FilePage from "@/app/[locale]/(main)/folder/[folderId]/file/[fileId]/[slug]/page";
+import FilePage, {
+  generateMetadata,
+} from "@/app/[locale]/(main)/folder/[folderId]/file/[fileId]/[slug]/page";
 
 const FILE = {
   id: "file-1",
@@ -226,5 +228,44 @@ describe("file page with path-style ids", () => {
     expect(props.nextFileUrl).toBe(
       "/en/folder/local-storage%3Adocs/file/local-storage%3Adocs%2Fz.pdf/z.pdf",
     );
+  });
+});
+
+describe("file page metadata", () => {
+  const metadataFor = (folderId: string) =>
+    generateMetadata({
+      params: Promise.resolve({ folderId, fileId: "file-1", locale: "en" }),
+    });
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    mocks.getAnyFileDetails.mockResolvedValue(FILE);
+  });
+
+  it("does not name a file an anonymous visitor cannot open", async () => {
+    mocks.isAccessRestricted.mockResolvedValue(true);
+
+    const metadata = await metadataFor("parent");
+
+    expect(JSON.stringify(metadata)).not.toContain("Report");
+    expect(mocks.getAnyFileDetails).not.toHaveBeenCalled();
+  });
+
+  it("names an open file and points to its one address", async () => {
+    mocks.isAccessRestricted.mockResolvedValue(false);
+
+    const metadata = await metadataFor("another-folder");
+
+    expect(metadata.title).toBe("Report Q3.pdf");
+    expect(metadata.alternates?.canonical).toBe(
+      "/en/folder/parent/file/file-1/report-q3.pdf",
+    );
+  });
+
+  it("still renders when the storage is unreachable", async () => {
+    mocks.isAccessRestricted.mockResolvedValue(false);
+    mocks.getAnyFileDetails.mockRejectedValue(new Error("down"));
+
+    expect((await metadataFor("parent")).title).toBe("File");
   });
 });

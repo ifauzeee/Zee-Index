@@ -19,9 +19,11 @@ registry.registerPath({
     "Downloads or streams a file from storage. Supports range requests for video streaming and optional PDF export.",
   request: {
     query: z.object({
-      fileId: z.string().optional(),
-      export: z.string().optional(),
-      preview: z.string().optional(),
+      fileId: z.string(),
+      share_token: z.string().optional(),
+      access_token: z.string().optional(),
+      export: z.enum(["pdf"]).optional(),
+      preview: z.enum(["1"]).optional(),
     }),
   },
   responses: {
@@ -88,7 +90,9 @@ registry.registerPath({
     "Returns response headers for a download without the file body. Used for range checks.",
   request: {
     query: z.object({
-      fileId: z.string().optional(),
+      fileId: z.string(),
+      share_token: z.string().optional(),
+      access_token: z.string().optional(),
     }),
   },
   responses: {
@@ -111,6 +115,7 @@ registry.registerPath({
   request: {
     query: z.object({
       fileId: z.string(),
+      share_token: z.string().optional(),
     }),
   },
   responses: {
@@ -148,6 +153,7 @@ registry.registerPath({
     query: z.object({
       folderId: z.string(),
       locale: z.string().optional(),
+      share_token: z.string().optional(),
     }),
   },
   responses: {

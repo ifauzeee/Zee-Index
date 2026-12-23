@@ -13,6 +13,7 @@ import { motion } from "framer-motion";
 import { useAppStore } from "@/lib/store";
 import { signIn } from "next-auth/react";
 import { useTranslations } from "next-intl";
+import { useApiError } from "@/hooks/useApiError";
 import { getErrorMessage } from "@/lib/errors";
 import { useUser } from "@/hooks/useUser";
 
@@ -39,6 +40,7 @@ export default function AuthForm({
   const [refreshCountdown, setRefreshCountdown] = useState(5);
   const [isPolling, setIsPolling] = useState(false);
   const t = useTranslations("AuthForm");
+  const apiError = useApiError();
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -58,7 +60,7 @@ export default function AuthForm({
 
       const data = await res.json();
 
-      if (!res.ok) throw new Error(data.error);
+      if (!res.ok) throw new Error(apiError(data, t("requestFail")));
 
       setRequestSent(true);
       setIsPolling(true);

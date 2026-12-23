@@ -1,4 +1,6 @@
 import { z } from "zod";
+import { analyticsTrackRequestSchema } from "@/lib/telemetry";
+import { accessRequestActionSchema } from "@/lib/link-payloads";
 import { appConfigSchema } from "@/lib/app-config.shared";
 import {
   registry,
@@ -297,7 +299,9 @@ registry.registerPath({
     query: z.object({
       limit: z.coerce.number().int().min(1).max(200).default(50),
       offset: z.coerce.number().int().min(0).default(0),
-      status: z.string().optional().default("all"),
+      status: z
+        .enum(["open", "acknowledged", "resolved", "all"])
+        .default("all"),
     }),
   },
   responses: {
@@ -332,7 +336,7 @@ registry.registerPath({
         "application/json": {
           schema: z.object({
             id: z.string().min(1),
-            status: z.string().min(1),
+            status: z.enum(["open", "acknowledged", "resolved"]),
           }),
         },
       },
@@ -582,10 +586,7 @@ registry.registerPath({
     body: {
       content: {
         "application/json": {
-          schema: z.object({
-            action: z.enum(["approve", "reject"]),
-            requestData: z.any(),
-          }),
+          schema: accessRequestActionSchema,
         },
       },
     },
@@ -638,4 +639,27 @@ registry.registerPath({
   },
 });
 
-/* ------------------------------------------------------------------ */
+registry.registerPath({
+  method: "post",
+  path: "/api/admin/analytics/track",
+  tags: ["Admin"],
+  summary: "Record a page view",
+  description: "Sent by the web app on every page. Public.",
+  request: {
+    body: {
+      content: { "application/json": { schema: analyticsTrackRequestSchema } },
+    },
+  },
+  responses: {
+    200: {
+      description: "Page view recorded",
+      content: {
+        "application/json": { schema: z.object({ ok: z.boolean() }) },
+      },
+    },
+    400: {
+      description: "Invalid request body",
+      content: { "application/json": { schema: ErrorResponseSchema } },
+    },
+  },
+});

@@ -1,9 +1,9 @@
 import { logger } from "@/lib/logger";
 
-import { getErrorMessage } from "@/lib/errors";
 export const dynamic = "force-dynamic";
 
 import { NextResponse } from "next/server";
+import { apiError } from "@/lib/api-error";
 import { getAccessToken } from "@/lib/drive";
 import {
   createDriveUploadUrl,
@@ -43,7 +43,7 @@ const uploadQuerySchema = z
       ctx.addIssue({
         code: z.ZodIssueCode.custom,
         path: ["uploadUrl"],
-        message: "uploadUrl wajib diisi untuk chunk upload.",
+        message: "uploadUrl is required for a chunk upload.",
       });
     }
   });
@@ -59,7 +59,7 @@ export const POST = createEditorRoute(
         if (!parsedBody.success) {
           return NextResponse.json(
             {
-              error: "Input upload init tidak valid.",
+              error: "Invalid upload init body.",
               details: parsedBody.error.issues,
             },
             { status: 400 },
@@ -69,10 +69,7 @@ export const POST = createEditorRoute(
         const { name, mimeType, parentId, size } = parsedBody.data;
 
         if (!(await canModifyAll(request, session, [parentId]))) {
-          return NextResponse.json(
-            { error: "Access denied." },
-            { status: 403 },
-          );
+          return apiError("ACCESS_DENIED", 403);
         }
 
         if (parentId.startsWith("local-storage:")) {
@@ -125,7 +122,7 @@ export const POST = createEditorRoute(
 
         if (!response.ok) {
           throw new Error(
-            "Gagal menginisialisasi sesi upload dengan Google Drive.",
+            "Failed to start an upload session with Google Drive.",
           );
         }
 
@@ -149,10 +146,7 @@ export const POST = createEditorRoute(
           chunkTarget &&
           !(await canModifyAll(request, session, [chunkTarget]))
         ) {
-          return NextResponse.json(
-            { error: "Access denied." },
-            { status: 403 },
-          );
+          return apiError("ACCESS_DENIED", 403);
         }
 
         if (uploadUrl.startsWith("provider-session://")) {
@@ -162,7 +156,7 @@ export const POST = createEditorRoute(
 
           if (!provider) {
             return NextResponse.json(
-              { error: "Tidak ada storage provider aktif." },
+              { error: "No active storage provider." },
               { status: 400 },
             );
           }
@@ -199,7 +193,9 @@ export const POST = createEditorRoute(
           );
 
           if (!file) {
-            throw new Error("Gagal mengunggah file ke storage provider.");
+            throw new Error(
+              "Failed to upload the file to the storage provider.",
+            );
           }
 
           if (parent) {
@@ -266,7 +262,7 @@ export const POST = createEditorRoute(
         );
         if (!googleUrl || !contentRange) {
           return NextResponse.json(
-            { error: "Parameter uploadUrl tidak valid atau header kurang." },
+            { error: "Invalid uploadUrl or missing Content-Range header." },
             { status: 400 },
           );
         }
@@ -310,7 +306,7 @@ export const POST = createEditorRoute(
           return NextResponse.json({ status: "completed", file: fileData });
         }
 
-        throw new Error("Gagal mengunggah chunk ke Google Drive.");
+        throw new Error("Failed to upload a chunk to Google Drive.");
       } else {
         return NextResponse.json(
           { error: "Invalid upload type" },
@@ -330,13 +326,9 @@ export const POST = createEditorRoute(
         logger.error({ err: error }, "Upload chunk rejected");
         return NextResponse.json({ error: error.message }, { status: 400 });
       }
-      const errorMessage = getErrorMessage(
-        error,
-        "Terjadi kesalahan tidak dikenal.",
-      );
       logger.error({ err: error }, "Upload API Error");
       return NextResponse.json(
-        { error: errorMessage || "Internal Server Error." },
+        { error: "Internal Server Error." },
         { status: 500 },
       );
     }

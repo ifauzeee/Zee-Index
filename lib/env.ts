@@ -79,6 +79,7 @@ const envSchema = z.object({
   STORAGE_DROPBOX_BASEPATH: z.string().optional().or(z.literal("")),
   STORAGE_DROPBOX_ROOT_NAME: z.string().optional().or(z.literal("")),
   TMDB_API_KEY: z.string().optional(),
+  ALLOW_SEARCH_INDEXING: z.string().optional(),
   ANALYZE: z.string().optional(),
 });
 
@@ -140,6 +141,7 @@ export function validateOnStartup(): Env {
       STORAGE_DROPBOX_BASEPATH: process.env.STORAGE_DROPBOX_BASEPATH || "",
       STORAGE_DROPBOX_ROOT_NAME: process.env.STORAGE_DROPBOX_ROOT_NAME || "",
       TMDB_API_KEY: process.env.TMDB_API_KEY || "",
+      ALLOW_SEARCH_INDEXING: process.env.ALLOW_SEARCH_INDEXING || "",
       ANALYZE: process.env.ANALYZE || "",
     } as Env;
   }

@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { apiError } from "@/lib/api-error";
 import { z } from "zod";
 import { createAdminRoute } from "@/lib/api-middleware";
 import {
@@ -49,10 +50,7 @@ export const PATCH = createAdminRoute(
     });
 
     if (!updated) {
-      return NextResponse.json(
-        { error: "Incident tidak ditemukan." },
-        { status: 404 },
-      );
+      return apiError("INCIDENT_NOT_FOUND", 404);
     }
 
     return NextResponse.json({

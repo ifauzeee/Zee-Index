@@ -78,7 +78,7 @@ it("keeps the typed admin and frees the button when adding fails", async () => {
   fireEvent.change(input, { target: { value: "new@example.com" } });
   fireEvent.click(button);
 
-  await waitFor(() => expect(toasts()).toEqual(["refused"]));
+  await waitFor(() => expect(toasts()).toEqual(["adminAddFailed"]));
   await waitFor(() => expect(button).toBeEnabled());
   expect(input.value).toBe("new@example.com");
 });
@@ -93,7 +93,7 @@ it("keeps the drive form when saving fails", async () => {
   });
   fireEvent.submit(id.form!);
 
-  await waitFor(() => expect(toasts()).toEqual(["refused"]));
+  await waitFor(() => expect(toasts()).toEqual(["addFailed"]));
   expect(id.value).toBe("drive-1");
 });
 

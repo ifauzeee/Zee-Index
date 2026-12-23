@@ -104,6 +104,9 @@ export async function generateMetadata(props: {
   return {
     title: `${folderName} - ${appName}`,
     description,
+    alternates: {
+      canonical: `/${params.locale}/folder/${encodeURIComponent(folderId)}`,
+    },
     openGraph: {
       title: `${folderName} - ${appName}`,
       description,

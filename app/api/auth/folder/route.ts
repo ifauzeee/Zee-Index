@@ -2,6 +2,7 @@ import { logger } from "@/lib/logger";
 export const dynamic = "force-dynamic";
 
 import { NextResponse } from "next/server";
+import { apiError } from "@/lib/api-error";
 import { createPublicRoute } from "@/lib/api-middleware";
 import {
   FOLDER_TOKEN_COOKIE_PREFIX,
@@ -28,10 +29,7 @@ export const POST = createPublicRoute(
   async ({ request, body }) => {
     const { success } = await checkRateLimit(request, "AUTH");
     if (!success) {
-      return NextResponse.json(
-        { error: ERROR_MESSAGES.RATE_LIMIT_EXCEEDED },
-        { status: 429 },
-      );
+      return apiError("RATE_LIMITED", 429);
     }
 
     try {
@@ -69,10 +67,7 @@ export const POST = createPublicRoute(
         );
         return response;
       } else {
-        return NextResponse.json(
-          { error: "Invalid ID or password." },
-          { status: 401 },
-        );
+        return apiError("INVALID_CREDENTIALS", 401);
       }
     } catch (error) {
       logger.error({ err: error }, "Folder Auth API error");

@@ -16,7 +16,7 @@ export const GET = createUserRoute(
     } catch (error) {
       logger.error({ err: error }, "2FA Status Check Error");
       return NextResponse.json(
-        { error: "Gagal memeriksa status 2FA." },
+        { error: "Failed to check the 2FA status." },
         { status: 500 },
       );
     }

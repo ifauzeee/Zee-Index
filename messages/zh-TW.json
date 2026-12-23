@@ -10,6 +10,7 @@
     "largerText": "放大文字"
   },
   "FileActions": {
+    "copyOf": "{name} 的副本",
     "copying": "正在複製「{name}」...",
     "copied": "檔案已複製。",
     "copyFailed": "複製檔案失敗。",
@@ -226,6 +227,7 @@
     "current": "目前"
   },
   "FileRequestModal": {
+    "createFailed": "無法建立連結。",
     "uploadTo": "上傳到 {folderName}",
     "receiveFiles": "接收檔案",
     "createLinkDesc": "為此資料夾建立公開上傳連結",
@@ -855,6 +857,7 @@
     "processFailed": "處理失敗"
   },
   "ManualDrivesManager": {
+    "addFailed": "無法儲存雲端硬碟。",
     "loadFailed": "載入雲端硬碟清單失敗。",
     "title": "共用雲端硬碟管理",
     "addShortcut": "新增手動捷徑",
@@ -909,6 +912,8 @@
     "emptyHint": "從右鍵選單釘選資料夾以快速存取。"
   },
   "FilePage": {
+    "untitled": "檔案",
+    "description": "在 {appName} 上檢視或下載 {fileName}。",
     "errorTitle": "載入失敗",
     "retry": "再試一次",
     "notFoundTitle": "找不到檔案",
@@ -953,6 +958,15 @@
     "moreOptions": "更多選項"
   },
   "StoragePage": {
+    "types": {
+      "image": "圖片",
+      "video": "影片",
+      "audio": "音訊",
+      "pdf": "PDF",
+      "archive": "壓縮檔",
+      "document": "文件",
+      "other": "其他"
+    },
     "title": "儲存空間分析",
     "subtitle": "你的 Google Drive 儲存空間使用詳情。",
     "usageSummary": "使用摘要",
@@ -977,6 +991,10 @@
     "gridView": "網格檢視"
   },
   "ProtectedFoldersManager": {
+    "removeFailed": "無法移除保護。",
+    "saveFailed": "無法保護資料夾。",
+    "removed": "資料夾 {folderId} 已不再受保護。",
+    "saved": "資料夾 {folderId} 已受保護。",
     "title": "受保護資料夾管理",
     "addOrUpdate": "新增或更新資料夾",
     "folderIdPlaceholder": "Google Drive 資料夾 ID",
@@ -1113,12 +1131,9 @@
   },
   "Api": {
     "Share": {
-      "securityPolicySensitive": "安全政策：偵測到文件可能包含敏感資料。你必須啟用「需要登入」才能分享此連結。",
-      "invalidExpire": "期限無效。請使用 1h、7d、30d 等格式，最長 365d。",
-      "createFail": "建立分享連結失敗。",
       "emailSubject": "[Zee Index] 已建立新的 {type} 連結",
       "emailHello": "管理員您好",
-      "emailBody": "使用者 <b>{email}</b> 已建立新的 {type} 連結。",
+      "emailBody": "使用者 {email} 已建立新的 {type} 連結。",
       "collection": "集合",
       "share": "分享",
       "item": "項目",
@@ -1459,5 +1474,25 @@
     "uploadFiles": "上傳檔案",
     "uploadFolder": "上傳資料夾",
     "cancel": "取消"
+  },
+  "ApiErrors": {
+    "RATE_LIMITED": "請求次數過多，請稍後再試。",
+    "ACCESS_DENIED": "存取遭拒。",
+    "REGISTERED_USERS_ONLY": "此功能僅供已註冊的使用者使用。",
+    "INVALID_CREDENTIALS": "ID 或密碼錯誤。",
+    "CURRENT_PASSWORD_INCORRECT": "目前的密碼不正確。",
+    "TWO_FACTOR_INVALID_CODE": "驗證碼無效。",
+    "TWO_FACTOR_NOT_CONFIGURED": "此帳號尚未設定 2FA。",
+    "TWO_FACTOR_ALREADY_ENABLED": "2FA 已啟用。若要更換，請先停用。",
+    "TWO_FACTOR_SETUP_EXPIRED": "2FA 設定已逾時，請重新開始。",
+    "TWO_FACTOR_NOT_REQUIRED": "此工作階段不需要 2FA 驗證碼。",
+    "MANUAL_DRIVE_EXISTS": "此資料夾 ID 已在清單中。",
+    "INCIDENT_NOT_FOUND": "找不到此事件。",
+    "FILE_NOT_FOUND": "找不到檔案。",
+    "ARCHIVE_TOO_LARGE": "壓縮檔太大，無法預覽。",
+    "FOLDER_CREATE_UNSUPPORTED": "目前的儲存空間不支援建立資料夾。",
+    "SHARE_NOT_FOUND": "找不到分享連結。",
+    "SHARE_LOGIN_REQUIRED": "安全政策：偵測到文件可能包含敏感資料。你必須啟用「需要登入」才能分享此連結。",
+    "SHARE_INVALID_EXPIRY": "期限無效。請使用 1h、7d、30d 等格式，最長 365d。"
   }
 }

@@ -87,7 +87,7 @@ describe("app/api/file-request/upload local chunk handling", () => {
 
   it("maps a rejected chunk range to 400 with the validation message", async () => {
     mockSaveLocalChunk.mockRejectedValue(
-      new LocalChunkRequestError("Content-Range tidak valid"),
+      new LocalChunkRequestError("Invalid Content-Range"),
     );
 
     const response = await POST(
@@ -98,7 +98,7 @@ describe("app/api/file-request/upload local chunk handling", () => {
 
     expect(response.status).toBe(400);
     await expect(response.json()).resolves.toEqual({
-      error: "Content-Range tidak valid",
+      error: "Invalid Content-Range",
     });
   });
 
@@ -113,7 +113,7 @@ describe("app/api/file-request/upload local chunk handling", () => {
 
     expect(response.status).toBe(500);
     await expect(response.json()).resolves.toEqual({
-      error: "Terjadi kesalahan internal.",
+      error: "Internal Server Error.",
     });
   });
 
