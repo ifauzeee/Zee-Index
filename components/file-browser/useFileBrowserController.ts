@@ -6,6 +6,7 @@ import { useSession } from "next-auth/react";
 import { useQueryClient } from "@tanstack/react-query";
 import { useTranslations, useLocale } from "next-intl";
 import type { DriveFile } from "@/lib/drive";
+import type { UploadStart } from "@/components/modals/UploadModal";
 import { buildDownloadUrl, getFileType, triggerDownload } from "@/lib/utils";
 import { useAppStore } from "@/lib/store";
 import { useFileActions } from "@/hooks/useFileActions";
@@ -60,6 +61,7 @@ export function useFileBrowserController({
     null,
   );
   const [showHistory, setShowHistory] = useState(false);
+  const [uploadStart, setUploadStart] = useState<UploadStart>();
   const [emptyContextMenu, setEmptyContextMenu] = useState<{
     x: number;
     y: number;
@@ -377,10 +379,14 @@ export function useFileBrowserController({
     [isBulkMode, shareToken, canEdit],
   );
 
-  const openUploadModal = useCallback(() => {
-    setEmptyContextMenu(null);
-    upload.setIsUploadModalOpen(true);
-  }, [upload]);
+  const openUploadModal = useCallback(
+    (start?: UploadStart) => {
+      setEmptyContextMenu(null);
+      setUploadStart(start);
+      upload.setIsUploadModalOpen(true);
+    },
+    [upload],
+  );
 
   const handleQuickShare = (
     event: FileBrowserActionEvent,
@@ -456,7 +462,7 @@ export function useFileBrowserController({
       onBreadcrumbDragLeave: dragAndDrop.handleBreadcrumbDragLeave,
       onBreadcrumbDrop: (event: React.DragEvent, folder: { id: string }) =>
         dragAndDrop.onDropOnBreadcrumb(event, folder),
-      onUploadClick: () => upload.setIsUploadModalOpen(true),
+      onUploadClick: () => openUploadModal(),
       onShareFolderClick: () =>
         fileActions.handleShare({
           id: currentFolderId!,
@@ -531,7 +537,7 @@ export function useFileBrowserController({
       fetchNextPage,
       navigatingId,
       currentFolderId,
-      onUploadClick: () => upload.setIsUploadModalOpen(true),
+      onUploadClick: () => openUploadModal(),
     },
     modalsProps: {
       isFileRequestModalOpen,
@@ -561,6 +567,7 @@ export function useFileBrowserController({
       isUploadModalOpen: upload.isUploadModalOpen,
       setIsUploadModalOpen: upload.setIsUploadModalOpen,
       emptyContextMenu,
+      uploadStart,
       onEmptyContextMenuAction: openUploadModal,
       onCloseEmptyContextMenu: () => setEmptyContextMenu(null),
       droppedFiles: upload.droppedFiles,

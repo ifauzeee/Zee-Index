@@ -17,7 +17,6 @@
     "galleryView": "Gallery View",
     "lockedFolder": "Locked Folder",
     "endOfList": "End of list",
-    "dropReady": "{count} file(s) ready to upload. Use the Upload button on the file browse page.",
     "wrongCredentials": "Incorrect credentials.",
     "accessGranted": "Access granted!",
     "failedPrefetch": "Failed to prefetch",
@@ -699,10 +698,6 @@
     "empty": "No notifications",
     "markRead": "Mark as Read",
     "clearAll": "Clear All"
-  },
-  "GlobalDropZone": {
-    "dropFiles": "Drop files to upload",
-    "releaseToUpload": "Release to start uploading"
   },
   "MobileBottomNav": {
     "home": "Home",

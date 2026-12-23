@@ -17,7 +17,6 @@
     "galleryView": "Tampilan Galeri",
     "lockedFolder": "Folder Terkunci",
     "endOfList": "Akhir dari daftar",
-    "dropReady": "{count} file siap diunggah. Gunakan tombol Unggah di halaman jelajah file.",
     "wrongCredentials": "Kredensial salah.",
     "accessGranted": "Akses diberikan!",
     "failedPrefetch": "Gagal memuat ulang",
@@ -699,10 +698,6 @@
     "empty": "Tidak ada notifikasi",
     "markRead": "Tandai Dibaca",
     "clearAll": "Hapus Semua"
-  },
-  "GlobalDropZone": {
-    "dropFiles": "Lepaskan file untuk mengunggah",
-    "releaseToUpload": "Lepaskan untuk mulai mengunggah"
   },
   "MobileBottomNav": {
     "home": "Beranda",

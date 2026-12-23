@@ -17,7 +17,6 @@
     "galleryView": "圖庫檢視",
     "lockedFolder": "已鎖定的資料夾",
     "endOfList": "清單結尾",
-    "dropReady": "{count} 個檔案已準備上傳。請在檔案瀏覽頁面使用「上傳」按鈕。",
     "wrongCredentials": "憑證不正確。",
     "accessGranted": "已授權存取！",
     "failedPrefetch": "預先載入失敗",
@@ -699,10 +698,6 @@
     "empty": "沒有通知",
     "markRead": "標記為已讀",
     "clearAll": "全部清除"
-  },
-  "GlobalDropZone": {
-    "dropFiles": "拖放檔案以開始上傳",
-    "releaseToUpload": "放開以開始上傳"
   },
   "MobileBottomNav": {
     "home": "首頁",
