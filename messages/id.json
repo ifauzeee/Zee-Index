@@ -138,10 +138,11 @@
   },
   "DeleteConfirm": {
     "title": "Hapus Item",
-    "message": "Apakah Anda yakin ingin menghapus {itemName}? Tindakan ini tidak dapat dibatalkan.",
+    "message": "Apakah Anda yakin ingin menghapus <b>{itemName}</b>? Tindakan ini tidak dapat dibatalkan.",
     "delete": "Hapus",
     "deleting": "Menghapus...",
-    "cancel": "Batal"
+    "cancel": "Batal",
+    "messageTrash": "Pindahkan <b>{itemName}</b> ke sampah Google Drive? Anda bisa memulihkannya dari halaman Sampah. Google mengosongkan sampah setelah 30 hari."
   },
   "CommandPalette": {
     "placeholder": "Ketik perintah atau cari file...",
@@ -714,7 +715,8 @@
     "downloadNoFiles": "Tidak ada file yang dipilih untuk diunduh.",
     "downloading": "Mengunduh {count} file...",
     "downloadStarted": "Unduhan dimulai!",
-    "deleteConfirm": "Apakah Anda yakin ingin menghapus {count} item?",
+    "deleteConfirm": "Pindahkan {count} item ke sampah Google Drive? Anda bisa memulihkannya dari halaman Sampah. Google mengosongkan sampah setelah 30 hari.",
+    "deleteConfirmPermanent": "Hapus {count} item? Item di luar Google Drive dihapus permanen dan tidak bisa dipulihkan.",
     "deleteTitle": "Hapus Item",
     "deleteBtn": "Hapus",
     "deleting": "Menghapus item...",

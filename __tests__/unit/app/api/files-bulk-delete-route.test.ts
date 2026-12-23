@@ -1,9 +1,9 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { NextRequest } from "next/server";
 
-const { mockGetAccessToken, mockInvalidateFolderCache, mockLogActivity } =
+const { mockMoveToTrash, mockInvalidateFolderCache, mockLogActivity } =
   vi.hoisted(() => ({
-    mockGetAccessToken: vi.fn(),
+    mockMoveToTrash: vi.fn(),
     mockInvalidateFolderCache: vi.fn(),
     mockLogActivity: vi.fn(),
   }));
@@ -20,7 +20,7 @@ vi.mock("@/lib/api-middleware", () => ({
 }));
 
 vi.mock("@/lib/drive", () => ({
-  getAccessToken: mockGetAccessToken,
+  moveToTrash: mockMoveToTrash,
 }));
 
 vi.mock("@/lib/cache", () => ({
@@ -30,6 +30,8 @@ vi.mock("@/lib/cache", () => ({
 vi.mock("@/lib/activityLogger", () => ({
   logActivity: mockLogActivity,
 }));
+
+vi.mock("@/lib/search-index", () => ({ removeIndexedFile: vi.fn() }));
 
 import { POST } from "@/app/api/files/bulk-delete/route";
 
@@ -42,11 +44,13 @@ function makeRequest() {
 describe("app/api/files/bulk-delete route", () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    mockGetAccessToken.mockResolvedValue("test-access-token");
   });
 
   it("bulk deletes files successfully", async () => {
-    global.fetch = vi.fn().mockResolvedValue({ ok: true, status: 204 });
+    mockMoveToTrash.mockResolvedValue({
+      done: [{ id: "file-1" }, { id: "file-2" }],
+      failed: [],
+    });
 
     const response = await POST(makeRequest());
 
@@ -54,18 +58,15 @@ describe("app/api/files/bulk-delete route", () => {
     const data = await response.json();
     expect(data.success).toBe(true);
     expect(data.message).toContain("2 item berhasil dihapus");
-    expect(vi.mocked(global.fetch).mock.calls.map(([url]) => url)).toEqual([
-      "https://www.googleapis.com/drive/v3/files/file-1?supportsAllDrives=true",
-      "https://www.googleapis.com/drive/v3/files/file-2?supportsAllDrives=true",
-    ]);
+    expect(mockMoveToTrash).toHaveBeenCalledWith(["file-1", "file-2"]);
     expect(mockInvalidateFolderCache).toHaveBeenCalledWith("parent-folder-id");
   });
 
   it("returns 207 with partial failure message", async () => {
-    global.fetch = vi
-      .fn()
-      .mockResolvedValueOnce({ ok: true, status: 204 })
-      .mockResolvedValueOnce({ ok: false, status: 403 });
+    mockMoveToTrash.mockResolvedValue({
+      done: [{ id: "file-1" }],
+      failed: ["file-2"],
+    });
 
     const response = await POST(makeRequest());
 
@@ -76,7 +77,7 @@ describe("app/api/files/bulk-delete route", () => {
   });
 
   it("returns 500 on unexpected error", async () => {
-    global.fetch = vi.fn().mockRejectedValue(new Error("Network error"));
+    mockMoveToTrash.mockRejectedValue(new Error("Network error"));
 
     const response = await POST(makeRequest());
 

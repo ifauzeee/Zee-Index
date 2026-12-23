@@ -138,10 +138,11 @@
   },
   "DeleteConfirm": {
     "title": "Delete Item",
-    "message": "Are you sure you want to delete {itemName}? This action cannot be undone.",
+    "message": "Are you sure you want to delete <b>{itemName}</b>? This action cannot be undone.",
     "delete": "Delete",
     "deleting": "Deleting...",
-    "cancel": "Cancel"
+    "cancel": "Cancel",
+    "messageTrash": "Move <b>{itemName}</b> to the Google Drive trash? You can restore it from the Trash page. Google empties the trash after 30 days."
   },
   "CommandPalette": {
     "placeholder": "Type a command or search for files...",
@@ -714,7 +715,8 @@
     "downloadNoFiles": "No files selected to download.",
     "downloading": "Downloading {count} files...",
     "downloadStarted": "Download started!",
-    "deleteConfirm": "Are you sure you want to delete {count} items?",
+    "deleteConfirm": "Move {count} items to the Google Drive trash? You can restore them from the Trash page. Google empties the trash after 30 days.",
+    "deleteConfirmPermanent": "Delete {count} items? Items stored outside Google Drive are deleted permanently and cannot be restored.",
     "deleteTitle": "Delete Items",
     "deleteBtn": "Delete",
     "deleting": "Deleting items...",
