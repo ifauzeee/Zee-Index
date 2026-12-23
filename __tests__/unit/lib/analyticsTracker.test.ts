@@ -1,25 +1,36 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const { mockKvGet, mockKvSmembers, mockKvZrange } = vi.hoisted(() => ({
+const { mockKv, mockKvGet, mockKvSmembers, mockKvZrange } = vi.hoisted(() => ({
   mockKvGet: vi.fn(),
+  mockKv: { zadd: vi.fn(), incr: vi.fn(), expire: vi.fn(), sadd: vi.fn() },
   mockKvSmembers: vi.fn(),
   mockKvZrange: vi.fn(),
 }));
 
 vi.mock("@/lib/kv", () => ({
   kv: {
-    get: mockKvGet,
+    ...mockKv,
+    mget: (...keys: string[]) => Promise.all(keys.map((key) => mockKvGet(key))),
+    set: vi.fn(),
+    scard: vi.fn().mockResolvedValue(1),
     smembers: mockKvSmembers,
     zrange: mockKvZrange,
   },
 }));
 
+const { mockPublish } = vi.hoisted(() => ({ mockPublish: vi.fn() }));
+
 vi.mock("@/lib/events/pipeline", () => ({
   mapBandwidthToSeverity: vi.fn(() => "info"),
-  publishPipelineEvent: vi.fn(),
+  publishPipelineEvent: mockPublish,
+  trimHistory: vi.fn(),
 }));
 
-import { getAnalyticsData, MAX_ANALYTICS_EVENTS } from "@/lib/analyticsTracker";
+import {
+  getAnalyticsData,
+  MAX_ANALYTICS_EVENTS,
+  trackPageView,
+} from "@/lib/analyticsTracker";
 
 function getDayKey(timestamp: number): string {
   const d = new Date(timestamp);
@@ -41,8 +52,8 @@ describe("analyticsTracker getAnalyticsData", () => {
     vi.clearAllMocks();
 
     mockKvGet.mockImplementation((key: string) => {
-      if (isKey(key, "daily-views")) return Promise.resolve(5);
-      if (isKey(key, "daily-visitors")) return Promise.resolve(3);
+      if (key.includes(":daily-views:")) return Promise.resolve(5);
+      if (key.includes(":daily-visitors:")) return Promise.resolve(3);
       if (key.includes(":bandwidth:")) return Promise.resolve(1024);
       return Promise.resolve(null);
     });
@@ -116,6 +127,30 @@ describe("analyticsTracker getAnalyticsData", () => {
     expect(mockKvSmembers).toHaveBeenCalledTimes(30);
   });
 
+  it("adds up the daily counters", async () => {
+    mockKvGet.mockImplementation(async (key: string) => {
+      if (key.endsWith(todayKey)) return 5;
+      return key.endsWith(yesterdayKey) || key.endsWith(day10Key) ? 2 : null;
+    });
+    const data = await getAnalyticsData();
+
+    expect(data.overview).toMatchObject({
+      viewsToday: 5,
+      viewsYesterday: 2,
+      viewsThisWeek: 7,
+      viewsThisMonth: 9,
+      visitorsToday: 5,
+    });
+    expect(data.bandwidth).toMatchObject({
+      totalToday: 5,
+      totalThisWeek: 7,
+      totalThisMonth: 9,
+    });
+    expect(data.dailyTrend).toHaveLength(30);
+    expect(data.dailyTrend.at(-1)).toMatchObject({ views: 5, visitors: 5 });
+    expect(data.bandwidth.dailyTrend.at(-2)?.bytes).toBe(2);
+  });
+
   it("reads sorted sets through a bounded rank window", async () => {
     await getAnalyticsData();
 
@@ -151,5 +186,50 @@ describe("analyticsTracker getAnalyticsData", () => {
       0,
     );
     expect(activeToday).toBe(1);
+  });
+});
+
+describe("analyticsTracker trackPageView", () => {
+  const IPHONE =
+    "Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1";
+  const view = (userAgent: string, ip = "203.0.113.7") =>
+    trackPageView({ path: "/", ip, userAgent, referrer: "" });
+  const stored = (): string => JSON.stringify(mockKv.zadd.mock.calls);
+
+  beforeEach(() => vi.clearAllMocks());
+
+  it("recognises iPhones and iPads", async () => {
+    await view(IPHONE);
+    expect(mockPublish.mock.calls[0][0].metadata).toMatchObject({
+      os: "iOS",
+      device: "Mobile",
+    });
+    await view(IPHONE.replaceAll("iPhone", "iPad"));
+    expect(mockPublish.mock.calls[1][0].metadata).toMatchObject({
+      os: "iOS",
+      device: "Tablet",
+    });
+  });
+
+  it("skips bots but not a phone brand that ends in bot", async () => {
+    await view(
+      "Mozilla/5.0 (Linux; Android 6.0.1) Chrome/141.0 Mobile Safari/537.36 (compatible; Googlebot/2.1)",
+    );
+    expect(mockKv.zadd).not.toHaveBeenCalled();
+    await view("Mozilla/5.0 (Linux; Android 14; CUBOT X70) Chrome/141.0");
+    expect(mockKv.zadd).toHaveBeenCalled();
+  });
+
+  it("stores neither the IP address nor the user agent", async () => {
+    await view(IPHONE);
+    expect(stored() + JSON.stringify(mockPublish.mock.calls)).not.toMatch(
+      /203\.0\.113\.7|AppleWebKit/,
+    );
+
+    const visitors = () => mockKv.sadd.mock.calls.map(([, id]) => id);
+    await view(IPHONE);
+    await view(IPHONE, "203.0.113.8");
+    expect(visitors()[1]).toBe(visitors()[0]);
+    expect(visitors()[2]).not.toBe(visitors()[0]);
   });
 });

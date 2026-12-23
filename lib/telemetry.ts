@@ -12,8 +12,6 @@ export const pageViewEventSchema = z.object({
   path: z.string().min(1),
   timestamp: z.number(),
   visitorId: z.string().min(1),
-  ip: z.string().min(1),
-  userAgent: z.string().min(1),
   referrer: z.string(),
   browser: z.string().min(1),
   os: z.string().min(1),
@@ -121,7 +119,6 @@ const analyticsPageviewPayloadSchema = z.object({
   path: z.string().optional(),
   referrer: z.string().optional(),
   visitorId: z.string().optional(),
-  ip: z.string().optional(),
 });
 
 const analyticsBandwidthPayloadSchema = z.object({

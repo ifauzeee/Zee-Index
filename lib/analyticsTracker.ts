@@ -1,5 +1,5 @@
 import { kv } from "@/lib/kv";
-import { randomUUID } from "crypto";
+import { createHmac, randomUUID } from "crypto";
 import { logger } from "@/lib/logger";
 import {
   deviceStatsPayloadSchema,
@@ -93,6 +93,21 @@ function getDayKey(timestamp: number): string {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 }
 
+// "CUBOT" is a phone brand.
+const BOT_PATTERN =
+  /(?<!cu)bot\b|crawler|spider|slurp|facebookexternalhit|headless/i;
+
+/**
+ * Counts one visitor once without storing who it was. Keyed, because a plain
+ * hash of an IP address can be reversed by trying every address.
+ */
+function getVisitorId(ip: string, userAgent: string): string {
+  const digest = createHmac("sha256", process.env.NEXTAUTH_SECRET || "")
+    .update(`analytics:${ip}:${userAgent}`)
+    .digest("hex");
+  return `v-${digest.slice(0, 16)}`;
+}
+
 function parseUserAgent(ua: string): {
   browser: string;
   os: string;
@@ -108,19 +123,17 @@ function parseUserAgent(ua: string): {
   else if (ua.includes("Chrome/") && !ua.includes("Edg/")) browser = "Chrome";
   else if (ua.includes("Safari/") && !ua.includes("Chrome/"))
     browser = "Safari";
-  else if (ua.includes("bot") || ua.includes("Bot") || ua.includes("crawler"))
-    browser = "Bot";
 
   if (ua.includes("Windows")) os = "Windows";
+  // iPhones and iPads also say "like Mac OS X".
+  else if (ua.includes("iPhone") || ua.includes("iPad")) os = "iOS";
   else if (ua.includes("Mac OS X") || ua.includes("Macintosh")) os = "macOS";
   else if (ua.includes("Linux") && !ua.includes("Android")) os = "Linux";
   else if (ua.includes("Android")) os = "Android";
-  else if (ua.includes("iPhone") || ua.includes("iPad")) os = "iOS";
   else if (ua.includes("CrOS")) os = "ChromeOS";
 
-  if (ua.includes("Mobile") || ua.includes("Android") || ua.includes("iPhone"))
-    device = "Mobile";
-  else if (ua.includes("iPad") || ua.includes("Tablet")) device = "Tablet";
+  if (ua.includes("iPad") || ua.includes("Tablet")) device = "Tablet";
+  else if (ua.includes("Mobile") || ua.includes("Android")) device = "Mobile";
 
   return { browser, os, device };
 }
@@ -131,27 +144,20 @@ export async function trackPageView(params: {
   userAgent: string;
   referrer: string;
 }): Promise<void> {
+  if (BOT_PATTERN.test(params.userAgent)) return;
+
   try {
     const timestamp = Date.now();
     const dayKey = getDayKey(timestamp);
     const { browser, os, device } = parseUserAgent(params.userAgent);
 
-    const raw = `${params.ip}:${params.userAgent}`;
-    let hash = 0;
-    for (let i = 0; i < raw.length; i++) {
-      const char = raw.charCodeAt(i);
-      hash = (hash << 5) - hash + char;
-      hash = hash & hash;
-    }
-    const visitorId = `v-${Math.abs(hash).toString(36)}`;
+    const visitorId = getVisitorId(params.ip, params.userAgent);
 
     const event = pageViewEventSchema.parse({
       id: generateId(),
       path: params.path,
       timestamp,
       visitorId,
-      ip: params.ip,
-      userAgent: params.userAgent,
       referrer: params.referrer,
       browser,
       os,
@@ -228,7 +234,6 @@ export async function trackPageView(params: {
         path: event.path,
         referrer: event.referrer,
         visitorId: event.visitorId,
-        ip: event.ip,
       },
       metadata: {
         browser: event.browser,
@@ -270,51 +275,57 @@ export async function trackBandwidth(bytes: number): Promise<void> {
 
 export async function getAnalyticsData(): Promise<AnalyticsData> {
   const now = Date.now();
-  const todayKey = getDayKey(now);
-  const yesterdayKey = getDayKey(now - 86400000);
-
   const todayStart = new Date();
   todayStart.setHours(0, 0, 0, 0);
 
-  const viewsToday =
-    (await kv.get<number>(`${DAILY_VIEWS_KEY}:${todayKey}`)) || 0;
-  const viewsYesterday =
-    (await kv.get<number>(`${DAILY_VIEWS_KEY}:${yesterdayKey}`)) || 0;
-  const visitorsToday =
-    (await kv.get<number>(`${DAILY_VISITORS_KEY}:${todayKey}`)) || 0;
-  const visitorsYesterday =
-    (await kv.get<number>(`${DAILY_VISITORS_KEY}:${yesterdayKey}`)) || 0;
+  // Newest first: index 0 is today.
+  const days = Array.from({ length: ANALYTICS_WINDOW_DAYS }, (_, i) => {
+    const date = new Date(now - i * 86400000);
+    return {
+      key: getDayKey(date.getTime()),
+      label: `${date.getDate()}/${date.getMonth() + 1}`,
+    };
+  });
+  const readDays = async (prefix: string): Promise<number[]> => {
+    const values = await kv.mget<number>(
+      ...days.map(({ key }) => `${prefix}:${key}`),
+    );
+    return values.map((value) => Number(value) || 0);
+  };
+  const readLatest = (key: string) =>
+    kv.zrange<unknown>(key, -MAX_ANALYTICS_EVENTS, -1);
+  const sum = (values: number[]) => values.reduce((a, b) => a + b, 0);
 
-  let viewsThisWeek = 0;
-  let viewsThisMonth = 0;
+  const [
+    dailyViews,
+    dailyVisitors,
+    dailyBytes,
+    { week: visitorsThisWeek, month: visitorsThisMonth },
+    activeMembers,
+    todayEvents,
+    popularRaw,
+    deviceRaw,
+    referrerRaw,
+  ] = await Promise.all([
+    readDays(DAILY_VIEWS_KEY),
+    readDays(DAILY_VISITORS_KEY),
+    readDays(BANDWIDTH_KEY),
+    // Daily unique counts cannot be added up: a visitor returning on another
+    // day would be counted again. Union the daily sets for a distinct count.
+    countDistinctVisitors(now),
+    kv.zrange<string>(ACTIVE_VISITORS_KEY, now - 5 * 60 * 1000, now, {
+      byScore: true,
+    }),
+    readLatest(PAGEVIEW_KEY),
+    readLatest(POPULAR_PAGES_KEY),
+    readLatest(DEVICE_STATS_KEY),
+    readLatest(REFERRER_KEY),
+  ]);
 
-  const oldestDayKey = getDayKey(now - (ANALYTICS_WINDOW_DAYS - 1) * 86400000);
+  const oldestDayKey = days[days.length - 1].key;
   const isRecentDayKey = (dayKey: string | undefined): boolean =>
-    Boolean(dayKey && dayKey >= oldestDayKey && dayKey <= todayKey);
+    Boolean(dayKey && dayKey >= oldestDayKey && dayKey <= days[0].key);
 
-  for (let i = 0; i < 30; i++) {
-    const dayKey = getDayKey(now - i * 86400000);
-    const dv = (await kv.get<number>(`${DAILY_VIEWS_KEY}:${dayKey}`)) || 0;
-
-    viewsThisMonth += dv;
-
-    if (i < 7) {
-      viewsThisWeek += dv;
-    }
-  }
-
-  // Daily unique counts cannot be added up: a visitor returning on another
-  // day would be counted again. Union the daily sets for a distinct count.
-  const { week: visitorsThisWeek, month: visitorsThisMonth } =
-    await countDistinctVisitors(now);
-
-  const fiveMinAgo = now - 5 * 60 * 1000;
-  const activeMembers: string[] = await kv.zrange(
-    ACTIVE_VISITORS_KEY,
-    fiveMinAgo,
-    now,
-    { byScore: true },
-  );
   const activeNow = new Set(activeMembers).size;
 
   const hourlyViews: { hour: string; views: number; visitors: number }[] =
@@ -325,12 +336,6 @@ export async function getAnalyticsData(): Promise<AnalyticsData> {
         views: 0,
         visitors: 0,
       }));
-
-  const todayEvents = await kv.zrange<unknown>(
-    PAGEVIEW_KEY,
-    -MAX_ANALYTICS_EVENTS,
-    -1,
-  );
 
   const hourlyVisitorSets = new Map<number, Set<string>>();
   for (const rawEvent of todayEvents) {
@@ -355,24 +360,6 @@ export async function getAnalyticsData(): Promise<AnalyticsData> {
     hourlyViews[hour].visitors = visitors.size;
   }
 
-  const dailyTrend: { date: string; views: number; visitors: number }[] = [];
-  for (let i = 29; i >= 0; i--) {
-    const dayKey = getDayKey(now - i * 86400000);
-    const dv = (await kv.get<number>(`${DAILY_VIEWS_KEY}:${dayKey}`)) || 0;
-    const uv = (await kv.get<number>(`${DAILY_VISITORS_KEY}:${dayKey}`)) || 0;
-    const d = new Date(now - i * 86400000);
-    dailyTrend.push({
-      date: `${d.getDate()}/${d.getMonth() + 1}`,
-      views: dv,
-      visitors: uv,
-    });
-  }
-
-  const popularRaw = await kv.zrange<unknown>(
-    POPULAR_PAGES_KEY,
-    -MAX_ANALYTICS_EVENTS,
-    -1,
-  );
   const pageCounts = new Map<string, number>();
   for (const raw of popularRaw) {
     const parsed =
@@ -389,11 +376,6 @@ export async function getAnalyticsData(): Promise<AnalyticsData> {
     .slice(0, 10)
     .map(([path, views]) => ({ path, views }));
 
-  const deviceRaw = await kv.zrange<unknown>(
-    DEVICE_STATS_KEY,
-    -MAX_ANALYTICS_EVENTS,
-    -1,
-  );
   const browserCounts = new Map<string, number>();
   const osCounts = new Map<string, number>();
   const deviceCounts = new Map<string, number>();
@@ -421,11 +403,6 @@ export async function getAnalyticsData(): Promise<AnalyticsData> {
       .slice(0, 8)
       .map(([name, count]) => ({ name, count }));
 
-  const referrerRaw = await kv.zrange<unknown>(
-    REFERRER_KEY,
-    -MAX_ANALYTICS_EVENTS,
-    -1,
-  );
   const referrerCounts = new Map<string, number>();
   for (const raw of referrerRaw) {
     const parsed =
@@ -446,39 +423,26 @@ export async function getAnalyticsData(): Promise<AnalyticsData> {
     .slice(0, 10)
     .map(([source, count]) => ({ source, count }));
 
-  let totalToday = 0;
-  let totalThisWeek = 0;
-  let totalThisMonth = 0;
-  const bandwidthDailyTrend: { date: string; bytes: number }[] = [];
-
-  for (let i = 29; i >= 0; i--) {
-    const dayKey = getDayKey(now - i * 86400000);
-    const bytes = (await kv.get<number>(`${BANDWIDTH_KEY}:${dayKey}`)) || 0;
-    const d = new Date(now - i * 86400000);
-    bandwidthDailyTrend.push({
-      date: `${d.getDate()}/${d.getMonth() + 1}`,
-      bytes,
-    });
-
-    totalThisMonth += bytes;
-    if (i < 7) totalThisWeek += bytes;
-    if (i === 0) totalToday = bytes;
-  }
-
   return {
     overview: {
-      viewsToday,
-      viewsYesterday,
-      viewsThisWeek,
-      viewsThisMonth,
-      visitorsToday,
-      visitorsYesterday,
+      viewsToday: dailyViews[0],
+      viewsYesterday: dailyViews[1],
+      viewsThisWeek: sum(dailyViews.slice(0, 7)),
+      viewsThisMonth: sum(dailyViews),
+      visitorsToday: dailyVisitors[0],
+      visitorsYesterday: dailyVisitors[1],
       visitorsThisWeek,
       visitorsThisMonth,
       activeNow,
     },
     hourlyViews,
-    dailyTrend,
+    dailyTrend: days
+      .map(({ label }, i) => ({
+        date: label,
+        views: dailyViews[i],
+        visitors: dailyVisitors[i],
+      }))
+      .reverse(),
     popularPages,
     deviceBreakdown: {
       browsers: toSorted(browserCounts),
@@ -487,10 +451,12 @@ export async function getAnalyticsData(): Promise<AnalyticsData> {
     },
     topReferrers,
     bandwidth: {
-      totalToday,
-      totalThisWeek,
-      totalThisMonth,
-      dailyTrend: bandwidthDailyTrend,
+      totalToday: dailyBytes[0],
+      totalThisWeek: sum(dailyBytes.slice(0, 7)),
+      totalThisMonth: sum(dailyBytes),
+      dailyTrend: days
+        .map(({ label }, i) => ({ date: label, bytes: dailyBytes[i] }))
+        .reverse(),
     },
   };
 }
