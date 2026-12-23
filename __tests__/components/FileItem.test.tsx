@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import React from "react";
 
 Object.defineProperty(window, "matchMedia", {
@@ -182,6 +182,15 @@ describe("FileItem", () => {
   it("renders file name correctly", () => {
     render(<FileItem {...defaultProps} />);
     expect(screen.getByText("test-document.pdf")).toBeInTheDocument();
+  });
+
+  it("opens with Enter, but not when a button inside it has the focus", () => {
+    render(<FileItem {...defaultProps} />);
+    const row = screen.getByText("test-document.pdf").closest("[tabindex]")!;
+    fireEvent.keyDown(row, { key: "Enter" });
+    expect(defaultProps.onClick).toHaveBeenCalledTimes(1);
+    fireEvent.keyDown(row.querySelector("button")!, { key: "Enter" });
+    expect(defaultProps.onClick).toHaveBeenCalledTimes(1);
   });
 
   it("renders folder name correctly", () => {

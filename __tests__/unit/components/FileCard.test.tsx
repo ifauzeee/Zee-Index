@@ -62,3 +62,11 @@ it("redraws when only the upload progress changes", () => {
   rerender(<FileCard file={upload(60)} />);
   expect(screen.getByText("60%")).toBeInTheDocument();
 });
+
+it("opens a file from its name button", () => {
+  const onClick = vi.fn();
+  const document = { ...file, isFolder: false, mimeType: "text/plain" };
+  render(<FileCard file={document} onClick={onClick} />);
+  fireEvent.click(screen.getByRole("button", { name: "Folder" }));
+  expect(onClick).toHaveBeenCalledTimes(1);
+});

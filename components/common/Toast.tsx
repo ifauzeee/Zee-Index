@@ -2,6 +2,7 @@
 
 import { useEffect } from "react";
 import { motion } from "framer-motion";
+import { useTranslations } from "next-intl";
 import { Toast } from "@/lib/store";
 import { CheckCircle2, XCircle, Info, X } from "lucide-react";
 
@@ -13,6 +14,7 @@ interface ToastProps {
 
 const ToastComponent = ({ toast, onRemove }: ToastProps) => {
   const { id, message, type, duration } = toast;
+  const t = useTranslations("Common");
 
   useEffect(() => {
     const timer = setTimeout(() => {
@@ -39,6 +41,7 @@ const ToastComponent = ({ toast, onRemove }: ToastProps) => {
   return (
     <motion.div
       layout
+      role={type === "error" ? "alert" : "status"}
       initial={{ opacity: 0, y: 50, scale: 0.3 }}
       animate={{ opacity: 1, y: 0, scale: 1 }}
       exit={{ opacity: 0, scale: 0.5, transition: { duration: 0.2 } }}
@@ -48,6 +51,7 @@ const ToastComponent = ({ toast, onRemove }: ToastProps) => {
       <div className="flex-1">{message}</div>
       <button
         onClick={() => onRemove(id)}
+        aria-label={t("close")}
         className="ml-4 flex-shrink-0 text-gray-500 hover:text-gray-800 dark:hover:text-white"
       >
         <X size={18} />

@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { AlertTriangle } from "lucide-react";
 import { useTranslations } from "next-intl";
+import { DialogTitle } from "@/components/ui/dialog";
 import ModalShell from "@/components/ui/ModalShell";
 
 interface DeleteConfirmProps {
@@ -34,9 +35,7 @@ export default function DeleteConfirm({
           <AlertTriangle className="h-6 w-6 text-red-600" aria-hidden="true" />
         </div>
         <div className="mt-0 text-left">
-          <h3 className="text-lg font-semibold leading-6 text-foreground">
-            {t("title")}
-          </h3>
+          <DialogTitle className="leading-6">{t("title")}</DialogTitle>
           <div className="mt-2">
             <p className="text-sm text-muted-foreground">
               {t.rich(permanent ? "message" : "messageTrash", {

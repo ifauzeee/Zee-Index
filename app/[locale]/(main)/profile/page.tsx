@@ -208,12 +208,16 @@ export default function ProfilePage() {
           <form onSubmit={handleSubmit} className="p-5 space-y-5">
             <div className="space-y-4">
               <div className="space-y-1.5">
-                <label className="text-xs font-semibold text-muted-foreground uppercase tracking-wider ml-1">
+                <label
+                  htmlFor="current-password"
+                  className="text-xs font-semibold text-muted-foreground uppercase tracking-wider ml-1"
+                >
                   {t("currentPassword")}
                 </label>
                 <div className="relative">
                   <KeyRound className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground/60" />
                   <input
+                    id="current-password"
                     type="password"
                     value={currentPassword}
                     onChange={(e) => setCurrentPassword(e.target.value)}
@@ -225,12 +229,16 @@ export default function ProfilePage() {
               </div>
 
               <div className="space-y-1.5">
-                <label className="text-xs font-semibold text-muted-foreground uppercase tracking-wider ml-1">
+                <label
+                  htmlFor="new-password"
+                  className="text-xs font-semibold text-muted-foreground uppercase tracking-wider ml-1"
+                >
                   {t("newPassword")}
                 </label>
                 <div className="relative">
                   <KeyRound className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground/60" />
                   <input
+                    id="new-password"
                     type="password"
                     value={newPassword}
                     onChange={(e) => setNewPassword(e.target.value)}

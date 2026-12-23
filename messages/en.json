@@ -2,6 +2,34 @@
   "LocaleSwitcher": {
     "label": "Language"
   },
+  "CodeViewer": {
+    "copy": "Copy",
+    "copied": "Copied",
+    "copiedToast": "Code copied to clipboard",
+    "smallerText": "Smaller text",
+    "largerText": "Larger text"
+  },
+  "FileActions": {
+    "copying": "Copying \"{name}\"...",
+    "copied": "File copied.",
+    "copyFailed": "Failed to copy the file.",
+    "renamed": "Name changed.",
+    "renameFailed": "Failed to rename.",
+    "deleted": "File deleted.",
+    "deleteFailed": "Failed to delete the file.",
+    "moved": "File moved.",
+    "moveFailed": "Failed to move the file."
+  },
+  "FolderPath": {
+    "home": "Home",
+    "localStorage": "Local Storage",
+    "sharedDrive": "Shared Drive",
+    "lockedFolder": "Locked folder",
+    "folderIdMissing": "Parameter folderId not found.",
+    "notFound": "Folder not found.",
+    "folder": "Folder",
+    "description": "Explore {folderName} on {appName}. High-speed streaming and instant navigation."
+  },
   "FileBrowser": {
     "sortName": "Name",
     "sortDate": "Date",
@@ -24,6 +52,11 @@
     "errorFallback": "Failed to load file data."
   },
   "Common": {
+    "confirmTitle": "Confirmation",
+    "noticeTitle": "Notice",
+    "confirmAction": "Yes, continue",
+    "cancel": "Cancel",
+    "ok": "OK",
     "loading": "Loading...",
     "error": "Error",
     "light": "Light",
@@ -183,6 +216,7 @@
     "emptyFile": "Empty files cannot be uploaded"
   },
   "MoveModal": {
+    "backToParent": "Back to parent folder",
     "title": "Move <b>{itemName}</b>",
     "selectDest": "Select destination folder:",
     "noSubfolders": "No subfolders",
@@ -209,6 +243,7 @@
     "week1": "1 Week"
   },
   "FileDetail": {
+    "confidentialView": "Confidential View",
     "back": "Back",
     "save": "Save",
     "saving": "Saving...",
@@ -226,12 +261,16 @@
     "loadFailed": "Failed to load the file content"
   },
   "RenameModal": {
+    "nameLabel": "New name",
     "title": "Rename File",
     "save": "Save",
     "saving": "Saving...",
     "cancel": "Cancel"
   },
   "InfoPanel": {
+    "removeTag": "Remove tag {tag}",
+    "submitTag": "Add tag",
+    "removeSubtitle": "Remove subtitle {label}",
     "editImage": "Edit Image",
     "history": "History",
     "fileInfo": "File Information",
@@ -389,6 +428,58 @@
     "browseAllFiles": "Browse All Files"
   },
   "AdminPage": {
+    "navDashboard": "Dashboard",
+    "apiKeys": "API Keys",
+    "auditTrail": "Audit Trail",
+    "protectedFolders": "Protected Folders",
+    "incidents": "Incidents",
+    "activityLogs": "Activity Logs",
+    "permissions": "Permissions",
+    "permFullAccess": "Full Access",
+    "permReadFiles": "Read Files",
+    "permWriteFiles": "Write Files",
+    "permSearch": "Search",
+    "permDownload": "Download",
+    "keyPrefix": "Prefix",
+    "keyRevoked": "Revoked",
+    "copyKey": "Copy API key",
+    "close": "Close",
+    "item": "Item",
+    "path": "Path",
+    "hoursLeft": "{hours}h left",
+    "daysLeft": "{days}d left",
+    "incidentMonitor": "Incident Monitor",
+    "incidentOpenCount": "{count} open",
+    "evaluateRules": "Evaluate Rules",
+    "refresh": "Refresh",
+    "incidentOpen": "Open",
+    "incidentAcknowledged": "Acknowledged",
+    "incidentResolved": "Resolved",
+    "severityWarning": "Warning",
+    "severityError": "Error",
+    "severityCritical": "Critical",
+    "incidentRule": "Rule:",
+    "incidentTriggered": "Triggered:",
+    "incidentAcknowledgedBy": "Acknowledged by: {name}",
+    "incidentResolvedBy": "Resolved by: {name}",
+    "acknowledge": "Acknowledge",
+    "resolve": "Resolve",
+    "pageRange": "{from}–{to} of {total}",
+    "previousPage": "Previous page",
+    "nextPage": "Next page",
+    "removeEditorConfirm": "Are you sure you want to remove {email} from the editor list?",
+    "adminAdded": "Admin added.",
+    "adminRemoved": "Admin removed.",
+    "adminAddFailed": "Failed to add the admin.",
+    "adminRemoveFailed": "Failed to remove the admin.",
+    "editorAdded": "Editor added.",
+    "editorRemoved": "Editor removed.",
+    "editorAddFailed": "Failed to add the editor.",
+    "editorRemoveFailed": "Failed to remove the editor.",
+    "shareLinkDeleted": "Link deleted.",
+    "requestLinkDeleted": "Request link deleted.",
+    "requestLinkDeleteFailed": "Failed to delete the request link.",
+    "configSaveFailed": "Failed to save the settings.",
     "title": "Admin Dashboard",
     "subtitle": "Manage files and users",
     "summary": "Summary",
@@ -738,6 +829,7 @@
     "delete": "Delete"
   },
   "UserFolderAccessManager": {
+    "refresh": "Refresh",
     "accessManagement": "Access Management",
     "requests": "Access Requests",
     "activeAccess": "Active Access",
@@ -763,6 +855,7 @@
     "processFailed": "Failed to process"
   },
   "ManualDrivesManager": {
+    "loadFailed": "Failed to load the drive list.",
     "title": "Shared Drives Management",
     "addShortcut": "Add Manual Shortcut",
     "folderId": "Folder ID",
@@ -1053,6 +1146,14 @@
     "errorId": "Error ID"
   },
   "AuditDashboard": {
+    "totalLogs": "Total Logs",
+    "last24h": "Last 24h",
+    "last7Days": "Last 7 Days",
+    "errors": "Errors",
+    "breakdown": "Activity Breakdown",
+    "entryCount": "{count} log entries",
+    "entryCountFiltered": "{filtered} of {count} log entries",
+    "loadFailed": "Failed to load audit logs",
     "title": "Audit Logs",
     "subtitle": "Monitor system activities and file access",
     "refresh": "Refresh",
@@ -1258,6 +1359,17 @@
     "loadFailed": "This PDF could not be opened."
   },
   "GlobalAudioPlayer": {
+    "closeQueue": "Close queue",
+    "toggleQueue": "Play queue",
+    "removeFromQueue": "Remove {name} from queue",
+    "seek": "Playback position",
+    "previous": "Previous track",
+    "next": "Next track",
+    "play": "Play",
+    "pause": "Pause",
+    "mute": "Mute",
+    "unmute": "Unmute",
+    "close": "Close player",
     "queue": "Play Queue ({count})",
     "loadFailed": "Failed to load audio"
   },
@@ -1325,6 +1437,8 @@
     "moveSuccess": "Item moved successfully."
   },
   "FolderReadme": {
+    "edit": "Edit",
+    "toggle": "Show or hide README",
     "loadFailed": "Failed to load README",
     "saveSuccess": "README saved successfully",
     "saveFailed": "Failed to save README",

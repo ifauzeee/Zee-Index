@@ -2,6 +2,34 @@
   "LocaleSwitcher": {
     "label": "語言"
   },
+  "CodeViewer": {
+    "copy": "複製",
+    "copied": "已複製",
+    "copiedToast": "已將程式碼複製到剪貼簿",
+    "smallerText": "縮小文字",
+    "largerText": "放大文字"
+  },
+  "FileActions": {
+    "copying": "正在複製「{name}」...",
+    "copied": "檔案已複製。",
+    "copyFailed": "複製檔案失敗。",
+    "renamed": "名稱已變更。",
+    "renameFailed": "重新命名失敗。",
+    "deleted": "檔案已刪除。",
+    "deleteFailed": "刪除檔案失敗。",
+    "moved": "檔案已移動。",
+    "moveFailed": "移動檔案失敗。"
+  },
+  "FolderPath": {
+    "home": "首頁",
+    "localStorage": "本機儲存空間",
+    "sharedDrive": "共用雲端硬碟",
+    "lockedFolder": "已鎖定的資料夾",
+    "folderIdMissing": "缺少 folderId 參數。",
+    "notFound": "找不到資料夾。",
+    "folder": "資料夾",
+    "description": "在 {appName} 瀏覽 {folderName}。高速串流與即時導覽。"
+  },
   "FileBrowser": {
     "sortName": "名稱",
     "sortDate": "日期",
@@ -24,6 +52,11 @@
     "errorFallback": "載入檔案資料失敗。"
   },
   "Common": {
+    "confirmTitle": "確認",
+    "noticeTitle": "通知",
+    "confirmAction": "是，繼續",
+    "cancel": "取消",
+    "ok": "確定",
     "loading": "載入中...",
     "error": "錯誤",
     "light": "淺色",
@@ -183,6 +216,7 @@
     "emptyFile": "無法上傳空白檔案"
   },
   "MoveModal": {
+    "backToParent": "返回上層資料夾",
     "title": "移動 <b>{itemName}</b>",
     "selectDest": "選取目的資料夾：",
     "noSubfolders": "沒有子資料夾",
@@ -209,6 +243,7 @@
     "week1": "1 週"
   },
   "FileDetail": {
+    "confidentialView": "機密檢視",
     "back": "返回",
     "save": "儲存",
     "saving": "儲存中...",
@@ -226,12 +261,16 @@
     "loadFailed": "載入檔案內容失敗"
   },
   "RenameModal": {
+    "nameLabel": "新名稱",
     "title": "重新命名檔案",
     "save": "儲存",
     "saving": "儲存中...",
     "cancel": "取消"
   },
   "InfoPanel": {
+    "removeTag": "移除標籤 {tag}",
+    "submitTag": "新增標籤",
+    "removeSubtitle": "移除字幕 {label}",
     "editImage": "編輯圖片",
     "history": "歷史紀錄",
     "fileInfo": "檔案資訊",
@@ -389,6 +428,58 @@
     "browseAllFiles": "瀏覽所有檔案"
   },
   "AdminPage": {
+    "navDashboard": "儀表板",
+    "apiKeys": "API 金鑰",
+    "auditTrail": "稽核記錄",
+    "protectedFolders": "受保護的資料夾",
+    "incidents": "事件",
+    "activityLogs": "活動記錄",
+    "permissions": "權限",
+    "permFullAccess": "完整存取",
+    "permReadFiles": "讀取檔案",
+    "permWriteFiles": "寫入檔案",
+    "permSearch": "搜尋",
+    "permDownload": "下載",
+    "keyPrefix": "前綴",
+    "keyRevoked": "已撤銷",
+    "copyKey": "複製 API 金鑰",
+    "close": "關閉",
+    "item": "項目",
+    "path": "路徑",
+    "hoursLeft": "剩餘 {hours} 小時",
+    "daysLeft": "剩餘 {days} 天",
+    "incidentMonitor": "事件監控",
+    "incidentOpenCount": "{count} 個未處理",
+    "evaluateRules": "執行規則",
+    "refresh": "重新整理",
+    "incidentOpen": "未處理",
+    "incidentAcknowledged": "已確認",
+    "incidentResolved": "已解決",
+    "severityWarning": "警告",
+    "severityError": "錯誤",
+    "severityCritical": "嚴重",
+    "incidentRule": "規則：",
+    "incidentTriggered": "觸發時間：",
+    "incidentAcknowledgedBy": "確認者：{name}",
+    "incidentResolvedBy": "解決者：{name}",
+    "acknowledge": "確認",
+    "resolve": "解決",
+    "pageRange": "第 {from}–{to} 筆，共 {total} 筆",
+    "previousPage": "上一頁",
+    "nextPage": "下一頁",
+    "removeEditorConfirm": "確定要將 {email} 從編輯者名單移除嗎？",
+    "adminAdded": "已新增管理員。",
+    "adminRemoved": "已移除管理員。",
+    "adminAddFailed": "新增管理員失敗。",
+    "adminRemoveFailed": "移除管理員失敗。",
+    "editorAdded": "已新增編輯者。",
+    "editorRemoved": "已移除編輯者。",
+    "editorAddFailed": "新增編輯者失敗。",
+    "editorRemoveFailed": "移除編輯者失敗。",
+    "shareLinkDeleted": "已刪除連結。",
+    "requestLinkDeleted": "已刪除上傳請求連結。",
+    "requestLinkDeleteFailed": "刪除上傳請求連結失敗。",
+    "configSaveFailed": "儲存設定失敗。",
     "title": "管理員儀表板",
     "subtitle": "管理檔案與使用者",
     "summary": "摘要",
@@ -738,6 +829,7 @@
     "delete": "刪除"
   },
   "UserFolderAccessManager": {
+    "refresh": "重新整理",
     "accessManagement": "存取管理",
     "requests": "存取請求",
     "activeAccess": "已啟用的存取權",
@@ -763,6 +855,7 @@
     "processFailed": "處理失敗"
   },
   "ManualDrivesManager": {
+    "loadFailed": "載入雲端硬碟清單失敗。",
     "title": "共用雲端硬碟管理",
     "addShortcut": "新增手動捷徑",
     "folderId": "資料夾 ID",
@@ -1053,6 +1146,14 @@
     "errorId": "錯誤 ID"
   },
   "AuditDashboard": {
+    "totalLogs": "記錄總數",
+    "last24h": "過去 24 小時",
+    "last7Days": "過去 7 天",
+    "errors": "錯誤",
+    "breakdown": "活動分布",
+    "entryCount": "{count} 筆記錄",
+    "entryCountFiltered": "{count} 筆記錄中的 {filtered} 筆",
+    "loadFailed": "載入稽核記錄失敗",
     "title": "稽核紀錄",
     "subtitle": "監控系統活動與檔案存取",
     "refresh": "重新整理",
@@ -1258,6 +1359,17 @@
     "loadFailed": "無法開啟此 PDF。"
   },
   "GlobalAudioPlayer": {
+    "closeQueue": "關閉佇列",
+    "toggleQueue": "播放佇列",
+    "removeFromQueue": "從佇列移除 {name}",
+    "seek": "播放位置",
+    "previous": "上一首",
+    "next": "下一首",
+    "play": "播放",
+    "pause": "暫停",
+    "mute": "靜音",
+    "unmute": "取消靜音",
+    "close": "關閉播放器",
     "queue": "播放佇列（{count}）",
     "loadFailed": "載入音訊失敗"
   },
@@ -1325,6 +1437,8 @@
     "moveSuccess": "項目已成功移動。"
   },
   "FolderReadme": {
+    "edit": "編輯",
+    "toggle": "顯示或隱藏 README",
     "loadFailed": "載入 README 失敗",
     "saveSuccess": "README 已成功儲存",
     "saveFailed": "儲存 README 失敗",

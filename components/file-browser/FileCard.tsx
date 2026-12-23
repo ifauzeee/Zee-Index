@@ -71,11 +71,8 @@ function FileCardInner({
     state.selectedFiles.some((f) => f.id === file.id),
   );
 
-  const handleClick = useCallback(
+  const open = useCallback(
     (e: React.MouseEvent) => {
-      const target = e.target as HTMLElement;
-      if (target.closest("button") || target.closest("input")) return;
-
       if (isBulkMode || e.shiftKey) {
         e.preventDefault();
         e.stopPropagation();
@@ -101,6 +98,12 @@ function FileCardInner({
       setBulkMode,
     ],
   );
+
+  const handleClick = (e: React.MouseEvent) => {
+    const target = e.target as HTMLElement;
+    if (target.closest("button") || target.closest("input")) return;
+    open(e);
+  };
 
   const handleContextMenu = useCallback(
     (e: React.MouseEvent) => {
@@ -187,7 +190,7 @@ function FileCardInner({
       onDrop={handleDrop}
     >
       <div
-        className="absolute top-3 left-3 z-20 opacity-0 group-hover:opacity-100 transition-opacity data-[selected=true]:opacity-100"
+        className="absolute top-3 left-3 z-20 opacity-0 group-hover:opacity-100 focus-within:opacity-100 transition-opacity data-[selected=true]:opacity-100"
         data-selected={isSelected}
         onClick={(e) => {
           e.stopPropagation();
@@ -199,6 +202,7 @@ function FileCardInner({
           type="checkbox"
           checked={isSelected}
           readOnly
+          aria-label={file.name}
           className="w-5 h-5 accent-primary rounded cursor-pointer"
         />
       </div>
@@ -248,7 +252,13 @@ function FileCardInner({
                 {file.name}
               </Link>
             ) : (
-              file.name
+              <button
+                type="button"
+                onClick={open}
+                className="max-w-full truncate text-left align-bottom hover:underline"
+              >
+                {file.name}
+              </button>
             )}
           </p>
           <p className="text-xs text-muted-foreground mt-1">
@@ -258,7 +268,7 @@ function FileCardInner({
 
         <DropdownMenu>
           <DropdownMenuTrigger
-            className="opacity-0 group-hover:opacity-100 transition-opacity"
+            className="opacity-0 group-hover:opacity-100 focus-visible:opacity-100 data-[state=open]:opacity-100 transition-opacity"
             onClick={(e) => e.stopPropagation()}
             aria-label={t("moreOptions")}
           >

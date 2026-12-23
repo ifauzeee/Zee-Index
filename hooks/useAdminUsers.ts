@@ -1,6 +1,7 @@
 "use client";
 
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { useTranslations } from "next-intl";
 import { getErrorMessage } from "@/lib/errors";
 import { useAppStore } from "@/lib/store";
 
@@ -33,6 +34,7 @@ export function useEditorEmailsQuery() {
 }
 
 export function useAdminEmailMutation() {
+  const t = useTranslations("AdminPage");
   const queryClient = useQueryClient();
   const addToast = useAppStore((state) => state.addToast);
 
@@ -53,9 +55,7 @@ export function useAdminEmailMutation() {
       if (!response.ok)
         throw new Error(
           result.error ||
-            (action === "add"
-              ? "Failed to add admin."
-              : "Failed to remove admin."),
+            (action === "add" ? t("adminAddFailed") : t("adminRemoveFailed")),
         );
       queryClient.invalidateQueries({ queryKey: ["adminEmails"] });
       return result;
@@ -70,13 +70,19 @@ export function useAdminEmailMutation() {
       );
       return { previous };
     },
-    onSuccess: (result) => {
-      addToast({ message: result.message, type: "success" });
+    onSuccess: (_result, { action }) => {
+      addToast({
+        message: action === "add" ? t("adminAdded") : t("adminRemoved"),
+        type: "success",
+      });
     },
-    onError: (error, _vars, context) => {
+    onError: (error, { action }, context) => {
       queryClient.setQueryData(["adminEmails"], context?.previous);
       addToast({
-        message: getErrorMessage(error, "Error"),
+        message: getErrorMessage(
+          error,
+          action === "add" ? t("adminAddFailed") : t("adminRemoveFailed"),
+        ),
         type: "error",
       });
     },
@@ -84,6 +90,7 @@ export function useAdminEmailMutation() {
 }
 
 export function useEditorEmailMutation() {
+  const t = useTranslations("AdminPage");
   const queryClient = useQueryClient();
   const addToast = useAppStore((state) => state.addToast);
 
@@ -104,9 +111,7 @@ export function useEditorEmailMutation() {
       if (!response.ok)
         throw new Error(
           result.error ||
-            (action === "add"
-              ? "Failed to add editor."
-              : "Failed to remove editor."),
+            (action === "add" ? t("editorAddFailed") : t("editorRemoveFailed")),
         );
       queryClient.invalidateQueries({ queryKey: ["editorEmails"] });
       return result;
@@ -121,13 +126,19 @@ export function useEditorEmailMutation() {
       );
       return { previous };
     },
-    onSuccess: (result) => {
-      addToast({ message: result.message, type: "success" });
+    onSuccess: (_result, { action }) => {
+      addToast({
+        message: action === "add" ? t("editorAdded") : t("editorRemoved"),
+        type: "success",
+      });
     },
-    onError: (error, _vars, context) => {
+    onError: (error, { action }, context) => {
       queryClient.setQueryData(["editorEmails"], context?.previous);
       addToast({
-        message: getErrorMessage(error, "Error"),
+        message: getErrorMessage(
+          error,
+          action === "add" ? t("editorAddFailed") : t("editorRemoveFailed"),
+        ),
         type: "error",
       });
     },

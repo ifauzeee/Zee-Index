@@ -30,7 +30,6 @@ export default function BrandingConfig() {
     faviconUrl: "",
     primaryColor: "",
   });
-  const [isSubmitting, setIsSubmitting] = useState(false);
 
   useEffect(() => {
     if (!config) return;
@@ -55,12 +54,11 @@ export default function BrandingConfig() {
     });
   };
 
-  const handleSubmit = async (e: React.FormEvent) => {
+  const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    setIsSubmitting(true);
-    await updateConfig.mutateAsync(formState);
-    addToast({ message: t("savedToast"), type: "success" });
-    setIsSubmitting(false);
+    updateConfig.mutate(formState, {
+      onSuccess: () => addToast({ message: t("savedToast"), type: "success" }),
+    });
   };
 
   if (isLoading)
@@ -77,10 +75,14 @@ export default function BrandingConfig() {
       <div className="bg-card border rounded-lg p-6">
         <form onSubmit={handleSubmit} className="space-y-6">
           <div className="space-y-2">
-            <label className="text-sm font-medium flex items-center gap-2">
+            <label
+              htmlFor="branding-appName"
+              className="text-sm font-medium flex items-center gap-2"
+            >
               <Type size={16} className="text-primary" /> {t("appName")}
             </label>
             <input
+              id="branding-appName"
               name="appName"
               value={formState.appName}
               onChange={handleChange}
@@ -91,13 +93,17 @@ export default function BrandingConfig() {
           </div>
 
           <div className="space-y-2">
-            <label className="text-sm font-medium flex items-center gap-2">
+            <label
+              htmlFor="branding-primaryColor"
+              className="text-sm font-medium flex items-center gap-2"
+            >
               <Palette size={16} className="text-primary" /> {t("primaryColor")}
             </label>
             <div className="flex gap-4 items-center">
               <div className="relative">
                 <input
                   type="color"
+                  aria-label={t("primaryColor")}
                   name="primaryColor"
                   value={formState.primaryColor || "#000000"}
                   onChange={handleChange}
@@ -105,6 +111,7 @@ export default function BrandingConfig() {
                 />
               </div>
               <input
+                id="branding-primaryColor"
                 type="text"
                 name="primaryColor"
                 value={formState.primaryColor}
@@ -128,10 +135,14 @@ export default function BrandingConfig() {
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
             <div className="space-y-2">
-              <label className="text-sm font-medium flex items-center gap-2">
+              <label
+                htmlFor="branding-logoUrl"
+                className="text-sm font-medium flex items-center gap-2"
+              >
                 <ImageIcon size={16} className="text-primary" /> {t("logoUrl")}
               </label>
               <input
+                id="branding-logoUrl"
                 name="logoUrl"
                 value={formState.logoUrl}
                 onChange={handleChange}
@@ -144,10 +155,14 @@ export default function BrandingConfig() {
             </div>
 
             <div className="space-y-2">
-              <label className="text-sm font-medium flex items-center gap-2">
+              <label
+                htmlFor="branding-faviconUrl"
+                className="text-sm font-medium flex items-center gap-2"
+              >
                 <Globe size={16} className="text-primary" /> {t("faviconUrl")}
               </label>
               <input
+                id="branding-faviconUrl"
                 name="faviconUrl"
                 value={formState.faviconUrl}
                 onChange={handleChange}
@@ -163,10 +178,10 @@ export default function BrandingConfig() {
           <div className="pt-4 border-t">
             <button
               type="submit"
-              disabled={isSubmitting}
+              disabled={updateConfig.isPending}
               className="px-6 py-2.5 bg-primary text-primary-foreground rounded-lg font-medium hover:bg-primary/90 disabled:opacity-50 flex items-center gap-2 transition-all"
             >
-              {isSubmitting ? (
+              {updateConfig.isPending ? (
                 <Loader2 className="animate-spin" size={18} />
               ) : (
                 <Save size={18} />

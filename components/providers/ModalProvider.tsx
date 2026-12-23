@@ -17,6 +17,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
+import { useTranslations } from "next-intl";
 
 interface ConfirmOptions {
   title?: string;
@@ -52,6 +53,7 @@ export const useConfirm = useModal;
 export const useAlert = useModal;
 
 export const ModalProvider = ({ children }: { children: ReactNode }) => {
+  const t = useTranslations("Common");
   const [confirmState, setConfirmState] = useState<{
     isOpen: boolean;
     resolve: (value: boolean) => void;
@@ -117,7 +119,7 @@ export const ModalProvider = ({ children }: { children: ReactNode }) => {
           <AlertDialogContent>
             <AlertDialogHeader>
               <AlertDialogTitle>
-                {confirmState.options.title || "Konfirmasi"}
+                {confirmState.options.title || t("confirmTitle")}
               </AlertDialogTitle>
               <AlertDialogDescription>
                 {confirmState.message}
@@ -130,7 +132,7 @@ export const ModalProvider = ({ children }: { children: ReactNode }) => {
             </AlertDialogHeader>
             <AlertDialogFooter>
               <AlertDialogCancel onClick={() => handleConfirmClose(false)}>
-                {confirmState.options.cancelText || "Batal"}
+                {confirmState.options.cancelText || t("cancel")}
               </AlertDialogCancel>
               <AlertDialogAction
                 onClick={() => handleConfirmClose(true)}
@@ -140,7 +142,7 @@ export const ModalProvider = ({ children }: { children: ReactNode }) => {
                     : ""
                 }
               >
-                {confirmState.options.confirmText || "Ya, Lanjutkan"}
+                {confirmState.options.confirmText || t("confirmAction")}
               </AlertDialogAction>
             </AlertDialogFooter>
           </AlertDialogContent>
@@ -155,7 +157,7 @@ export const ModalProvider = ({ children }: { children: ReactNode }) => {
           <AlertDialogContent>
             <AlertDialogHeader>
               <AlertDialogTitle>
-                {alertState.options.title || "Pemberitahuan"}
+                {alertState.options.title || t("noticeTitle")}
               </AlertDialogTitle>
               <AlertDialogDescription>
                 {alertState.message}
@@ -175,7 +177,7 @@ export const ModalProvider = ({ children }: { children: ReactNode }) => {
                     : ""
                 }
               >
-                {alertState.options.confirmText || "OK"}
+                {alertState.options.confirmText || t("ok")}
               </AlertDialogAction>
             </AlertDialogFooter>
           </AlertDialogContent>

@@ -114,7 +114,10 @@ export default function GlobalAudioPlayer() {
           >
             <div className="p-3 border-b font-semibold text-sm flex justify-between items-center bg-muted/10">
               <span>{t("queue", { count: audioQueue.length })}</span>
-              <button onClick={() => setShowQueue(false)}>
+              <button
+                onClick={() => setShowQueue(false)}
+                aria-label={t("closeQueue")}
+              >
                 <X size={16} />
               </button>
             </div>
@@ -125,19 +128,23 @@ export default function GlobalAudioPlayer() {
                   className={`flex items-center justify-between p-2 rounded-md text-xs ${
                     file.id === activeAudioFile.id
                       ? "bg-primary/20 text-primary font-medium"
-                      : "hover:bg-accent cursor-pointer"
+                      : "hover:bg-accent"
                   }`}
-                  onClick={() =>
-                    file.id !== activeAudioFile.id &&
-                    playAudio(file, audioQueue)
-                  }
                 >
-                  <div className="truncate flex-1 mr-2">{file.name}</div>
                   <button
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      removeFromQueue(file.id);
-                    }}
+                    type="button"
+                    className="truncate flex-1 mr-2 text-left"
+                    aria-current={file.id === activeAudioFile.id || undefined}
+                    onClick={() =>
+                      file.id !== activeAudioFile.id &&
+                      playAudio(file, audioQueue)
+                    }
+                  >
+                    {file.name}
+                  </button>
+                  <button
+                    onClick={() => removeFromQueue(file.id)}
+                    aria-label={t("removeFromQueue", { name: file.name })}
                     className="text-muted-foreground hover:text-destructive"
                   >
                     <Trash2 size={12} />
@@ -173,6 +180,7 @@ export default function GlobalAudioPlayer() {
               max={duration || 0}
               value={progress}
               onChange={handleSeek}
+              aria-label={t("seek")}
               className="absolute inset-0 w-full h-full opacity-0 cursor-pointer z-10"
             />
           </div>
@@ -194,6 +202,7 @@ export default function GlobalAudioPlayer() {
             <div className="flex items-center gap-1">
               <button
                 onClick={playPrevTrack}
+                aria-label={t("previous")}
                 className="p-2 text-foreground hover:text-primary transition-colors"
                 disabled={audioQueue.length <= 1}
               >
@@ -202,6 +211,7 @@ export default function GlobalAudioPlayer() {
 
               <button
                 onClick={toggleAudioPlay}
+                aria-label={isAudioPlaying ? t("pause") : t("play")}
                 className="h-8 w-8 flex items-center justify-center rounded-full bg-primary text-primary-foreground hover:bg-primary/90 transition-colors shadow-sm"
               >
                 {isAudioPlaying ? (
@@ -213,6 +223,7 @@ export default function GlobalAudioPlayer() {
 
               <button
                 onClick={playNextTrack}
+                aria-label={t("next")}
                 className="p-2 text-foreground hover:text-primary transition-colors"
                 disabled={audioQueue.length <= 1}
               >
@@ -225,12 +236,15 @@ export default function GlobalAudioPlayer() {
             <div className="flex items-center gap-2">
               <button
                 onClick={toggleMute}
+                aria-label={isMuted ? t("unmute") : t("mute")}
                 className="text-muted-foreground hover:text-foreground"
               >
                 {isMuted ? <VolumeX size={16} /> : <Volume2 size={16} />}
               </button>
               <button
                 onClick={() => setShowQueue(!showQueue)}
+                aria-label={t("toggleQueue")}
+                aria-expanded={showQueue}
                 className={`text-muted-foreground hover:text-foreground ${
                   showQueue ? "text-primary" : ""
                 }`}
@@ -240,6 +254,7 @@ export default function GlobalAudioPlayer() {
             </div>
             <button
               onClick={closeAudio}
+              aria-label={t("close")}
               className="text-muted-foreground hover:text-destructive"
             >
               <X size={16} />

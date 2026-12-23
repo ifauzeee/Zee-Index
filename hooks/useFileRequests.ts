@@ -1,6 +1,7 @@
 "use client";
 
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { useTranslations } from "next-intl";
 import type { FileRequestLink } from "@/lib/store";
 import { getErrorMessage } from "@/lib/errors";
 import { useAppStore } from "@/lib/store";
@@ -19,6 +20,7 @@ export function useFileRequestsQuery(enabled = true) {
 }
 
 export function useRemoveFileRequestMutation() {
+  const t = useTranslations("AdminPage");
   const queryClient = useQueryClient();
   const addToast = useAppStore((state) => state.addToast);
 
@@ -29,7 +31,7 @@ export function useRemoveFileRequestMutation() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ token }),
       });
-      if (!response.ok) throw new Error("Failed to delete");
+      if (!response.ok) throw new Error(t("requestLinkDeleteFailed"));
       return token;
     },
     onMutate: async (token) => {
@@ -44,12 +46,12 @@ export function useRemoveFileRequestMutation() {
       return { previous };
     },
     onSuccess: () => {
-      addToast({ message: "Request link deleted", type: "success" });
+      addToast({ message: t("requestLinkDeleted"), type: "success" });
     },
     onError: (error, _vars, context) => {
       queryClient.setQueryData(["fileRequests"], context?.previous);
       addToast({
-        message: getErrorMessage(error, "Failed to delete request link"),
+        message: getErrorMessage(error, t("requestLinkDeleteFailed")),
         type: "error",
       });
     },

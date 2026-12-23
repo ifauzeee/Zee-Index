@@ -3,7 +3,6 @@
 import { useState, useEffect } from "react";
 import { AnimatePresence } from "framer-motion";
 import {
-  X,
   Folder as FolderIcon,
   ChevronRight,
   Loader2,
@@ -12,7 +11,7 @@ import {
 import { useAppStore } from "@/lib/store";
 import type { DriveFile } from "@/lib/drive";
 import { useScrollLock } from "@/hooks/useScrollLock";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { fetchFolderPathApi } from "@/hooks/useFileFetching";
 import ModalShell from "@/components/ui/ModalShell";
 import { fetchWholeFolder } from "@/lib/fetch-folder";
@@ -40,6 +39,7 @@ export default function MoveModal({
     initialFolderId || rootId,
   );
   const t = useTranslations("MoveModal");
+  const locale = useLocale();
   const [folderStack, setFolderStack] = useState<
     { id: string; name: string }[]
   >([]);
@@ -56,7 +56,7 @@ export default function MoveModal({
       setIsInitializing(true);
       if (initialFolderId && initialFolderId !== rootId) {
         try {
-          const path = await fetchFolderPathApi(initialFolderId);
+          const path = await fetchFolderPathApi(initialFolderId, null, locale);
           if (path.length > 0) {
             setFolderStack(path);
             setIsInitializing(false);
@@ -72,7 +72,7 @@ export default function MoveModal({
     };
 
     initPath();
-  }, [initialFolderId, rootId, rootName]);
+  }, [initialFolderId, locale, rootId, rootName]);
 
   useEffect(() => {
     if (isInitializing) return;
@@ -144,20 +144,11 @@ export default function MoveModal({
         onClose={onClose}
         variant="slideUp"
         className="flex flex-col"
-        showCloseButton={false}
+        title={t.rich("title", {
+          itemName,
+          b: (chunks) => <span className="font-bold">{chunks}</span>,
+        })}
       >
-        <button
-          onClick={onClose}
-          className="absolute top-3 right-3 text-muted-foreground hover:text-foreground"
-        >
-          <X size={20} />
-        </button>
-        <h3 className="text-lg font-semibold mb-2">
-          {t.rich("title", {
-            itemName,
-            b: (chunks) => <span className="font-bold">{chunks}</span>,
-          })}
-        </h3>
         <p className="text-sm text-muted-foreground mb-4">{t("selectDest")}</p>
 
         <div className="border rounded-md p-2 flex items-center mb-4">
@@ -165,6 +156,7 @@ export default function MoveModal({
             <button
               onClick={handleBackClick}
               className="p-2 rounded-md hover:bg-accent"
+              aria-label={t("backToParent")}
             >
               <ArrowLeft size={16} />
             </button>

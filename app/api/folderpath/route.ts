@@ -10,6 +10,8 @@ import {
 import { shareGrantTokens } from "@/lib/share-grant";
 import { getAllowedRootIds, redactRestrictedPath } from "@/lib/securityUtils";
 import { getActiveProvider, isProviderId } from "@/lib/storage/providers";
+import { DEFAULT_LOCALE, isLocale } from "@/lib/i18n-config";
+import { messagesFor } from "@/lib/messages";
 
 export const dynamic = "force-dynamic";
 
@@ -44,15 +46,15 @@ export const GET = createPublicRoute(
 
     const { searchParams } = new URL(request.url);
     const folderId = searchParams.get("folderId");
-    const locale = searchParams.get("locale") || "en";
+    const requested = searchParams.get("locale") ?? "";
+    // Part of a cache key below, so only known locales pass.
+    const locale = isLocale(requested) ? requested : DEFAULT_LOCALE;
+    const messages = messagesFor(locale).FolderPath;
 
     if (!folderId) {
       return NextResponse.json(
         {
-          error:
-            locale === "id"
-              ? "Parameter folderId tidak ditemukan."
-              : "Parameter folderId not found.",
+          error: messages.folderIdMissing,
         },
         { status: 400 },
       );
@@ -68,17 +70,16 @@ export const GET = createPublicRoute(
     // Local and provider breadcrumbs are derived from the id the caller
     // already sent, so they reveal nothing new.
     if (folderId === "virtual-root") {
-      return NextResponse.json(
-        [{ id: "virtual-root", name: locale === "id" ? "Beranda" : "Home" }],
-        { headers: PATH_CACHE_HEADERS },
-      );
+      return NextResponse.json([{ id: "virtual-root", name: messages.home }], {
+        headers: PATH_CACHE_HEADERS,
+      });
     }
 
     if (folderId.startsWith("local-storage:")) {
       return NextResponse.json(
         buildPrefixedPath(folderId, "local-storage:", {
           id: "local-storage:",
-          name: locale === "id" ? "Penyimpanan Lokal" : "Local Storage",
+          name: messages.localStorage,
         }),
         { headers: PATH_CACHE_HEADERS },
       );
@@ -108,8 +109,7 @@ export const GET = createPublicRoute(
       if (path.length === 0 || !allowedRoots.has(path[0].id)) {
         return NextResponse.json(
           {
-            error:
-              locale === "id" ? "Folder tidak ditemukan." : "Folder not found.",
+            error: messages.notFound,
           },
           { status: 404 },
         );
@@ -126,7 +126,7 @@ export const GET = createPublicRoute(
         path,
         tokens,
         session?.user?.email,
-        locale === "id" ? "Folder terkunci" : "Locked folder",
+        messages.lockedFolder,
       );
 
       return NextResponse.json(visiblePath, { headers: PATH_CACHE_HEADERS });

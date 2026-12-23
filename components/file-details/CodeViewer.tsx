@@ -5,6 +5,7 @@ import Editor, { loader } from "@monaco-editor/react";
 import { cn } from "@/lib/utils";
 import { Copy, Check, FileCode } from "lucide-react";
 import { useAppStore } from "@/lib/store";
+import { useTranslations } from "next-intl";
 import { MONACO_CDN } from "@/lib/constants";
 
 // Same pinned version the CSP allows, whatever the loader's default is.
@@ -24,6 +25,7 @@ export function CodeViewer({
   fileName,
 }: CodeViewerProps) {
   const { addToast } = useAppStore();
+  const t = useTranslations("CodeViewer");
   const [copied, setCopied] = useState(false);
   const [fontSize, setFontSize] = useState(14);
 
@@ -32,7 +34,7 @@ export function CodeViewer({
   const handleCopy = () => {
     navigator.clipboard.writeText(content);
     setCopied(true);
-    addToast({ message: "Code copied to clipboard", type: "success" });
+    addToast({ message: t("copiedToast"), type: "success" });
     setTimeout(() => setCopied(false), 2000);
   };
 
@@ -66,6 +68,7 @@ export function CodeViewer({
           <div className="flex items-center bg-white/5 rounded-md p-1 mr-2 invisible md:visible">
             <button
               onClick={() => setFontSize(Math.max(10, fontSize - 1))}
+              aria-label={t("smallerText")}
               className="px-2 text-zinc-500 hover:text-white transition-colors"
             >
               -
@@ -75,6 +78,7 @@ export function CodeViewer({
             </span>
             <button
               onClick={() => setFontSize(Math.min(24, fontSize + 1))}
+              aria-label={t("largerText")}
               className="px-2 text-zinc-500 hover:text-white transition-colors"
             >
               +
@@ -82,6 +86,7 @@ export function CodeViewer({
           </div>
 
           <button
+            aria-label={t("copy")}
             onClick={handleCopy}
             className="p-1.5 rounded-md bg-white/5 hover:bg-white/10 text-zinc-400 hover:text-white transition-all border border-white/5 flex items-center gap-2 group"
           >
@@ -91,7 +96,7 @@ export function CodeViewer({
               <Copy size={14} />
             )}
             <span className="text-[10px] font-bold uppercase hidden sm:inline">
-              {copied ? "Copied" : "Copy"}
+              {copied ? t("copied") : t("copy")}
             </span>
           </button>
         </div>

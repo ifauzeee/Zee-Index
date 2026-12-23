@@ -1,10 +1,8 @@
 "use client";
 
 import { useEffect, useState, useCallback, useMemo } from "react";
-import { useTranslations } from "next-intl";
+import { useFormatter, useTranslations } from "next-intl";
 import { useAppStore } from "@/lib/store";
-import { format } from "date-fns";
-import { id } from "date-fns/locale";
 import {
   Link2,
   Search,
@@ -55,6 +53,7 @@ export default function ShareLinkManager() {
   const { addToast } = useAppStore();
   const { confirm } = useConfirm();
   const t = useTranslations("AdminPage");
+  const format = useFormatter();
 
   const fetchLinks = useCallback(
     async (isBackground = false) => {
@@ -177,16 +176,16 @@ export default function ShareLinkManager() {
     const expiry = new Date(expiresAt);
     const diffMs = expiry.getTime() - now.getTime();
     if (diffMs < 0)
-      return { label: "Expired", class: "text-red-500 dark:text-red-400" };
+      return { label: t("expired"), class: "text-red-500 dark:text-red-400" };
     const diffHours = diffMs / (1000 * 60 * 60);
     if (diffHours < 24)
       return {
-        label: `${Math.ceil(diffHours)}h left`,
+        label: t("hoursLeft", { hours: Math.ceil(diffHours) }),
         class: "text-amber-500 dark:text-amber-400",
       };
     const diffDays = Math.floor(diffHours / 24);
     return {
-      label: `${diffDays}d left`,
+      label: t("daysLeft", { days: diffDays }),
       class: "text-emerald-600 dark:text-emerald-400",
     };
   };
@@ -213,7 +212,7 @@ export default function ShareLinkManager() {
         <div className="flex items-center justify-between mb-8">
           <div>
             <h1 className="text-3xl font-bold text-foreground tracking-tight flex items-center gap-3">
-              Share Links
+              {t("shareLinks")}
               {isRefetching && (
                 <Loader2 className="w-5 h-5 text-muted-foreground animate-spin" />
               )}
@@ -330,7 +329,7 @@ export default function ShareLinkManager() {
           columns={[
             {
               key: "itemName",
-              header: "Item",
+              header: t("item"),
               render: (link) => (
                 <div className="flex items-center gap-2">
                   <Link2 className="w-4 h-4 text-muted-foreground shrink-0" />
@@ -349,7 +348,7 @@ export default function ShareLinkManager() {
             },
             {
               key: "path",
-              header: "Path",
+              header: t("path"),
               hideOnMobile: true,
               render: (link) => (
                 <code className="text-muted-foreground text-xs font-mono truncate max-w-[180px] block">
@@ -380,8 +379,9 @@ export default function ShareLinkManager() {
               header: t("validUntil"),
               render: (link) => (
                 <span className="text-muted-foreground text-xs">
-                  {format(new Date(link.expiresAt), "dd MMM yyyy HH:mm", {
-                    locale: id,
+                  {format.dateTime(new Date(link.expiresAt), {
+                    dateStyle: "medium",
+                    timeStyle: "short",
                   })}
                 </span>
               ),

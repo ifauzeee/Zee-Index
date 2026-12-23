@@ -96,7 +96,7 @@ function FileItem({
   };
 
   const createActionEvent = (
-    event: React.MouseEvent,
+    event: React.MouseEvent | React.KeyboardEvent,
   ): FileBrowserActionEvent => ({
     preventDefault: () => event.preventDefault(),
     stopPropagation: () => event.stopPropagation(),
@@ -196,6 +196,13 @@ function FileItem({
           const target = e.target as HTMLElement;
           if (target.closest("button") || target.closest("input")) return;
 
+          onClick(createActionEvent(e));
+        }}
+        onKeyDown={(e) => {
+          // Keys pressed on the buttons inside belong to those buttons.
+          if (isUploading || e.target !== e.currentTarget) return;
+          if (e.key !== "Enter" && e.key !== " ") return;
+          e.preventDefault();
           onClick(createActionEvent(e));
         }}
         onMouseDown={preventSelection}

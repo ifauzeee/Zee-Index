@@ -145,7 +145,7 @@ export default function AdminSummaryTab() {
           className="flex items-center gap-2 px-4 py-2.5 bg-card border rounded-xl text-sm font-medium hover:bg-accent/50 transition-colors"
         >
           <LinkIcon size={16} className="text-blue-500" />
-          Share Links
+          {t("shareLinks")}
           <ExternalLink size={12} className="text-muted-foreground" />
         </button>
         <button
@@ -153,7 +153,7 @@ export default function AdminSummaryTab() {
           className="flex items-center gap-2 px-4 py-2.5 bg-card border rounded-xl text-sm font-medium hover:bg-accent/50 transition-colors"
         >
           <Key size={16} className="text-amber-500" />
-          API Keys
+          {t("apiKeys")}
           <ExternalLink size={12} className="text-muted-foreground" />
         </button>
         <button
@@ -161,7 +161,7 @@ export default function AdminSummaryTab() {
           className="flex items-center gap-2 px-4 py-2.5 bg-card border rounded-xl text-sm font-medium hover:bg-accent/50 transition-colors"
         >
           <Activity size={16} className="text-purple-500" />
-          Audit Trail
+          {t("auditTrail")}
           <ExternalLink size={12} className="text-muted-foreground" />
         </button>
         <button
@@ -169,7 +169,7 @@ export default function AdminSummaryTab() {
           className="flex items-center gap-2 px-4 py-2.5 bg-card border rounded-xl text-sm font-medium hover:bg-accent/50 transition-colors"
         >
           <Lock size={16} className="text-emerald-500" />
-          Protected Folders
+          {t("protectedFolders")}
           <ExternalLink size={12} className="text-muted-foreground" />
         </button>
         <button
@@ -177,7 +177,7 @@ export default function AdminSummaryTab() {
           className="flex items-center gap-2 px-4 py-2.5 bg-card border rounded-xl text-sm font-medium hover:bg-accent/50 transition-colors"
         >
           <ShieldAlert size={16} className="text-red-500" />
-          Incidents
+          {t("incidents")}
           <ExternalLink size={12} className="text-muted-foreground" />
         </button>
       </div>

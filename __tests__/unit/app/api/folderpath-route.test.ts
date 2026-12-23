@@ -185,6 +185,21 @@ describe("app/api/folderpath route", () => {
     expect(mockRedactRestrictedPath).not.toHaveBeenCalled();
   });
 
+  it.each([
+    ["zh-TW", "首頁", "zh-TW"],
+    ["xx", "Home", "en"],
+  ])("answers in the asked language (%s)", async (locale, home, used) => {
+    const ask = (id: string) =>
+      GET(
+        new NextRequest(
+          `http://localhost:3000/api/folderpath?folderId=${id}&locale=${locale}`,
+        ),
+      );
+    expect((await (await ask("virtual-root")).json())[0].name).toBe(home);
+    await ask("child-id");
+    expect(mockGetFolderPath).toHaveBeenCalledWith("child-id", used);
+  });
+
   it("returns 500 when the path lookup fails", async () => {
     mockGetFolderPath.mockRejectedValue(new Error("network error"));
 

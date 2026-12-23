@@ -3,8 +3,6 @@
 import React, { useState } from "react";
 import { useAppStore, ShareLink, FileRequestLink } from "@/lib/store";
 import { useConfirm } from "@/components/providers/ModalProvider";
-import { format } from "date-fns";
-import { id } from "date-fns/locale";
 import { motion, AnimatePresence } from "framer-motion";
 import {
   Trash2,
@@ -18,7 +16,7 @@ import {
   Network,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { useTranslations } from "next-intl";
+import { useFormatter, useTranslations } from "next-intl";
 import EditShareLinkModal from "@/components/admin/EditShareLinkModal";
 import {
   useShareLinksQuery,
@@ -33,6 +31,7 @@ export default function ActiveLinksManager() {
   const { addToast } = useAppStore();
   const { confirm } = useConfirm();
   const t = useTranslations("AdminPage");
+  const format = useFormatter();
   const { data: shareLinks = [] } = useShareLinksQuery();
   const { data: fileRequests = [] } = useFileRequestsQuery();
   const removeShareLink = useRemoveShareLinkMutation();
@@ -108,8 +107,9 @@ export default function ActiveLinksManager() {
                             </h4>
                             <p className="text-xs text-muted-foreground flex items-center gap-1 mt-1">
                               <Clock size={12} /> {t("expiresShort")}{" "}
-                              {format(req.expiresAt, "dd MMM HH:mm", {
-                                locale: id,
+                              {format.dateTime(req.expiresAt, {
+                                dateStyle: "medium",
+                                timeStyle: "short",
                               })}
                             </p>
                           </div>
@@ -131,6 +131,7 @@ export default function ActiveLinksManager() {
                           </p>
                           <button
                             onClick={() => handleCopy(publicUrl)}
+                            aria-label={`${t("copyUrl")}: ${req.title}`}
                             className="p-1.5 hover:bg-background rounded shadow-sm"
                           >
                             <Copy size={14} />
@@ -208,11 +209,13 @@ export default function ActiveLinksManager() {
                         <div className="bg-muted/50 rounded-lg p-2.5 flex items-center gap-3">
                           <input
                             readOnly
+                            aria-label={link.itemName}
                             value={shareUrl}
                             className="bg-transparent text-xs font-mono text-muted-foreground flex-1 outline-none min-w-0"
                           />
                           <button
                             onClick={() => handleCopy(shareUrl)}
+                            aria-label={`${t("copyUrl")}: ${link.itemName}`}
                             className="p-1.5 bg-background hover:bg-accent rounded shadow-sm border"
                           >
                             <Copy size={14} />
@@ -222,11 +225,10 @@ export default function ActiveLinksManager() {
                         <div className="flex items-center justify-between pt-2 border-t border-border/50">
                           <p className="text-xs text-muted-foreground">
                             {t("expiresShort")}{" "}
-                            {format(
-                              new Date(link.expiresAt),
-                              "dd MMM yy, HH:mm",
-                              { locale: id },
-                            )}
+                            {format.dateTime(new Date(link.expiresAt), {
+                              dateStyle: "medium",
+                              timeStyle: "short",
+                            })}
                           </p>
                           <div className="flex items-center gap-2">
                             <button

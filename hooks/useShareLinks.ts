@@ -1,6 +1,7 @@
 "use client";
 
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { useTranslations } from "next-intl";
 import type { ShareLink } from "@/lib/store";
 import { getErrorMessage } from "@/lib/errors";
 import { useAppStore } from "@/lib/store";
@@ -48,6 +49,7 @@ export function useUpdateShareLinkMutation() {
 }
 
 export function useRemoveShareLinkMutation() {
+  const t = useTranslations("AdminPage");
   const queryClient = useQueryClient();
   const addToast = useAppStore((state) => state.addToast);
 
@@ -60,7 +62,7 @@ export function useRemoveShareLinkMutation() {
       });
       const result = await response.json();
       if (!response.ok)
-        throw new Error(result.error || "Failed to delete link.");
+        throw new Error(result.error || t("shareLinkDeleteFailed"));
       return linkToRemove;
     },
     onMutate: async (linkToRemove) => {
@@ -72,11 +74,14 @@ export function useRemoveShareLinkMutation() {
       return { previous };
     },
     onSuccess: () => {
-      addToast({ message: "Link successfully deleted.", type: "success" });
+      addToast({ message: t("shareLinkDeleted"), type: "success" });
     },
     onError: (error, _vars, context) => {
       queryClient.setQueryData(["shareLinks"], context?.previous);
-      addToast({ message: getErrorMessage(error, "Error"), type: "error" });
+      addToast({
+        message: getErrorMessage(error, t("shareLinkDeleteFailed")),
+        type: "error",
+      });
     },
   });
 }

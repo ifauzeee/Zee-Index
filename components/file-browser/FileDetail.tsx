@@ -3,6 +3,7 @@
 import React from "react";
 import Link from "next/link";
 import dynamic from "next/dynamic";
+import { useTranslations } from "next-intl";
 import {
   ArrowLeft,
   Save,
@@ -52,6 +53,7 @@ const FileRevisionsModal = dynamic(
 );
 
 export default function FileDetail(props: FileDetailProps) {
+  const t = useTranslations("FileDetail");
   const {
     file,
     isModal = false,
@@ -153,7 +155,7 @@ export default function FileDetail(props: FileDetailProps) {
                 {controller.sharePolicy?.watermarkText ||
                   controller.user?.email ||
                   controller.user?.name ||
-                  "Confidential View"}
+                  t("confidentialView")}
                 <br />
                 <span className="text-sm sm:text-lg opacity-80">
                   {new Date().toLocaleDateString()}
