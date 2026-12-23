@@ -3,7 +3,7 @@
 import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { useAlert } from "@/components/providers/ModalProvider";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 
 // Only the OAuth state is carried across the redirect to Google. The values
 // typed in the form are kept on the server under that state
@@ -18,6 +18,7 @@ interface EnvSetupConfig {
 
 export default function SetupPage() {
   const router = useRouter();
+  const locale = useLocale();
   const { alert } = useAlert();
   const t = useTranslations("SetupPage");
   const [step, setStep] = useState(1);
@@ -63,10 +64,6 @@ export default function SetupPage() {
       .catch(() => undefined);
   }, []);
 
-  const getLocaleRootPath = () => {
-    const locale = window.location.pathname.match(/^\/(en|id)(\/|$)/)?.[1];
-    return locale ? `/${locale}` : "/";
-  };
   const restartCommand = "docker compose up -d --build";
 
   useEffect(() => {
@@ -273,10 +270,14 @@ export default function SetupPage() {
 
                 {askClientId && (
                   <div className="space-y-2">
-                    <label className="text-sm font-medium">
+                    <label
+                      htmlFor="setup-client-id"
+                      className="text-sm font-medium"
+                    >
                       {t("clientId")}
                     </label>
                     <input
+                      id="setup-client-id"
                       placeholder="xxxxx.apps.googleusercontent.com"
                       className="w-full px-4 py-3 rounded-xl border border-border bg-background/50 backdrop-blur-sm focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 outline-none transition-all"
                       value={formData.clientId}
@@ -289,10 +290,14 @@ export default function SetupPage() {
 
                 {askClientSecret && (
                   <div className="space-y-2">
-                    <label className="text-sm font-medium">
+                    <label
+                      htmlFor="setup-client-secret"
+                      className="text-sm font-medium"
+                    >
                       {t("clientSecret")}
                     </label>
                     <input
+                      id="setup-client-secret"
                       type="password"
                       placeholder="GOCSPX-xxxxx"
                       className="w-full px-4 py-3 rounded-xl border border-border bg-background/50 backdrop-blur-sm focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 outline-none transition-all"
@@ -308,10 +313,11 @@ export default function SetupPage() {
                 )}
 
                 <div className="space-y-2">
-                  <label className="text-sm font-medium">
+                  <label htmlFor="setup-token" className="text-sm font-medium">
                     {t("setupToken")}
                   </label>
                   <input
+                    id="setup-token"
                     autoComplete="off"
                     className="w-full px-4 py-3 rounded-xl border border-border bg-background/50 backdrop-blur-sm focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 outline-none transition-all font-mono"
                     value={formData.setupToken}
@@ -326,10 +332,14 @@ export default function SetupPage() {
 
                 {askRootFolderId && (
                   <div className="space-y-2">
-                    <label className="text-sm font-medium">
+                    <label
+                      htmlFor="setup-root-folder"
+                      className="text-sm font-medium"
+                    >
                       {t("rootFolderId")}
                     </label>
                     <input
+                      id="setup-root-folder"
                       placeholder={t("rootFolderIdPlaceholder")}
                       className="w-full px-4 py-3 rounded-xl border border-border bg-background/50 backdrop-blur-sm focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 outline-none transition-all"
                       value={formData.rootFolderId}
@@ -593,7 +603,7 @@ export default function SetupPage() {
               )}
 
               <button
-                onClick={() => router.push(getLocaleRootPath())}
+                onClick={() => router.push(`/${locale}`)}
                 className="w-full bg-gradient-to-r from-blue-500 to-blue-600 hover:from-blue-600 hover:to-blue-700 text-white px-6 py-3.5 rounded-xl font-medium transition-all shadow-lg shadow-blue-500/25 flex items-center justify-center gap-2"
               >
                 {writeSuccess ? t("restartDone") : t("understand")}

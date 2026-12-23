@@ -253,6 +253,7 @@ export default function InfoPanel({
               {isAdmin && (
                 <button
                   onClick={() => onRemoveTag(tag)}
+                  aria-label={t("removeTag", { tag })}
                   className="hover:text-destructive transition-colors"
                 >
                   <X size={12} />
@@ -273,11 +274,13 @@ export default function InfoPanel({
               value={newTag}
               onChange={(e) => setNewTag(e.target.value)}
               placeholder={t("addTag")}
+              aria-label={t("submitTag")}
               className="flex-1 px-3 py-1.5 bg-background border rounded text-sm focus:ring-1 focus:ring-primary outline-none"
             />
             <button
               type="submit"
               disabled={isAddingTag || !newTag.trim()}
+              aria-label={t("submitTag")}
               className="px-3 py-1.5 bg-primary text-primary-foreground rounded text-sm disabled:opacity-50"
             >
               <Plus size={16} />
@@ -335,6 +338,7 @@ export default function InfoPanel({
                 </div>
                 <button
                   onClick={() => onRemoveSubtitle?.(track.src)}
+                  aria-label={t("removeSubtitle", { label: track.label })}
                   className="p-1 hover:text-destructive transition-colors"
                 >
                   <Trash2 size={14} />

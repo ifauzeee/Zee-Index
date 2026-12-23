@@ -255,24 +255,26 @@ export default function PublicUploadPage() {
                   />
                 </div>
 
-                <div
+                <input
+                  type="file"
+                  multiple
+                  ref={fileInputRef}
+                  disabled={uploadStatus === "uploading"}
+                  className="hidden"
+                  onChange={handleFileSelect}
+                />
+                <button
+                  type="button"
                   onClick={() => fileInputRef.current?.click()}
-                  className="border-2 border-dashed border-border hover:border-primary hover:bg-primary/5 rounded-xl p-8 text-center cursor-pointer transition-all"
+                  disabled={uploadStatus === "uploading"}
+                  className="w-full border-2 border-dashed border-border hover:border-primary hover:bg-primary/5 rounded-xl p-8 text-center cursor-pointer transition-all"
                 >
-                  <input
-                    type="file"
-                    multiple
-                    ref={fileInputRef}
-                    disabled={uploadStatus === "uploading"}
-                    className="hidden"
-                    onChange={handleFileSelect}
-                  />
                   <UploadCloud className="w-10 h-10 text-muted-foreground mx-auto mb-3" />
                   <p className="font-medium">{t("clickToSelect")}</p>
                   <p className="text-xs text-muted-foreground mt-1">
                     {t("fileTypes")}
                   </p>
-                </div>
+                </button>
 
                 {files.length > 0 && (
                   <div className="space-y-3 max-h-60 overflow-y-auto">
