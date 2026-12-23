@@ -46,7 +46,10 @@ export const GET = createPublicRoute(
       const userEmail = session?.user?.email;
 
       const pageToken = searchParams.get("pageToken");
-      const forceRefresh = searchParams.get("refresh") === "true";
+      // Skipping the cache costs Drive quota, so visitors cannot ask for it.
+      const forceRefresh =
+        searchParams.get("refresh") === "true" &&
+        (userRole === "ADMIN" || userRole === "EDITOR");
 
       if (!folderId || folderId === "undefined") {
         return NextResponse.json(
