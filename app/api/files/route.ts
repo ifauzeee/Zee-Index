@@ -30,16 +30,10 @@ export const GET = createPublicRoute(
       }
 
       const { searchParams } = new URL(request.url);
-      const rawFolderId =
-        searchParams.get("folderId") || process.env.NEXT_PUBLIC_ROOT_FOLDER_ID;
-
-      let folderId = "";
-      if (rawFolderId) {
-        folderId = decodeURIComponent(rawFolderId)
-          .split("&")[0]
-          .split("?")[0]
-          .trim();
-      }
+      let folderId =
+        searchParams.get("folderId") ||
+        process.env.NEXT_PUBLIC_ROOT_FOLDER_ID ||
+        "";
 
       const userRole = session?.user?.role;
       const userEmail = session?.user?.email;

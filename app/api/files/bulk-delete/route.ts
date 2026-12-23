@@ -5,7 +5,8 @@ export const dynamic = "force-dynamic";
 
 import { NextResponse } from "next/server";
 import { createAdminRoute } from "@/lib/api-middleware";
-import { getAccessToken } from "@/lib/drive";
+import { moveToTrash } from "@/lib/drive";
+import { removeIndexedFile } from "@/lib/search-index";
 import { z } from "zod";
 import { logActivity } from "@/lib/activityLogger";
 import { invalidateFolderCache } from "@/lib/cache";
@@ -19,25 +20,13 @@ export const POST = createAdminRoute(
   async ({ body, session }) => {
     try {
       const { fileIds, parentId } = body;
-      const accessToken = await getAccessToken();
+      const { done, failed: failedDeletes } = await moveToTrash(fileIds);
 
-      const batch = fileIds.map((fileId) => {
-        return fetch(
-          `https://www.googleapis.com/drive/v3/files/${fileId}?supportsAllDrives=true`,
-          {
-            method: "DELETE",
-            headers: { Authorization: `Bearer ${accessToken}` },
-          },
-        );
-      });
-
-      const results = await Promise.all(batch);
-
-      const failedDeletes = results.filter(
-        (res) => !res.ok && res.status !== 204,
-      );
-
-      if (failedDeletes.length < fileIds.length) {
+      if (done.length > 0) {
+        for (const { id } of done) {
+          await removeIndexedFile(id);
+          await invalidateFolderCache(id);
+        }
         await invalidateFolderCache(parentId);
       }
 

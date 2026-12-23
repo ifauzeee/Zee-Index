@@ -3,6 +3,7 @@
 import React, { useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { X, Download, Trash2, Copy, FolderInput } from "lucide-react";
+import { requiresDriveAuth } from "@/lib/file-location";
 import { useAppStore } from "@/lib/store";
 import { useUser } from "@/hooks/useUser";
 import { Button } from "@/components/ui/button";
@@ -69,12 +70,21 @@ export function BulkActionBar() {
   };
 
   const handleDelete = async () => {
+    // Only Drive has a trash; other storage deletes at once.
+    const allToTrash = selectedFiles.every((file) =>
+      requiresDriveAuth(file.id),
+    );
     if (
-      !(await confirm(t("deleteConfirm", { count: selectedFiles.length }), {
-        title: t("deleteTitle"),
-        variant: "destructive",
-        confirmText: t("deleteBtn"),
-      }))
+      !(await confirm(
+        t(allToTrash ? "deleteConfirm" : "deleteConfirmPermanent", {
+          count: selectedFiles.length,
+        }),
+        {
+          title: t("deleteTitle"),
+          variant: "destructive",
+          confirmText: t("deleteBtn"),
+        },
+      ))
     )
       return;
 

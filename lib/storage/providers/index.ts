@@ -2,6 +2,15 @@ import type { StorageProvider } from "./types";
 import { S3StorageProvider } from "./s3";
 import { WebDavStorageProvider } from "./webdav";
 import { DropboxStorageProvider } from "./dropbox";
+import { logger } from "@/lib/logger";
+
+/** A refresh token is enough: access tokens are then fetched on demand. */
+export function isDropboxConfigured(): boolean {
+  return !!(
+    process.env.STORAGE_DROPBOX_ACCESS_TOKEN ||
+    process.env.STORAGE_DROPBOX_REFRESH_TOKEN
+  );
+}
 
 let cached: StorageProvider | null | undefined;
 
@@ -23,10 +32,11 @@ export function getActiveProvider(): StorageProvider | null {
       return (cached = new WebDavStorageProvider());
     }
     if (provider === "dropbox") {
-      if (!process.env.STORAGE_DROPBOX_ACCESS_TOKEN) return (cached = null);
+      if (!isDropboxConfigured()) return (cached = null);
       return (cached = new DropboxStorageProvider());
     }
-  } catch {
+  } catch (err) {
+    logger.error({ err, provider }, "[Storage] Provider could not start");
     return (cached = null);
   }
   return (cached = null);

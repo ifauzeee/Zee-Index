@@ -33,7 +33,8 @@ describe("lib/cache", () => {
     vi.mocked(kv.scanKeys)
       .mockResolvedValueOnce(["k1", "k2"])
       .mockResolvedValueOnce([])
-      .mockResolvedValueOnce(["k3"]);
+      .mockResolvedValueOnce(["k3"])
+      .mockResolvedValueOnce([]);
 
     await invalidateFolderCache("folder-123");
 
@@ -46,6 +47,10 @@ describe("lib/cache", () => {
       "zee-index:folder-path-v7:*",
     );
     expect(kv.scanKeys).toHaveBeenNthCalledWith(3, "zee-index:folder-tree*");
+    expect(kv.scanKeys).toHaveBeenNthCalledWith(
+      4,
+      "gdrive:file-details-v2:*:folder-123",
+    );
 
     expect(kv.del).toHaveBeenCalledTimes(2);
     expect(kv.del).toHaveBeenNthCalledWith(1, "k1", "k2");

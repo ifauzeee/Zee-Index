@@ -13,12 +13,23 @@ const {
   mockKvDel: vi.fn(),
 }));
 
+const parent = { id: "parent-folder-id" };
+const { mockCanModifyAll, mockCreateLocalFolder } = vi.hoisted(() => ({
+  mockCanModifyAll: vi.fn(),
+  mockCreateLocalFolder: vi.fn(),
+}));
+vi.mock("@/lib/editor-access", () => ({ canModifyAll: mockCanModifyAll }));
+vi.mock("@/lib/storage/local", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/storage/local")>()),
+  createLocalFolder: mockCreateLocalFolder,
+}));
+
 vi.mock("@/lib/api-middleware", () => ({
-  createAdminRoute: (handler: (ctx: any) => Promise<Response>) => {
+  createEditorRoute: (handler: (ctx: any) => Promise<Response>) => {
     return async (request: NextRequest) =>
       handler({
         request,
-        body: { folderName: "New Folder", parentId: "parent-folder-id" },
+        body: { folderName: "New Folder", parentId: parent.id },
         session: { user: { email: "admin@test.com" } },
       });
   },
@@ -54,6 +65,31 @@ describe("app/api/folder/create route", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     mockGetAccessToken.mockResolvedValue("test-access-token");
+    mockCanModifyAll.mockResolvedValue(true);
+    parent.id = "parent-folder-id";
+  });
+
+  it("refuses an editor who cannot open the parent folder", async () => {
+    mockCanModifyAll.mockResolvedValue(false);
+
+    expect((await POST(makeRequest())).status).toBe(403);
+  });
+
+  it("creates a folder in local storage", async () => {
+    parent.id = "local-storage:media";
+    mockCreateLocalFolder.mockResolvedValue({
+      id: "local-storage:media/New Folder",
+      name: "New Folder",
+    });
+
+    const response = await POST(makeRequest());
+
+    expect(response.status).toBe(200);
+    expect(mockCreateLocalFolder).toHaveBeenCalledWith("media", "New Folder");
+    expect(mockLogActivity).toHaveBeenCalledWith(
+      "FOLDER_CREATED",
+      expect.objectContaining({ itemId: "local-storage:media/New Folder" }),
+    );
   });
 
   it("creates a folder successfully", async () => {
@@ -94,7 +130,7 @@ describe("app/api/folder/create route", () => {
     const response = await POST(makeRequest());
 
     expect(mockLogActivity).toHaveBeenCalledWith(
-      "UPLOAD",
+      "FOLDER_CREATED",
       expect.objectContaining({ status: "failure" }),
     );
     expect(response.status).toBe(500);

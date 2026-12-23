@@ -203,9 +203,9 @@ Office Online needs to fetch the file from the internet. That is impossible for 
 
 Fixed in the current version: path-style IDs (local, S3, WebDAV, Dropbox) accept any file name. Update if you run an older version.
 
-### WebDAV upload fails above 200 MB
+### WebDAV upload fails above 2 GiB
 
-WebDAV uploads are held in memory until complete and capped at 200 MB. Use S3/R2, Dropbox, Drive or local storage for larger files.
+WebDAV uploads are collected in the temp directory and capped at 2 GiB. Use S3/R2, Dropbox, Drive or local storage for larger files.
 
 ### Who can upload?
 

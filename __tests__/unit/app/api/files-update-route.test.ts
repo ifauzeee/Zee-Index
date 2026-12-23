@@ -30,6 +30,9 @@ vi.mock("@/lib/api-middleware", () => ({
   },
 }));
 
+const { mockLogActivity } = vi.hoisted(() => ({ mockLogActivity: vi.fn() }));
+vi.mock("@/lib/activityLogger", () => ({ logActivity: mockLogActivity }));
+
 vi.mock("@/lib/drive", () => ({
   getAccessToken: mockGetAccessToken,
   getFileDetailsFromDrive: mockGetFileDetailsFromDrive,
@@ -70,6 +73,10 @@ describe("app/api/files/update route", () => {
     expect(response.status).toBe(200);
     const data = await response.json();
     expect(data.success).toBe(true);
+    expect(mockLogActivity).toHaveBeenCalledWith(
+      "FILE_UPDATED",
+      expect.objectContaining({ itemId: "test-file-id" }),
+    );
     expect(mockInvalidateFolderCache).toHaveBeenCalledWith("parent-folder-id");
   });
 

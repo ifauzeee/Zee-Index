@@ -1,20 +1,23 @@
 import { beforeEach, expect, it, vi } from "vitest";
 
-const { fileIndex, listFilesFromDrive, fetchWithRetry } = vi.hoisted(() => ({
-  fileIndex: {
-    upsert: vi.fn(),
-    findMany: vi.fn(),
-    findUnique: vi.fn(),
-    update: vi.fn(),
-  },
-  listFilesFromDrive: vi.fn(),
-  fetchWithRetry: vi.fn(),
-}));
+const { fileIndex, getFolderTree, listFilesFromDrive, fetchWithRetry } =
+  vi.hoisted(() => ({
+    fileIndex: {
+      upsert: vi.fn(),
+      findMany: vi.fn(),
+      findUnique: vi.fn(),
+      update: vi.fn(),
+      deleteMany: vi.fn(),
+    },
+    getFolderTree: vi.fn(),
+    listFilesFromDrive: vi.fn(),
+    fetchWithRetry: vi.fn(),
+  }));
 
 vi.mock("@/lib/db", () => ({ db: { fileIndex, $transaction: vi.fn() } }));
 vi.mock("@/lib/drive", () => ({
   getAccessToken: vi.fn().mockResolvedValue("token"),
-  getAllDescendantFolders: vi.fn().mockResolvedValue([]),
+  getFolderTree,
   listFilesFromDrive,
 }));
 vi.mock("@/lib/drive/client", () => ({ fetchWithRetry }));
@@ -29,9 +32,11 @@ import { indexAllPendingContent } from "@/lib/search/indexer";
 beforeEach(() => {
   vi.clearAllMocks();
   vi.stubEnv("NEXT_PUBLIC_ROOT_FOLDER_ID", "root");
+  getFolderTree.mockResolvedValue({ folderIds: ["root"], complete: true });
+  fileIndex.findMany.mockResolvedValue([]);
 });
 
-it("stores Drive's string sizes as numbers and skips ones too big for the column", async () => {
+it("stores Drive's string sizes as numbers, also above 2 GiB", async () => {
   const file = { name: "n", mimeType: "text/plain" };
   listFilesFromDrive.mockResolvedValue({
     files: [
@@ -51,9 +56,47 @@ it("stores Drive's string sizes as numbers and skips ones too big for the column
   ]);
   expect(sizes).toEqual([
     ["small", 1234, 1234],
-    ["huge", null, null],
+    ["huge", 3000000000, 3000000000],
     ["folder", null, null],
   ]);
+});
+
+const T1 = "2026-01-01T00:00:00.000Z";
+const T2 = "2026-02-01T00:00:00.000Z";
+const row = (id: string) => ({ id, modifiedTime: new Date(T1) });
+
+it("removes deleted files and re-reads changed ones", async () => {
+  fileIndex.findMany.mockResolvedValue([
+    row("same"),
+    row("edited"),
+    row("gone"),
+  ]);
+  listFilesFromDrive.mockResolvedValue({
+    files: [
+      { id: "same", name: "s", mimeType: "text/plain", modifiedTime: T1 },
+      { id: "edited", name: "e", mimeType: "text/plain", modifiedTime: T2 },
+    ],
+    nextPageToken: null,
+  });
+
+  await reindexDrive();
+
+  expect(fileIndex.deleteMany.mock.calls).toEqual([
+    [{ where: { id: { in: ["gone"] } } }],
+  ]);
+  const updates = fileIndex.upsert.mock.calls.map(([arg]) => arg.update);
+  expect(updates[0]).not.toHaveProperty("contentText");
+  expect(updates[1]).toHaveProperty("contentText", null);
+});
+
+it("keeps everything when part of Drive could not be read", async () => {
+  fileIndex.findMany.mockResolvedValue([row("unseen")]);
+  getFolderTree.mockResolvedValue({ folderIds: ["root"], complete: false });
+  listFilesFromDrive.mockResolvedValue({ files: [], nextPageToken: null });
+
+  await reindexDrive();
+
+  expect(fileIndex.deleteMany).not.toHaveBeenCalled();
 });
 
 it("asks only for extractable files and saves their text", async () => {

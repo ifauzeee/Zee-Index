@@ -137,10 +137,11 @@
   },
   "DeleteConfirm": {
     "title": "Hapus Item",
-    "message": "Apakah Anda yakin ingin menghapus {itemName}? Tindakan ini tidak dapat dibatalkan.",
+    "message": "Apakah Anda yakin ingin menghapus <b>{itemName}</b>? Tindakan ini tidak dapat dibatalkan.",
     "delete": "Hapus",
     "deleting": "Menghapus...",
-    "cancel": "Batal"
+    "cancel": "Batal",
+    "messageTrash": "Pindahkan <b>{itemName}</b> ke sampah Google Drive? Anda bisa memulihkannya dari halaman Sampah. Google mengosongkan sampah setelah 30 hari."
   },
   "CommandPalette": {
     "placeholder": "Ketik perintah atau cari file...",
@@ -459,6 +460,7 @@
     "useWatermark": "Gunakan Watermark",
     "useWatermarkDesc": "Memberi cap pada gambar dan PDF. Jenis file lain dikirim tanpa cap",
     "watermarkText": "Teks Watermark",
+    "watermarkLatinOnly": "Teks watermark hanya bisa memakai huruf Latin.",
     "watermarkPlaceholder": "Contoh: RAHASIA / SALINAN",
     "maxAccess": "Batas Maksimal Akses / Unduhan (Opsional)",
     "unlimited": "Tanpa batas",
@@ -689,6 +691,7 @@
     "protectWithAccount": "Lindungi dengan akun",
     "restrictDirectSaving": "Menyembunyikan tombol unduh. Tidak menahan pengguna yang paham teknis",
     "enableVisualProtection": "Memberi cap pada gambar dan PDF. Jenis file lain dikirim tanpa cap",
+    "watermarkLatinOnly": "Teks watermark hanya bisa memakai huruf Latin.",
     "customWatermarkPlaceholder": "Watermark kustom (opsional)",
     "maxViewsDownloads": "Maks. tayangan/unduhan",
     "durationSettings": "Pengaturan Durasi",
@@ -714,7 +717,8 @@
     "downloadNoFiles": "Tidak ada file yang dipilih untuk diunduh.",
     "downloading": "Mengunduh {count} file...",
     "downloadStarted": "Unduhan dimulai!",
-    "deleteConfirm": "Apakah Anda yakin ingin menghapus {count} item?",
+    "deleteConfirm": "Pindahkan {count} item ke sampah Google Drive? Anda bisa memulihkannya dari halaman Sampah. Google mengosongkan sampah setelah 30 hari.",
+    "deleteConfirmPermanent": "Hapus {count} item? Item di luar Google Drive dihapus permanen dan tidak bisa dipulihkan.",
     "deleteTitle": "Hapus Item",
     "deleteBtn": "Hapus",
     "deleting": "Menghapus item...",

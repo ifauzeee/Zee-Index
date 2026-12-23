@@ -7,12 +7,15 @@ import ModalShell from "@/components/ui/ModalShell";
 
 interface DeleteConfirmProps {
   itemName: string;
+  /** Only Drive has a trash; other storage deletes at once. */
+  permanent: boolean;
   onClose: () => void;
   onConfirm: () => Promise<void>;
 }
 
 export default function DeleteConfirm({
   itemName,
+  permanent,
   onClose,
   onConfirm,
 }: DeleteConfirmProps) {
@@ -36,8 +39,9 @@ export default function DeleteConfirm({
           </h3>
           <div className="mt-2">
             <p className="text-sm text-muted-foreground">
-              {t.rich("message", {
-                itemName: () => <span className="font-bold">{itemName}</span>,
+              {t.rich(permanent ? "message" : "messageTrash", {
+                itemName,
+                b: (name) => <b className="break-all">{name}</b>,
               })}
             </p>
           </div>

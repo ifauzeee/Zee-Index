@@ -9,11 +9,13 @@ import { getClientIp } from "@/lib/client-ip";
 
 export type ActivityType =
   | "UPLOAD"
+  | "FOLDER_CREATED"
   | "DOWNLOAD"
   | "DELETE"
   | "RENAME"
   | "MOVE"
   | "COPY"
+  | "FILE_UPDATED"
   | "RESTORE"
   | "DELETE_FOREVER"
   | "SHARE_LINK_CREATED"
@@ -49,13 +51,14 @@ const activityMetadataSchemas = {
     shareLinkId: z.string().optional(),
   }),
   UPLOAD: z.object({
-    operation: z
-      .enum(["file_upload", "folder_create", "request_upload"])
-      .optional(),
+    operation: z.enum(["file_upload", "request_upload"]).optional(),
     fileId: z.string().optional(),
     parentId: z.string().optional(),
     mimeType: z.string().optional(),
     uploadType: z.enum(["resumable", "chunk"]).optional(),
+  }),
+  FOLDER_CREATED: z.object({
+    parentId: z.string().optional(),
   }),
   MOVE: z.object({
     fileId: z.string().optional(),
@@ -191,10 +194,12 @@ export interface ActivityLog<
 
 const SEVERITY_MAP: Record<ActivityType, ActivityLog["severity"]> = {
   UPLOAD: "info",
+  FOLDER_CREATED: "info",
   DOWNLOAD: "info",
   RENAME: "info",
   MOVE: "info",
   COPY: "info",
+  FILE_UPDATED: "info",
   RESTORE: "info",
   SHARE_LINK_CREATED: "info",
   SHARE_LINK_ACCESSED: "info",

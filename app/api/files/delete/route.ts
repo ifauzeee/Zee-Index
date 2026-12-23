@@ -4,7 +4,8 @@ import { getErrorMessage } from "@/lib/errors";
 export const dynamic = "force-dynamic";
 
 import { NextResponse } from "next/server";
-import { getAccessToken, getFileDetailsFromDrive } from "@/lib/drive";
+import { moveToTrash } from "@/lib/drive";
+import { removeIndexedFile } from "@/lib/search-index";
 import { deleteLocalFile } from "@/lib/storage/local";
 import { getActiveProvider, isProviderId } from "@/lib/storage/providers";
 import { z } from "zod";
@@ -17,7 +18,6 @@ const deleteSchema = z.object({
 
 export const POST = createAdminRoute(
   async ({ body, session }) => {
-    let fileDetails: { name?: string; parents?: string[] } | null = null;
     try {
       const { fileId } = body;
 
@@ -73,47 +73,22 @@ export const POST = createAdminRoute(
         return NextResponse.json({ success: true });
       }
 
-      fileDetails = await getFileDetailsFromDrive(fileId);
-      if (
-        !fileDetails ||
-        !fileDetails.parents ||
-        fileDetails.parents.length === 0
-      ) {
-        throw new Error(
-          "Tidak dapat menemukan file atau informasi folder induk.",
-        );
-      }
-      const parentId = fileDetails.parents[0];
-
-      const accessToken = await getAccessToken();
-      const driveUrl = `https://www.googleapis.com/drive/v3/files/${fileId}?supportsAllDrives=true`;
-
-      const response = await fetch(driveUrl, {
-        method: "DELETE",
-        headers: { Authorization: `Bearer ${accessToken}` },
-      });
-
-      if (response.status !== 204) {
-        try {
-          const errorData = await response.json();
-          throw new Error(
-            `Google Drive API Error: ${
-              errorData.error?.message || "Gagal menghapus file."
-            }`,
-          );
-        } catch {
-          throw new Error(`Google Drive API Error: Status ${response.status}`);
-        }
-      }
+      const {
+        done: [file],
+      } = await moveToTrash(fileId);
+      if (!file) throw new Error("Google Drive menolak menghapus file.");
 
       void logActivity("DELETE", {
-        itemName: fileDetails?.name,
+        itemName: file.name,
+        itemId: file.id,
         userEmail: session?.user?.email,
         status: "success",
       });
 
-      await invalidateFolderCache(parentId);
-      await invalidateFolderCache(fileId);
+      await removeIndexedFile(fileId);
+      for (const id of [fileId, ...(file.parents ?? [])]) {
+        await invalidateFolderCache(id);
+      }
 
       return NextResponse.json({ success: true });
     } catch (error: unknown) {
@@ -122,7 +97,7 @@ export const POST = createAdminRoute(
         "Terjadi kesalahan tidak dikenal.",
       );
       void logActivity("DELETE", {
-        itemName: fileDetails?.name || "Unknown",
+        itemName: body.fileId,
         userEmail: session?.user?.email,
         status: "failure",
         error: errorMessage,

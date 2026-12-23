@@ -216,7 +216,7 @@ Each API response carries an `x-request-id` header. Search the logs for it when 
 | `cron-monitor` | 40 MB        | < 5 MB      |
 | `db-backup`    | 64 MB        | < 10 MB     |
 
-The app sets `--max-old-space-size=384`. Video and downloads are streamed, not buffered, so memory does not grow with file size. The exception is WebDAV uploads, which are buffered up to 200 MB.
+The app sets `--max-old-space-size=384`. Video and downloads are streamed, not buffered, so memory does not grow with file size. WebDAV uploads wait in the temp directory until complete, so keep up to 2 GiB of disk free per upload. Files opened through a watermarked share are held in memory, up to 50 MB each.
 
 ## Running without Docker
 

@@ -46,7 +46,7 @@ What you can do in Zee-Index, from browsing to running the admin panel. For the 
 
 - The search box in the header searches the current folder as you type.
 - **Global search** (`Ctrl/⌘ + K`, the command palette) searches across everything you are allowed to see, including the text inside indexed documents.
-- Document text is indexed by the `content-index` cron job (see [Deployment → Scheduled jobs](deployment.md#scheduled-jobs)). Admins can also trigger indexing with `POST /api/search/index`.
+- Document text is indexed by the `content-index` cron job (see [Deployment → Scheduled jobs](deployment.md#scheduled-jobs)). Admins can also trigger indexing with `POST /api/search/index` and the body `{"all": true}`.
 - Results never include items from folders you cannot open.
 
 ## Favorites, tags and dashboard
@@ -91,15 +91,15 @@ Under **Profile**:
 
 ## Uploading and managing files (editors and admins)
 
-| Action                     | Editor | Admin | Sources                                 |
-| -------------------------- | ------ | ----- | --------------------------------------- |
-| Upload files and folders   | ✅     | ✅    | All. Drag and drop or the upload button |
-| Rename, move, edit content | ✅     | ✅    | Google Drive                            |
-| Bulk move                  | ✅     | ✅    | Google Drive                            |
-| Create folder              | —      | ✅    | Google Drive, Dropbox                   |
-| Copy                       | —      | ✅    | Google Drive                            |
-| Delete, bulk delete        | —      | ✅    | All. **Permanent**, not moved to trash  |
-| Trash, revisions           | —      | ✅    | Google Drive                            |
+| Action                     | Editor | Admin | Sources                                                                 |
+| -------------------------- | ------ | ----- | ----------------------------------------------------------------------- |
+| Upload files and folders   | ✅     | ✅    | All. Drag and drop or the upload button                                 |
+| Rename, move, edit content | ✅     | ✅    | Google Drive                                                            |
+| Bulk move                  | ✅     | ✅    | Google Drive                                                            |
+| Create folder              | —      | ✅    | Google Drive, Dropbox                                                   |
+| Copy                       | —      | ✅    | Google Drive                                                            |
+| Delete, bulk delete        | —      | ✅    | All. Drive files go to the trash. Other storage deletes **permanently** |
+| Trash, revisions           | —      | ✅    | Google Drive                                                            |
 
 - Editors can only act inside folders they can open themselves: not in protected folders they have not unlocked, and not outside the roots.
 - Uploads are sent in 2 MB chunks and show progress. Dropping a folder recreates its structure.

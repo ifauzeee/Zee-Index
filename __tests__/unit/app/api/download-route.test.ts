@@ -97,6 +97,15 @@ vi.mock("@/lib/logger", () => ({
   },
 }));
 
+const { mockGetAnyFileDetails, mockGetDownloadStream } = vi.hoisted(() => ({
+  mockGetAnyFileDetails: vi.fn(),
+  mockGetDownloadStream: vi.fn(),
+}));
+vi.mock("@/lib/storage", () => ({
+  getAnyFileDetails: mockGetAnyFileDetails,
+  getDownloadStream: mockGetDownloadStream,
+}));
+
 import { GET, HEAD } from "@/app/api/download/route";
 import { ERROR_MESSAGES } from "@/lib/constants";
 
@@ -386,6 +395,87 @@ describe("app/api/download route", () => {
 
       expect(response.status).toBe(500);
       expect(await response.text()).not.toBe("data");
+    });
+  });
+
+  describe("local and provider files", () => {
+    const fileId = "local-storage:movies/a.mp4";
+    const url = `http://localhost:3000/api/download?fileId=${encodeURIComponent(fileId)}`;
+    const useContext = (overrides: Parameters<typeof createContext>[0]) =>
+      mockValidateDownloadRequest.mockResolvedValue(
+        createContext({ fileId, ...overrides }),
+      );
+
+    it("answers HEAD from metadata without opening the file", async () => {
+      useContext({});
+      mockGetAnyFileDetails.mockResolvedValue({
+        name: "a.mp4",
+        mimeType: "video/mp4",
+        size: "10",
+      });
+
+      const response = await HEAD(new NextRequest(url, { method: "HEAD" }));
+
+      expect(response.status).toBe(200);
+      expect(response.headers.get("Content-Length")).toBe("10");
+      expect(mockGetDownloadStream).not.toHaveBeenCalled();
+      expect(mockLogActivity).not.toHaveBeenCalled();
+    });
+
+    it.each([
+      ["bytes=0-", 1],
+      ["bytes=5-", 0],
+    ])("serves %s and logs it %i time(s)", async (range, logged) => {
+      useContext({ range });
+      mockGetDownloadStream.mockResolvedValue({
+        stream: new Response("56789").body,
+        size: 10,
+        mimeType: "video/mp4",
+        filename: "a.mp4",
+        status: 206,
+        contentRange: "bytes 5-9/10",
+        contentLength: 5,
+      });
+
+      const response = await GET(new NextRequest(url));
+
+      expect(mockGetDownloadStream).toHaveBeenCalledWith(fileId, range);
+      expect(response.status).toBe(206);
+      expect(response.headers.get("Content-Range")).toBe("bytes 5-9/10");
+      expect(response.headers.get("Content-Length")).toBe("5");
+      expect(mockLogActivity).toHaveBeenCalledTimes(logged);
+    });
+
+    it("answers 416 for a range past the end", async () => {
+      useContext({ range: "bytes=99-" });
+      mockGetDownloadStream.mockResolvedValue({
+        stream: new ReadableStream(),
+        size: 10,
+        mimeType: "video/mp4",
+        filename: "a.mp4",
+        status: 416,
+        contentRange: "bytes */10",
+      });
+
+      const response = await GET(new NextRequest(url));
+
+      expect(response.status).toBe(416);
+      expect(response.headers.get("Content-Range")).toBe("bytes */10");
+    });
+
+    it("refuses to watermark a file over the size limit", async () => {
+      useContext({ shareRecord: { jti: "s", hasWatermark: true } });
+      const cancel = vi.fn();
+      mockGetDownloadStream.mockResolvedValue({
+        stream: new ReadableStream({ cancel }),
+        size: 60 * 1024 * 1024,
+        mimeType: "application/pdf",
+        filename: "big.pdf",
+      });
+
+      expect((await GET(new NextRequest(url))).status).toBe(413);
+      expect(cancel).toHaveBeenCalled();
+      expect(mockApplyWatermark).not.toHaveBeenCalled();
     });
   });
 });

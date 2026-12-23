@@ -68,7 +68,7 @@ export function useKeyboardNavigation({
           if (focusedIndex >= 0 && focusedIndex < files.length) {
             const file = files[focusedIndex];
             if (file.mimeType === "application/vnd.google-apps.folder") {
-              router.push(`/folder/${file.id}`);
+              router.push(`/folder/${encodeURIComponent(file.id)}`);
             } else if (onFileOpen) {
               onFileOpen(file);
             }

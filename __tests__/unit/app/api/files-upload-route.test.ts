@@ -75,7 +75,7 @@ function makeRequest(
 function makeLocalChunkRequest(body: string, contentRange: string) {
   const params = new URLSearchParams({
     type: "chunk",
-    uploadUrl: "local-storage-upload://local-storage%3A%2Fdata/file.txt",
+    uploadUrl: "local-storage-upload://local-storage%3A%2Fdata/file.txt/id",
     parentId: "local-storage:/data",
   });
 
@@ -89,6 +89,15 @@ function makeLocalChunkRequest(body: string, contentRange: string) {
   );
 }
 
+function makeDriveChunkRequest(uploadUrl: string) {
+  const params = new URLSearchParams({ type: "chunk", uploadUrl });
+  return new NextRequest(`http://localhost:3000/api/files/upload?${params}`, {
+    method: "POST",
+    body: "abc",
+    headers: { "Content-Range": "bytes 0-2/9" },
+  });
+}
+
 describe("app/api/files/upload route", () => {
   beforeEach(() => {
     vi.clearAllMocks();
@@ -98,10 +107,14 @@ describe("app/api/files/upload route", () => {
   });
 
   it("initializes a resumable upload", async () => {
-    global.fetch = vi.fn().mockResolvedValueOnce({
-      ok: true,
-      headers: new Map([["Location", "https://googleapis.com/upload-url"]]),
-    });
+    const googleUrl = "https://www.googleapis.com/upload/drive?upload_id=1";
+    global.fetch = vi
+      .fn()
+      .mockResolvedValueOnce({
+        ok: true,
+        headers: new Map([["Location", googleUrl]]),
+      })
+      .mockResolvedValueOnce(new Response(null, { status: 308 }));
 
     const response = await POST(
       makeRequest({
@@ -114,7 +127,23 @@ describe("app/api/files/upload route", () => {
 
     expect(response.status).toBe(200);
     const data = await response.json();
-    expect(data.uploadUrl).toBe("https://googleapis.com/upload-url");
+    // The client only gets an opaque id; Google's address stays here.
+    expect(data.uploadUrl).toMatch(/^drive-upload:\/\/[0-9a-f-]{36}$/);
+
+    const chunk = await POST(makeDriveChunkRequest(data.uploadUrl));
+    await expect(chunk.json()).resolves.toEqual({ status: "partial" });
+    expect(vi.mocked(global.fetch).mock.calls[1][0]).toBe(googleUrl);
+  });
+
+  it("never forwards a chunk to an address the client chose", async () => {
+    global.fetch = vi.fn();
+    for (const url of [
+      "https://www.googleapis.com/drive/v3/files/abc",
+      "drive-upload://00000000-0000-0000-0000-000000000000",
+    ]) {
+      expect((await POST(makeDriveChunkRequest(url))).status).toBe(400);
+    }
+    expect(global.fetch).not.toHaveBeenCalled();
   });
 
   it("returns 400 for invalid init body", async () => {

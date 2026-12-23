@@ -10,7 +10,6 @@ vi.mock("@aws-sdk/client-s3", () => {
     ListObjectsV2Command: Stub,
     GetObjectCommand: Stub,
     HeadObjectCommand: Stub,
-    PutObjectCommand: Stub,
     DeleteObjectCommand: Stub,
     CopyObjectCommand: Stub,
   };
@@ -78,6 +77,14 @@ describe("storage provider factory", () => {
     expect(provider?.rootId).toBe("dropbox:");
     expect(provider?.source).toBe("dropbox");
     expect(mod.isProviderId("dropbox:/photos")).toBe(true);
+  });
+
+  it("accepts a Dropbox refresh token on its own", async () => {
+    vi.stubEnv("STORAGE_PROVIDER", "dropbox");
+    vi.stubEnv("STORAGE_DROPBOX_ACCESS_TOKEN", "");
+    vi.stubEnv("STORAGE_DROPBOX_REFRESH_TOKEN", "refresh");
+    const mod = await import("@/lib/storage/providers");
+    expect(mod.getActiveProvider()?.source).toBe("dropbox");
   });
 
   it("returns null when dropbox provider selected but token missing", async () => {

@@ -172,6 +172,7 @@ export class InMemoryKV implements KVClient {
     const val = Number(this.store.get(key) || 0);
     const newVal = val + 1;
     this.store.set(key, newVal);
+    memoryCache.delete(`kv:${key}`);
     return newVal;
   }
 
@@ -179,6 +180,7 @@ export class InMemoryKV implements KVClient {
     const val = Number(this.store.get(key) || 0);
     const newVal = val + increment;
     this.store.set(key, newVal);
+    memoryCache.delete(`kv:${key}`);
     return newVal;
   }
 

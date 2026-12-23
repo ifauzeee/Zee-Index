@@ -81,8 +81,8 @@ export function useFileActions(currentFolderId: string) {
     encodeURIComponent(name.replace(/\s+/g, "-").toLowerCase());
 
   const getSharePath = (file: DriveFile) => {
-    if (file.isFolder) return `/folder/${file.id}`;
-    return `/folder/${currentFolderId}/file/${file.id}/${createSlug(
+    if (file.isFolder) return `/folder/${encodeURIComponent(file.id)}`;
+    return `/folder/${encodeURIComponent(currentFolderId)}/file/${encodeURIComponent(file.id)}/${createSlug(
       file.name,
     )}`;
   };

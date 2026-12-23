@@ -374,7 +374,10 @@ export function useSidebarController() {
 
       let url = "";
       if (node.isFolder) {
-        url = node.id === rootFolderId ? "/" : `/folder/${node.id}`;
+        url =
+          node.id === rootFolderId
+            ? "/"
+            : `/folder/${encodeURIComponent(node.id)}`;
         if (!node.isExpanded) {
           toggleNode(node.id);
         }

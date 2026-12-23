@@ -3,6 +3,9 @@ import { PDFDocument, rgb, degrees, StandardFonts } from "pdf-lib";
 import { logger } from "@/lib/logger";
 import { escapeHtml } from "@/lib/html-utils";
 
+/** The whole file is held in memory, and the app has 384 MB of it. */
+export const MAX_WATERMARK_BYTES = 50 * 1024 * 1024;
+
 /** Types a share watermark is applied to; other types are served as-is. */
 export function isWatermarkable(mimeType: string): boolean {
   return mimeType.startsWith("image/") || mimeType === "application/pdf";

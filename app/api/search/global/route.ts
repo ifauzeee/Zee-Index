@@ -5,7 +5,7 @@ import {
   getAccessToken,
   DriveFile,
   getAllDescendantFolders,
-  searchFilesInFolder,
+  searchFilesInFolders,
 } from "@/lib/drive";
 import { collectAccessTokens, isProtected } from "@/lib/auth";
 import { validateShareToken } from "@/lib/auth";
@@ -15,6 +15,10 @@ import { searchIndexedFiles } from "@/lib/search-index";
 import { getErrorMessage } from "@/lib/errors";
 import { stripHtmlTags } from "@/lib/sanitize";
 import { createMinSizeFilter } from "@/lib/drive/query";
+import { getSearchCacheVersion } from "@/lib/cache";
+import { kv } from "@/lib/kv";
+
+const DRIVE_RESULTS_TTL_SECONDS = 60;
 const getMimeQuery = (mimeType?: string | null) => {
   switch (mimeType) {
     case "image":
@@ -94,45 +98,37 @@ export const GET = createPublicRoute(
     const sanitizedSearchTerm = stripHtmlTags(rawSearchTerm ?? "");
 
     try {
-      const accessToken = await getAccessToken();
-      const descendantFolderIds = await getAllDescendantFolders(
-        accessToken,
-        rootFolderId,
-      );
       const queryField = searchType === "fullText" ? "fullText" : "name";
-      const mimeQuery = getMimeQuery(mimeType);
-      const dateQuery = getDateQuery(modifiedTime);
 
-      const searchPromises = descendantFolderIds.map((folderId) =>
-        searchFilesInFolder(
+      // Raw Drive matches, the same for everyone: access is checked below on
+      // every request, so one entry can serve all users.
+      const cacheKey = `search:global:v${await getSearchCacheVersion()}:${JSON.stringify(
+        [sanitizedSearchTerm, queryField, mimeType, modifiedTime],
+      )}`;
+      let driveFiles = await kv.get<DriveFile[]>(cacheKey).catch(() => null);
+      if (!driveFiles) {
+        const accessToken = await getAccessToken();
+        const matches = await searchFilesInFolders(
           accessToken,
-          folderId,
+          await getAllDescendantFolders(accessToken, rootFolderId),
           sanitizedSearchTerm,
           queryField,
-          mimeQuery,
-          dateQuery,
-        ),
+          getMimeQuery(mimeType),
+          getDateQuery(modifiedTime),
+        );
+        driveFiles = matches.files;
+        if (matches.complete) {
+          await kv
+            .set(cacheKey, driveFiles, { ex: DRIVE_RESULTS_TTL_SECONDS })
+            .catch((err: unknown) =>
+              logger.warn({ err }, "Failed to cache global search results"),
+            );
+        }
+      }
+
+      const uniqueFiles = new Map(
+        driveFiles.filter(isLargeEnough).map((file) => [file.id, file]),
       );
-      const results = await Promise.allSettled(searchPromises);
-
-      const allFiles: DriveFile[] = [];
-      for (const result of results) {
-        if (result.status === "fulfilled" && result.value.length > 0) {
-          allFiles.push(...result.value.filter(isLargeEnough));
-        } else if (result.status === "rejected") {
-          logger.error(
-            { err: result.reason },
-            "Sebagian pencarian global gagal",
-          );
-        }
-      }
-
-      const uniqueFiles = new Map<string, DriveFile>();
-      for (const file of allFiles) {
-        if (!uniqueFiles.has(file.id)) {
-          uniqueFiles.set(file.id, file);
-        }
-      }
 
       const isAdmin = session?.user?.role === "ADMIN";
 

@@ -111,7 +111,7 @@ export default async function FilePage(props: {
   let canonicalUrl: string | null = null;
 
   try {
-    file = await getAnyFileDetails(rawParams.fileId);
+    file = await getAnyFileDetails(params.fileId);
 
     // Only list the URL's folder when the file really lives there; otherwise
     // prev/next and subtitles would expose another folder's contents.

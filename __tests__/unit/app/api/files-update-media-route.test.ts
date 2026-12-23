@@ -12,6 +12,9 @@ vi.mock("@/lib/api-middleware", () => ({
   },
 }));
 
+const { mockLogActivity } = vi.hoisted(() => ({ mockLogActivity: vi.fn() }));
+vi.mock("@/lib/activityLogger", () => ({ logActivity: mockLogActivity }));
+
 vi.mock("@/lib/drive", () => ({
   getAccessToken: mockGetAccessToken,
 }));
@@ -75,6 +78,10 @@ describe("app/api/files/update-media route", () => {
     expect(response.status).toBe(200);
     const data = await response.json();
     expect(data.success).toBe(true);
+    expect(mockLogActivity).toHaveBeenCalledWith(
+      "FILE_UPDATED",
+      expect.objectContaining({ itemId: "test-file-id" }),
+    );
   });
 
   it("returns 400 when file or fileId is missing", async () => {
