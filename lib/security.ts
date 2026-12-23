@@ -1,7 +1,13 @@
-import { createHash, timingSafeEqual } from "node:crypto";
+import { timingSafeEqual } from "node:crypto";
 
+/** Compare secrets without revealing where, or at what length, they differ. */
 export function constantTimeEqual(a: string, b: string): boolean {
-  // Digests always have the same length, whatever the input.
-  const digest = (value: string) => createHash("sha256").update(value).digest();
-  return timingSafeEqual(digest(a), digest(b));
+  const left = Buffer.from(a);
+  const right = Buffer.from(b);
+  const length = Math.max(left.length, right.length);
+  const same = timingSafeEqual(
+    Buffer.concat([left], length),
+    Buffer.concat([right], length),
+  );
+  return same && left.length === right.length;
 }
