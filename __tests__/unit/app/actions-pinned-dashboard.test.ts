@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 const mocks = vi.hoisted(() => ({
   session: vi.fn(),
   isRestricted: vi.fn(),
-  smembers: vi.fn(),
+  findPins: vi.fn(),
   getStorageDetails: vi.fn(),
 }));
 
@@ -13,11 +13,9 @@ vi.mock("@/lib/verified-session", () => ({
 vi.mock("@/lib/viewer-access", () => ({
   getViewerRestriction: async () => mocks.isRestricted,
 }));
-vi.mock("@/lib/kv", () => ({
-  kv: { smembers: mocks.smembers, srem: vi.fn() },
-}));
 vi.mock("@/lib/db", () => ({
   db: {
+    pinnedFolder: { findMany: mocks.findPins, deleteMany: vi.fn() },
     activityLog: {
       findMany: vi.fn().mockResolvedValue([]),
       count: vi.fn().mockResolvedValue(57),
@@ -45,7 +43,10 @@ beforeEach(() => {
 
 describe("getPinnedFolders", () => {
   it("leaves out folders the visitor may not open", async () => {
-    mocks.smembers.mockResolvedValue(["open", "secret"]);
+    mocks.findPins.mockResolvedValue([
+      { folderId: "open" },
+      { folderId: "secret" },
+    ]);
     mocks.isRestricted.mockImplementation(
       async (id: string) => id === "secret",
     );

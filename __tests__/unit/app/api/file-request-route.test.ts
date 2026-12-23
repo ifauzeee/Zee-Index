@@ -2,6 +2,11 @@
 import { beforeEach, expect, it, vi } from "vitest";
 import { NextRequest } from "next/server";
 
+interface Where {
+  token?: string;
+  expiresAt?: { lte: Date };
+}
+
 const { auth, hash } = vi.hoisted(() => ({
   auth: vi.fn(),
   hash: new Map<string, unknown>(),
@@ -11,12 +16,20 @@ vi.mock("@/lib/ratelimit", () => ({
   checkRateLimit: async () => ({ success: true }),
   createRateLimitResponse: vi.fn(),
 }));
-vi.mock("@/lib/kv", () => ({
-  kv: {
-    hset: async (_key: string, values: Record<string, unknown>) =>
-      Object.entries(values).forEach(([field, v]) => hash.set(field, v)),
-    hgetall: async () => Object.fromEntries(hash),
-    hdel: async (_key: string, field: string) => hash.delete(field),
+vi.mock("@/lib/db", () => ({
+  db: {
+    fileRequest: {
+      create: async ({ data }: { data: { token: string } }) =>
+        hash.set(data.token, { createdAt: new Date(), ...data }),
+      findMany: async () => [...hash.values()],
+      deleteMany: async ({ where }: { where: Where }) => {
+        for (const [token, row] of hash) {
+          const { expiresAt } = row as { expiresAt: Date };
+          if (token === where.token || expiresAt <= (where.expiresAt?.lte ?? 0))
+            hash.delete(token);
+        }
+      },
+    },
   },
 }));
 
@@ -63,7 +76,10 @@ it("creates, lists and deletes a request", async () => {
 it("drops expired requests from the list", async () => {
   await call(POST, "POST", request);
   const [[token, value]] = [...hash];
-  hash.set(token, { ...(value as object), expiresAt: Date.now() - 1 });
+  hash.set(token, {
+    ...(value as object),
+    expiresAt: new Date(Date.now() - 1),
+  });
 
   expect(await (await call(GET, "GET")).json()).toEqual([]);
   expect(hash.size).toBe(0);

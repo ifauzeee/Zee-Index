@@ -1,15 +1,17 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const { mockGetVerifiedSession, mockIsRestricted, mockKv } = vi.hoisted(() => ({
-  mockGetVerifiedSession: vi.fn(),
-  mockIsRestricted: vi.fn(),
-  mockKv: {
-    smembers: vi.fn(),
-    sadd: vi.fn(),
-    srem: vi.fn(),
-    scard: vi.fn(),
-  },
-}));
+const { mockGetVerifiedSession, mockIsRestricted, mockTag } = vi.hoisted(
+  () => ({
+    mockGetVerifiedSession: vi.fn(),
+    mockIsRestricted: vi.fn(),
+    mockTag: {
+      findMany: vi.fn(),
+      createMany: vi.fn(),
+      deleteMany: vi.fn(),
+      count: vi.fn(),
+    },
+  }),
+);
 
 vi.mock("@/lib/verified-session", () => ({
   getVerifiedSession: mockGetVerifiedSession,
@@ -19,7 +21,7 @@ vi.mock("@/lib/viewer-access", () => ({
   getViewerRestriction: async () => mockIsRestricted,
 }));
 
-vi.mock("@/lib/kv", () => ({ kv: mockKv }));
+vi.mock("@/lib/db", () => ({ db: { fileTag: mockTag } }));
 
 vi.mock("next/cache", () => ({ revalidateTag: vi.fn() }));
 
@@ -36,7 +38,7 @@ describe("app/actions/tags", () => {
     vi.clearAllMocks();
     mockGetVerifiedSession.mockResolvedValue(SESSION);
     mockIsRestricted.mockResolvedValue(false);
-    mockKv.scard.mockResolvedValue(0);
+    mockTag.count.mockResolvedValue(0);
   });
 
   it("refuses every action when there is no verified session", async () => {
@@ -45,15 +47,15 @@ describe("app/actions/tags", () => {
     await expect(getTags("file-1")).rejects.toThrow("accessDenied");
     await expect(addTag("file-1", "tag")).rejects.toThrow("accessDenied");
     await expect(removeTag("file-1", "tag")).rejects.toThrow("accessDenied");
-    expect(mockKv.sadd).not.toHaveBeenCalled();
-    expect(mockKv.srem).not.toHaveBeenCalled();
+    expect(mockTag.createMany).not.toHaveBeenCalled();
+    expect(mockTag.deleteMany).not.toHaveBeenCalled();
   });
 
   it("refuses access to a file the user cannot reach", async () => {
     mockIsRestricted.mockResolvedValue(true);
 
     await expect(addTag("protected-id", "tag")).rejects.toThrow("accessDenied");
-    expect(mockKv.sadd).not.toHaveBeenCalled();
+    expect(mockTag.createMany).not.toHaveBeenCalled();
   });
 
   it.each(["USER", "GUEST"])(
@@ -62,43 +64,47 @@ describe("app/actions/tags", () => {
       mockGetVerifiedSession.mockResolvedValue({
         user: { email: "user@example.com", role },
       });
-      mockKv.smembers.mockResolvedValue(["a"]);
+      mockTag.findMany.mockResolvedValue([{ tag: "a" }]);
 
       await expect(getTags("file-1")).resolves.toEqual({ tags: ["a"] });
       await expect(addTag("file-1", "b")).rejects.toThrow("accessDenied");
       await expect(removeTag("file-1", "a")).rejects.toThrow("accessDenied");
-      expect(mockKv.sadd).not.toHaveBeenCalled();
-      expect(mockKv.srem).not.toHaveBeenCalled();
+      expect(mockTag.createMany).not.toHaveBeenCalled();
+      expect(mockTag.deleteMany).not.toHaveBeenCalled();
     },
   );
 
   it("rejects a file id that is not a plain Drive id", async () => {
     await expect(getTags("../../evil key")).rejects.toThrow("invalidInput");
-    expect(mockKv.smembers).not.toHaveBeenCalled();
+    expect(mockTag.findMany).not.toHaveBeenCalled();
   });
 
   it("rejects a tag longer than the limit", async () => {
     await expect(addTag("file-1", "x".repeat(65))).rejects.toThrow(
       "invalidInput",
     );
-    expect(mockKv.sadd).not.toHaveBeenCalled();
+    expect(mockTag.createMany).not.toHaveBeenCalled();
   });
 
   it("rejects adding when the tag limit is reached", async () => {
-    mockKv.scard.mockResolvedValue(32);
+    mockTag.count.mockResolvedValue(32);
 
     await expect(addTag("file-1", "one-more")).rejects.toThrow("tagLimit");
-    expect(mockKv.sadd).not.toHaveBeenCalled();
+    expect(mockTag.createMany).not.toHaveBeenCalled();
   });
 
   it("reads, adds and removes tags for an allowed file", async () => {
-    mockKv.smembers.mockResolvedValue(["a"]);
+    mockTag.findMany.mockResolvedValue([{ tag: "a" }]);
     await expect(getTags("file-1")).resolves.toEqual({ tags: ["a"] });
 
     await expect(addTag("file-1", " b ")).resolves.toEqual({ success: true });
-    expect(mockKv.sadd).toHaveBeenCalledWith("zee_tags:file-1", "b");
+    expect(mockTag.createMany).toHaveBeenCalledWith(
+      expect.objectContaining({ data: [{ fileId: "file-1", tag: "b" }] }),
+    );
 
     await expect(removeTag("file-1", "a")).resolves.toEqual({ success: true });
-    expect(mockKv.srem).toHaveBeenCalledWith("zee_tags:file-1", "a");
+    expect(mockTag.deleteMany).toHaveBeenCalledWith({
+      where: { fileId: "file-1", tag: "a" },
+    });
   });
 });

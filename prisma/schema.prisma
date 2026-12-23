@@ -184,3 +184,56 @@ model AdminConfig {
   key   String @id
   value String
 }
+
+/// Extra Drive folders and shared drives added in the admin panel.
+model ManualDrive {
+  id          String   @id
+  name        String
+  isProtected Boolean  @default(false)
+  createdAt   DateTime @default(now())
+}
+
+/// Public upload links.
+model FileRequest {
+  token      String   @id
+  folderId   String
+  folderName String
+  title      String
+  createdAt  DateTime @default(now())
+  expiresAt  DateTime
+  createdBy  String?
+
+  @@index([expiresAt])
+}
+
+/// Pending folder access requests, one per person and folder.
+model AccessRequest {
+  folderId   String
+  email      String
+  folderName String?
+  name       String?
+  createdAt  DateTime @default(now())
+
+  @@id([folderId, email])
+}
+
+model Favorite {
+  email     String
+  fileId    String
+  createdAt DateTime @default(now())
+
+  @@id([email, fileId])
+}
+
+model FileTag {
+  fileId    String
+  tag       String
+  createdAt DateTime @default(now())
+
+  @@id([fileId, tag])
+}
+
+model PinnedFolder {
+  folderId  String   @id
+  createdAt DateTime @default(now())
+}

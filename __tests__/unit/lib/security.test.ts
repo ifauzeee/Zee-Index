@@ -12,6 +12,7 @@ vi.mock("@/lib/db", () => ({
     protectedFolder: {
       findMany: vi.fn(),
     },
+    manualDrive: { findMany: vi.fn().mockResolvedValue([]) },
     adminConfig: {
       findUnique: vi.fn(),
       upsert: vi.fn(),

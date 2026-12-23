@@ -1,21 +1,10 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { NextRequest } from "next/server";
 
-const { mockKvHGet, mockKvHDel, mockParseFileRequestLink } = vi.hoisted(() => ({
-  mockKvHGet: vi.fn(),
-  mockKvHDel: vi.fn(),
-  mockParseFileRequestLink: vi.fn(),
-}));
+const { mockFindUnique } = vi.hoisted(() => ({ mockFindUnique: vi.fn() }));
 
-vi.mock("@/lib/kv", () => ({
-  kv: {
-    hget: mockKvHGet,
-    hdel: mockKvHDel,
-  },
-}));
-
-vi.mock("@/lib/link-payloads", () => ({
-  parseFileRequestLink: mockParseFileRequestLink,
+vi.mock("@/lib/db", () => ({
+  db: { fileRequest: { findUnique: mockFindUnique } },
 }));
 
 import { GET } from "@/app/api/file-request/[token]/route";
@@ -30,36 +19,39 @@ describe("app/api/file-request/[token] route", () => {
   });
 
   it("returns 404 when request data is not found", async () => {
-    mockKvHGet.mockResolvedValue(null);
+    mockFindUnique.mockResolvedValue(null);
 
-    const response = await GET(createRequest("nonexistent-token"));
+    const response = await GET(createRequest("nonexistent-token"), {
+      params: Promise.resolve({ token: "nonexistent-token" }),
+    });
     expect(response.status).toBe(404);
     await expect(response.json()).resolves.toEqual({ error: "Not found" });
-    expect(mockKvHGet).toHaveBeenCalled();
+    expect(mockFindUnique).toHaveBeenCalledWith({
+      where: { token: "nonexistent-token" },
+    });
   });
 
   it("returns 410 when request has expired", async () => {
-    mockKvHGet.mockResolvedValue("some-data");
-    mockParseFileRequestLink.mockReturnValue({
+    mockFindUnique.mockResolvedValue({
       title: "Upload Files",
       folderName: "Shared Folder",
-      expiresAt: Date.now() - 1000,
+      expiresAt: new Date(Date.now() - 1000),
+      createdAt: new Date(),
       folderId: "folder1",
     });
 
     const response = await GET(createRequest("expired-token"));
     expect(response.status).toBe(410);
     await expect(response.json()).resolves.toEqual({ error: "Expired" });
-    expect(mockKvHDel).toHaveBeenCalled();
   });
 
   it("returns request details when valid", async () => {
     const future = Date.now() + 86400000;
-    mockKvHGet.mockResolvedValue("some-data");
-    mockParseFileRequestLink.mockReturnValue({
+    mockFindUnique.mockResolvedValue({
       title: "Upload Files",
       folderName: "Shared Folder",
-      expiresAt: future,
+      expiresAt: new Date(future),
+      createdAt: new Date(),
       folderId: "folder1",
     });
 
@@ -72,23 +64,10 @@ describe("app/api/file-request/[token] route", () => {
     });
   });
 
-  it("returns 500 when kv throws", async () => {
-    mockKvHGet.mockRejectedValue(new Error("redis down"));
+  it("returns 500 when the database fails", async () => {
+    mockFindUnique.mockRejectedValue(new Error("database down"));
 
     const response = await GET(createRequest("error-token"));
-    expect(response.status).toBe(500);
-    await expect(response.json()).resolves.toEqual({
-      error: "Internal Server Error",
-    });
-  });
-
-  it("returns 500 when parseFileRequestLink throws", async () => {
-    mockKvHGet.mockResolvedValue("some-data");
-    mockParseFileRequestLink.mockImplementation(() => {
-      throw new Error("parse error");
-    });
-
-    const response = await GET(createRequest("bad-token"));
     expect(response.status).toBe(500);
     await expect(response.json()).resolves.toEqual({
       error: "Internal Server Error",

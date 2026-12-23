@@ -7,13 +7,10 @@ import { createUserRoute } from "@/lib/api-middleware";
 import { sendMail } from "@/lib/mailer";
 import { kv } from "@/lib/kv";
 import { logActivity } from "@/lib/activityLogger";
-import { REDIS_KEYS } from "@/lib/constants";
+import { durableDb } from "@/lib/durable-data";
 import { listAdminEmails } from "@/lib/user-management";
 import { escapeHtml } from "@/lib/html-utils";
-import {
-  accessRequestCreateSchema,
-  serializeAccessRequestRecord,
-} from "@/lib/link-payloads";
+import { accessRequestCreateSchema } from "@/lib/link-payloads";
 
 const ACCESS_REQUEST_DEDUPE_SECONDS = 3600;
 
@@ -46,15 +43,15 @@ export const POST = createUserRoute(
         });
       }
 
-      const requestData = serializeAccessRequestRecord({
-        folderId,
-        folderName,
-        email: session.user.email,
-        name: session.user.name,
-        timestamp: Date.now(),
+      const { email, name } = session.user;
+      const details = { folderName, name, createdAt: new Date() };
+      await (
+        await durableDb()
+      ).accessRequest.upsert({
+        where: { folderId_email: { folderId, email } },
+        create: { folderId, email, ...details },
+        update: details,
       });
-
-      await kv.sadd(REDIS_KEYS.ACCESS_REQUESTS, requestData);
 
       const adminEmails = await listAdminEmails();
       if (adminEmails.length > 0) {

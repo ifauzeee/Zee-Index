@@ -12,7 +12,6 @@ vi.mock("@/lib/kv", () => {
   const names = new Set<unknown>();
   return {
     kv: {
-      hget: vi.fn(),
       del: vi.fn(),
       expire: vi.fn(),
       sadd: vi.fn(async (_key: string, name: unknown) => names.add(name)),

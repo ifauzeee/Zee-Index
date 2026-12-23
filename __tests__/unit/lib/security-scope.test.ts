@@ -11,6 +11,7 @@ vi.mock("@/lib/db", () => ({
     protectedFolder: {
       findMany: vi.fn(),
     },
+    manualDrive: { findMany: vi.fn().mockResolvedValue([]) },
   },
 }));
 

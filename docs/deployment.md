@@ -167,7 +167,7 @@ docker compose start zee-index
 
 For a clean restore, drop and recreate the database first (`dropdb`/`createdb` inside the `postgres` container).
 
-**Redis** holds durable admin state (role sets, manual drives, file requests, access requests). `db-backup` copies its snapshot to `./backups/redis-<timestamp>.rdb.gz` on the same schedule and with the same retention. Redis saves a snapshot at most an hour after a change, so the copy can be up to an hour old.
+**Redis** holds durable admin state (role sets, analytics). `db-backup` copies its snapshot to `./backups/redis-<timestamp>.rdb.gz` on the same schedule and with the same retention. Redis saves a snapshot at most an hour after a change, so the copy can be up to an hour old.
 
 Redis ignores a snapshot while its append-only file is on, so restore it with that file switched off, then switch it on again:
 

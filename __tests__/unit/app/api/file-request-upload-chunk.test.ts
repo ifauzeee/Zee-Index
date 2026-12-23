@@ -29,9 +29,12 @@ vi.mock("@/lib/drive", () => ({
 
 vi.mock("@/lib/kv", () => ({
   kv: {
-    hget: vi.fn(),
     del: mockKvDel,
   },
+}));
+
+vi.mock("@/lib/durable-data", () => ({
+  getFileRequest: async () => FILE_REQUEST,
 }));
 
 vi.mock("@/lib/activityLogger", () => ({
@@ -75,12 +78,8 @@ function chunkRequest(uploadUrl: string) {
 }
 
 describe("app/api/file-request/upload local chunk handling", () => {
-  let kvHget: ReturnType<typeof vi.fn>;
-
-  beforeEach(async () => {
+  beforeEach(() => {
     vi.clearAllMocks();
-    kvHget = (await import("@/lib/kv")).kv.hget as ReturnType<typeof vi.fn>;
-    kvHget.mockResolvedValue(JSON.stringify(FILE_REQUEST));
     mockKvDel.mockResolvedValue(undefined);
     mockSendMail.mockResolvedValue(undefined);
   });

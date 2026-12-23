@@ -6,20 +6,22 @@ import { kv } from "@/lib/kv";
 import bcrypt from "bcryptjs";
 
 import { db } from "@/lib/db";
+import {
+  durableDb,
+  isUniqueViolation,
+  listManualDrives,
+} from "@/lib/durable-data";
 import { invalidateProtectedFolderCache } from "@/lib/securityUtils";
 import {
-  MANUAL_DRIVES_KEY,
   manualDriveCreateSchema,
   manualDriveDeleteSchema,
-  parseManualDriveRecords,
 } from "@/lib/manual-drives";
 
 export const dynamic = "force-dynamic";
 
 export const GET = createAdminRoute(async () => {
   try {
-    const drives = parseManualDriveRecords(await kv.get(MANUAL_DRIVES_KEY));
-    return NextResponse.json(drives);
+    return NextResponse.json(await listManualDrives());
   } catch (error) {
     logger.error({ err: error }, "Failed to fetch manual drives");
     return NextResponse.json(
@@ -33,35 +35,34 @@ export const POST = createAdminRoute(
   async ({ body }) => {
     try {
       const { id, name, password } = body;
-      const currentDrives = parseManualDriveRecords(
-        await kv.get(MANUAL_DRIVES_KEY),
-      );
+      await durableDb();
 
-      if (currentDrives.some((d) => d.id === id)) {
-        return apiError("MANUAL_DRIVE_EXISTS", 400);
-      }
-
-      let isProtected = false;
-      if (password && password.trim() !== "") {
-        const hashedPassword = await bcrypt.hash(password, 10);
-        await db.protectedFolder.upsert({
-          where: { folderId: id },
-          update: { password: hashedPassword },
-          create: { folderId: id, password: hashedPassword },
+      const hashedPassword = password ? await bcrypt.hash(password, 10) : null;
+      // Together, so that a drive meant to be locked is never listed open.
+      await db.$transaction(async (tx) => {
+        await tx.manualDrive.create({
+          data: { id, name, isProtected: !!hashedPassword },
         });
-        await invalidateProtectedFolderCache();
-        isProtected = true;
-      }
-
-      const newDrive = { id, name, isProtected };
-      const updatedDrives = [...currentDrives, newDrive];
-
-      await kv.set(MANUAL_DRIVES_KEY, updatedDrives);
+        if (hashedPassword) {
+          await tx.protectedFolder.upsert({
+            where: { folderId: id },
+            update: { password: hashedPassword },
+            create: { folderId: id, password: hashedPassword },
+          });
+        }
+      });
+      if (hashedPassword) await invalidateProtectedFolderCache();
 
       await kv.del(`zee-index:folder-path-v7:${id}`);
 
-      return NextResponse.json({ success: true, drives: updatedDrives });
+      return NextResponse.json({
+        success: true,
+        drives: await listManualDrives(),
+      });
     } catch (error) {
+      if (isUniqueViolation(error)) {
+        return apiError("MANUAL_DRIVE_EXISTS", 400);
+      }
       logger.error({ err: error }, "Failed to create manual drive");
       return NextResponse.json(
         { error: "Internal Server Error" },
@@ -77,20 +78,21 @@ export const DELETE = createAdminRoute(
     try {
       const { id } = body;
 
-      const currentDrives = parseManualDriveRecords(
-        await kv.get(MANUAL_DRIVES_KEY),
-      );
-      const updatedDrives = currentDrives.filter((d) => d.id !== id);
-
-      await kv.set(MANUAL_DRIVES_KEY, updatedDrives);
+      await durableDb();
       // Unlike delete, deleteMany accepts a missing row but still throws
       // when the database fails.
-      await db.protectedFolder.deleteMany({ where: { folderId: id } });
+      await db.$transaction([
+        db.manualDrive.deleteMany({ where: { id } }),
+        db.protectedFolder.deleteMany({ where: { folderId: id } }),
+      ]);
       await invalidateProtectedFolderCache();
 
       await kv.del(`zee-index:folder-path-v7:${id}`);
 
-      return NextResponse.json({ success: true, drives: updatedDrives });
+      return NextResponse.json({
+        success: true,
+        drives: await listManualDrives(),
+      });
     } catch (error) {
       logger.error({ err: error }, "Failed to delete manual drive");
       return NextResponse.json(
