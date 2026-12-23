@@ -92,7 +92,7 @@ describe("app/api/files/move route", () => {
     await POST(makeRequest());
 
     expect(vi.mocked(global.fetch).mock.calls[0][0]).toBe(
-      "https://www.googleapis.com/drive/v3/files/test-file-id?addParents=new-folder-id&removeParents=old-folder-id",
+      "https://www.googleapis.com/drive/v3/files/test-file-id?addParents=new-folder-id&removeParents=old-folder-id&supportsAllDrives=true",
     );
   });
 

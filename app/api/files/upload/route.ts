@@ -162,7 +162,7 @@ export const POST = createEditorRoute(
         };
 
         const response = await fetch(
-          "https://www.googleapis.com/upload/drive/v3/files?uploadType=resumable",
+          "https://www.googleapis.com/upload/drive/v3/files?uploadType=resumable&supportsAllDrives=true",
           {
             method: "POST",
             headers: {

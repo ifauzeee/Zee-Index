@@ -54,6 +54,10 @@ describe("app/api/files/bulk-delete route", () => {
     const data = await response.json();
     expect(data.success).toBe(true);
     expect(data.message).toContain("2 item berhasil dihapus");
+    expect(vi.mocked(global.fetch).mock.calls.map(([url]) => url)).toEqual([
+      "https://www.googleapis.com/drive/v3/files/file-1?supportsAllDrives=true",
+      "https://www.googleapis.com/drive/v3/files/file-2?supportsAllDrives=true",
+    ]);
     expect(mockInvalidateFolderCache).toHaveBeenCalledWith("parent-folder-id");
   });
 

@@ -172,6 +172,8 @@ export const GET = createPublicRoute(
           fields:
             "files(id, name, mimeType, size, modifiedTime, createdTime, webViewLink, thumbnailLink, hasThumbnail, parents)",
           pageSize: String(PAGE_SIZE),
+          supportsAllDrives: "true",
+          includeItemsFromAllDrives: "true",
         });
         if (requestPageToken) {
           params.set("pageToken", requestPageToken);

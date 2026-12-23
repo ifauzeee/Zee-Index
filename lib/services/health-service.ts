@@ -111,7 +111,7 @@ export async function checkGoogleDriveHealth(options?: {
     }
 
     const rootResponse = await fetch(
-      `${GOOGLE_DRIVE_API_BASE_URL}/files/${rootId}?fields=id`,
+      `${GOOGLE_DRIVE_API_BASE_URL}/files/${rootId}?fields=id&supportsAllDrives=true`,
       {
         headers: { Authorization: `Bearer ${token}` },
         cache: "no-store",

@@ -40,7 +40,7 @@ export const POST = createEditorRoute(
       const parentId = fileDetails.parents[0];
 
       const accessToken = await getAccessToken();
-      const driveUrl = `https://www.googleapis.com/drive/v3/files/${fileId}`;
+      const driveUrl = `https://www.googleapis.com/drive/v3/files/${fileId}?supportsAllDrives=true`;
 
       const response = await fetch(driveUrl, {
         method: "PATCH",

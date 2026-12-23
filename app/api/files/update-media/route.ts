@@ -25,7 +25,7 @@ export const PATCH = createAdminRoute(async ({ request }) => {
     const buffer = await file.arrayBuffer();
 
     const response = await fetch(
-      `https://www.googleapis.com/upload/drive/v3/files/${fileId}?uploadType=media`,
+      `https://www.googleapis.com/upload/drive/v3/files/${fileId}?uploadType=media&supportsAllDrives=true`,
       {
         method: "PATCH",
         headers: {

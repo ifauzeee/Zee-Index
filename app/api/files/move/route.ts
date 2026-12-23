@@ -42,6 +42,7 @@ export const POST = createEditorRoute(
       const query = new URLSearchParams({
         addParents: newParentId,
         removeParents: currentParentId,
+        supportsAllDrives: "true",
       });
       const driveUrl = `https://www.googleapis.com/drive/v3/files/${fileId}?${query}`;
 
