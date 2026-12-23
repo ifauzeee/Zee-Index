@@ -73,14 +73,13 @@ registry.registerPath({
   path: "/api/admin/protected-folders",
   tags: ["Admin"],
   summary: "Add protected folder",
-  description: "Sets a folder password protection. Admin only.",
+  description: "Sets a folder password of at most 72 bytes. Admin only.",
   request: {
     body: {
       content: {
         "application/json": {
           schema: z.object({
             folderId: z.string().min(5),
-            id: z.string().optional(),
             password: z.string().min(1),
           }),
         },

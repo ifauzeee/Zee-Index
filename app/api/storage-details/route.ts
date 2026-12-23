@@ -10,7 +10,8 @@ import { isAccessRestricted } from "@/lib/securityUtils";
 export const GET = createPublicRoute(
   async ({ session }) => {
     try {
-      const details = await getStorageDetails();
+      // The object is cached and shared between requests, so never change it.
+      const details = { ...(await getStorageDetails()) };
       const isAdmin = session?.user?.role === "ADMIN";
 
       if (!isAdmin) {

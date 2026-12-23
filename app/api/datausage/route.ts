@@ -3,7 +3,6 @@ import { createPublicRoute } from "@/lib/api-middleware";
 import { getStorageDetails } from "@/lib/drive";
 import { logger } from "@/lib/logger";
 
-export const revalidate = 7200;
 export const maxDuration = 60;
 
 export const dynamic = "force-dynamic";

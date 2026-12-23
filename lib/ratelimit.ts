@@ -214,6 +214,10 @@ export async function checkRateLimit(
 export function createRateLimitResponse(result: RateLimitResult) {
   return {
     headers: {
+      "Retry-After": Math.max(
+        1,
+        Math.ceil((result.reset - Date.now()) / 1000),
+      ).toString(),
       "X-RateLimit-Limit": result.limit.toString(),
       "X-RateLimit-Remaining": result.remaining.toString(),
       "X-RateLimit-Reset": result.reset.toString(),

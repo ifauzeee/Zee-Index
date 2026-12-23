@@ -593,7 +593,7 @@ registry.registerPath({
     "Returns paginated activity logs from the event pipeline. Admin only.",
   request: {
     query: z.object({
-      offset: z.coerce.number().optional(),
+      offset: z.coerce.number().int().min(0).optional(),
     }),
   },
   responses: {

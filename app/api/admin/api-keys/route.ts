@@ -45,15 +45,14 @@ export const POST = createAdminRoute(
   async ({ body, session }) => {
     const { name, permissions, expiresAt } = body;
 
-    const { raw, prefix, hash } = generateApiKey();
+    const { raw, prefix, hash } = await generateApiKey();
 
     await db.apiKey.create({
       data: {
         name: name.trim(),
         keyPrefix: prefix,
         keyHash: hash,
-        // SQLite column is String, Postgres column is String[] — helper picks per DATABASE_URL.
-        permissions: permissions,
+        permissions,
         createdBy: session?.user?.email || "unknown",
         expiresAt: expiresAt ? new Date(expiresAt) : null,
       },

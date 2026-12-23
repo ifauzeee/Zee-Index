@@ -16,19 +16,19 @@ export interface ApiKeyData {
  * Generate a new API key pair.
  * Returns the raw key (shown once to the admin) and the hash (stored in DB).
  */
-export function generateApiKey(): {
+export async function generateApiKey(): Promise<{
   raw: string;
   prefix: string;
   hash: string;
-} {
+}> {
   const raw =
     crypto.randomUUID().replace(/-/g, "") +
     crypto.randomUUID().replace(/-/g, "");
   const prefix = raw.slice(0, KEY_PREFIX_LEN);
 
   // Dynamic import bcryptjs (avoids loading on every request)
-  const bcrypt = require("bcryptjs");
-  const hash = bcrypt.hashSync(raw, 10);
+  const bcrypt = await import("bcryptjs");
+  const hash = await bcrypt.hash(raw, 10);
 
   return { raw, prefix, hash };
 }

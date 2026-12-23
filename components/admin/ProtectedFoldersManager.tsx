@@ -66,7 +66,7 @@ export default function ProtectedFoldersManager() {
       const response = await fetch("/api/admin/protected-folders", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ ...newFolder, id: "admin" }),
+        body: JSON.stringify(newFolder),
       });
       const result = await response.json();
       if (!response.ok) throw new Error(apiError(result, t("saveFailed")));

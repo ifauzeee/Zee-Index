@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { NextRequest } from "next/server";
+import type { ZodType } from "zod";
 
 const { mockKvZRange, mockLoggerError } = vi.hoisted(() => ({
   mockKvZRange: vi.fn(),
@@ -7,13 +8,19 @@ const { mockKvZRange, mockLoggerError } = vi.hoisted(() => ({
 }));
 
 vi.mock("@/lib/api-middleware", () => ({
-  createAdminRoute: (
-    handler: (context: { request: NextRequest }) => Promise<Response>,
-  ) => {
-    return async (request: NextRequest) => {
-      return handler({ request });
-    };
-  },
+  createAdminRoute:
+    (
+      handler: (context: { query: unknown }) => Promise<Response>,
+      { querySchema }: { querySchema: ZodType },
+    ) =>
+    async (request: NextRequest) => {
+      const query = querySchema.safeParse(
+        Object.fromEntries(request.nextUrl.searchParams),
+      );
+      return query.success
+        ? handler({ query: query.data })
+        : new Response(null, { status: 400 });
+    },
 }));
 
 vi.mock("@/lib/kv", () => ({
@@ -33,6 +40,28 @@ import { GET } from "@/app/api/admin/logs/route";
 describe("app/api/admin/logs route", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+  });
+
+  it("rejects an offset that is not a positive number", async () => {
+    for (const offset of ["abc", "-1"]) {
+      const response = await GET(
+        new NextRequest(`http://localhost/api/admin/logs?offset=${offset}`),
+      );
+      expect(response.status).toBe(400);
+    }
+    expect(mockKvZRange).not.toHaveBeenCalled();
+  });
+
+  it("offers more when a full page holds an unreadable entry", async () => {
+    mockKvZRange.mockResolvedValue(["{broken", ...Array(49).fill("{}")]);
+
+    const response = await GET(
+      new NextRequest("http://localhost/api/admin/logs"),
+    );
+
+    const body = await response.json();
+    expect(body.logs).toHaveLength(49);
+    expect(body.hasMore).toBe(true);
   });
 
   it("returns parsed activity logs successfully", async () => {

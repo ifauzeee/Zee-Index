@@ -138,6 +138,14 @@ describe("app/api/admin/protected-folders route", () => {
     });
   });
 
+  it("refuses a password longer than bcrypt can use", async () => {
+    const post = (password: string) =>
+      POST(createJsonRequest("POST", { folderId: "folder-123", password }));
+
+    expect((await post("é".repeat(37))).status).toBe(400);
+    expect((await post("é".repeat(36))).status).toBe(200);
+  });
+
   it("returns 400 when POST payload is invalid", async () => {
     const response = await POST(
       createJsonRequest("POST", {
