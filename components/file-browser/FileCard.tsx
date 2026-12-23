@@ -259,7 +259,7 @@ function FileCardInner({
           <p className="font-medium text-sm truncate" title={file.name}>
             {isFolder ? (
               <Link
-                href={`/folder/${file.id}`}
+                href={`/folder/${encodeURIComponent(file.id)}`}
                 className="hover:underline"
                 onClick={(e) => {
                   e.stopPropagation();

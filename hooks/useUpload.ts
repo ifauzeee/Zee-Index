@@ -151,7 +151,7 @@ export function useUpload({
           const chunkRes = await retryFetch(
             `/api/files/upload?type=chunk&uploadUrl=${encodeURIComponent(
               uploadUrl,
-            )}&parentId=${targetParentId}`,
+            )}&parentId=${encodeURIComponent(targetParentId)}`,
             {
               method: "POST",
               headers: {

@@ -174,7 +174,9 @@ export function useSidebarController() {
         const data = await queryClient.fetchQuery<FolderContentsResponse>({
           queryKey: ["folder-contents", parentId],
           queryFn: async () => {
-            const response = await fetch(`/api/files?folderId=${parentId}`);
+            const response = await fetch(
+              `/api/files?folderId=${encodeURIComponent(parentId)}`,
+            );
             if (response.status === 401 || response.status === 403) {
               return { files: [] };
             }
@@ -355,7 +357,10 @@ export function useSidebarController() {
 
       let url = "";
       if (node.isFolder) {
-        url = node.id === rootFolderId ? "/" : `/folder/${node.id}`;
+        url =
+          node.id === rootFolderId
+            ? "/"
+            : `/folder/${encodeURIComponent(node.id)}`;
         if (!node.isExpanded) {
           toggleNode(node.id);
         }

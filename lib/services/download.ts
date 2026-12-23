@@ -11,6 +11,7 @@ import {
 import { getClientIp } from "@/lib/client-ip";
 import { normalizeLocalStorageId } from "@/lib/storage/local";
 import { isProviderId } from "@/lib/storage/providers";
+import { isContinuationRange } from "@/lib/storage/byte-range";
 import { isDriveId } from "@/lib/drive/ids";
 import { checkRateLimit } from "@/lib/ratelimit";
 import { isAccessRestricted } from "@/lib/securityUtils";
@@ -83,7 +84,7 @@ export async function validateDownloadRequest(request: NextRequest): Promise<{
   const shareToken = searchParams.get("share_token");
   const accessTokenParam = searchParams.get("access_token");
   const range = request.headers.get("range");
-  const rateLimitType = range ? "API" : "DOWNLOAD";
+  const rateLimitType = isContinuationRange(range) ? "API" : "DOWNLOAD";
   const { success } = await checkRateLimit(
     request,
     rateLimitType,

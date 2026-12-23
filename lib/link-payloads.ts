@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { parseSchemaValue } from "@/lib/telemetry";
+import { isWatermarkTextSupported } from "@/lib/watermark-text";
 import { FILE_REQUEST_MAX_BYTES } from "@/lib/constants";
 
 export const shareTokenPayloadSchema = z
@@ -15,6 +16,11 @@ export const shareTokenPayloadSchema = z
     watermarkText: z.string().nullable().optional(),
   })
   .passthrough();
+
+export const watermarkTextSchema = z
+  .string()
+  .max(100)
+  .refine(isWatermarkTextSupported, "Use Latin letters only.");
 
 // Items of a shared collection, as listed by the file browser. Local-storage
 // and provider files have no webViewLink, trashed flag or (on some
@@ -101,7 +107,7 @@ export const shareCreateRequestSchema = z
     preventDownload: z.boolean().optional(),
     directDownload: z.boolean().optional(),
     hasWatermark: z.boolean().optional(),
-    watermarkText: z.string().nullable().optional(),
+    watermarkText: watermarkTextSchema.nullable().optional(),
   })
   .superRefine((value, ctx) => {
     const hasCollection = Array.isArray(value.items) && value.items.length > 0;

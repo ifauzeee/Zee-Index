@@ -2,7 +2,17 @@ import {
   listFilesFromDrive,
   getFileDetailsFromDrive,
 } from "@/lib/drive/fetchers";
-import { listLocalFiles, getLocalFileDetails } from "./local";
+import path from "path";
+import { Readable } from "stream";
+import {
+  createLocalDownloadStream,
+  getLocalFileDetails,
+  listLocalFiles,
+  openLocalDownload,
+} from "./local";
+import { getMimeType } from "./mime";
+import { parseByteRange } from "./byte-range";
+import { unsatisfiableRange, type ProviderDownload } from "./providers/types";
 import { getActiveProvider, isProviderId } from "./providers";
 import { ZeeFile, ListFilesResponse, ListFilesOptions } from "@/types/storage";
 import { logger } from "@/lib/logger";
@@ -10,8 +20,7 @@ import { logger } from "@/lib/logger";
 export async function listAllFiles(
   options: ListFilesOptions,
 ): Promise<ListFilesResponse> {
-  const { folderId: rawFolderId, pageToken, pageSize, useCache } = options;
-  const folderId = decodeURIComponent(rawFolderId);
+  const { folderId, pageToken, pageSize, useCache } = options;
   const provider = getActiveProvider();
 
   if (folderId === "virtual-root") {
@@ -97,26 +106,18 @@ export async function listAllFiles(
 export async function getAnyFileDetails(
   fileId: string,
 ): Promise<ZeeFile | null> {
-  const cleanId = decodeURIComponent(fileId);
   const provider = getActiveProvider();
-  logger.debug(
-    `[Storage] getAnyFileDetails called with: ${fileId} (cleaned: ${cleanId})`,
-  );
 
-  if (provider && isProviderId(cleanId)) {
-    const details = await provider.getFileDetails(cleanId);
+  if (provider && isProviderId(fileId)) {
+    const details = await provider.getFileDetails(fileId);
     if (details) return details;
   }
 
-  if (cleanId.startsWith("local-storage:")) {
+  if (fileId.startsWith("local-storage:")) {
     if (process.env.NEXT_PUBLIC_ENABLE_LOCAL_STORAGE !== "true") {
       return null;
     }
-    const localPath = cleanId.replace("local-storage:", "");
-    logger.debug(
-      `[Storage] Fetching local file: ${localPath} (ID: ${cleanId})`,
-    );
-    return getLocalFileDetails(localPath);
+    return getLocalFileDetails(fileId.replace("local-storage:", ""));
   }
 
   const driveFile = await getFileDetailsFromDrive(fileId);
@@ -129,64 +130,58 @@ export async function getAnyFileDetails(
   };
 }
 
-export async function getDownloadStream(fileId: string) {
-  const cleanId = decodeURIComponent(fileId);
+export async function getDownloadStream(
+  fileId: string,
+  range?: string | null,
+): Promise<ProviderDownload | null> {
   const provider = getActiveProvider();
+  if (provider && isProviderId(fileId)) {
+    return provider.getDownload(fileId, range);
+  }
 
-  if (provider && isProviderId(cleanId)) {
-    const download = await provider.getDownload(cleanId);
-    if (!download) return null;
+  if (
+    !fileId.startsWith("local-storage:") ||
+    process.env.NEXT_PUBLIC_ENABLE_LOCAL_STORAGE !== "true"
+  ) {
+    return null;
+  }
+
+  const localPath = fileId.replace("local-storage:", "");
+  let handle: Awaited<ReturnType<typeof openLocalDownload>> | undefined;
+  try {
+    handle = await openLocalDownload(localPath);
+    const stats = await handle.stat();
+    if (stats.isDirectory()) throw new Error("Cannot download a directory");
+
+    const filename = path.basename(localPath);
+    const part = parseByteRange(range, stats.size);
+    if (part === "unsatisfiable") {
+      await handle.close();
+      return unsatisfiableRange(filename, stats.size);
+    }
+
+    const stream = Readable.toWeb(
+      createLocalDownloadStream(handle, part),
+    ) as ReadableStream<Uint8Array>;
+    handle = undefined;
+
     return {
-      stream: download.stream,
-      size: download.size,
-      mimeType: download.mimeType,
-      filename: download.filename,
+      stream,
+      size: stats.size,
+      mimeType: getMimeType(filename) || "application/octet-stream",
+      filename,
+      ...(part && {
+        status: 206,
+        contentRange: `bytes ${part.start}-${part.end}/${stats.size}`,
+        contentLength: part.end - part.start + 1,
+      }),
     };
+  } catch (error) {
+    await handle?.close().catch(() => undefined);
+    logger.error(
+      { err: error, fileId },
+      "[Storage] Error creating download stream",
+    );
+    return null;
   }
-
-  if (cleanId.startsWith("local-storage:")) {
-    if (process.env.NEXT_PUBLIC_ENABLE_LOCAL_STORAGE !== "true") {
-      return null;
-    }
-
-    const { getLocalFilePath, openLocalDownload, createLocalDownloadStream } =
-      await import("./local");
-    const { getMimeType } = await import("./mime");
-    const { Readable } = await import("stream");
-    const path = await import("path");
-
-    const localPath = cleanId.replace("local-storage:", "");
-    let handle: Awaited<ReturnType<typeof openLocalDownload>> | undefined;
-    try {
-      const absolutePath = await getLocalFilePath(localPath);
-      const mimeType = getMimeType(absolutePath) || "application/octet-stream";
-      const filename = path.basename(absolutePath);
-      handle = await openLocalDownload(localPath);
-      const fileStats = await handle.stat();
-      if (fileStats.isDirectory()) {
-        throw new Error("Cannot download a directory");
-      }
-
-      const webStream = Readable.toWeb(
-        createLocalDownloadStream(handle),
-      ) as ReadableStream<Uint8Array>;
-      handle = undefined;
-
-      return {
-        stream: webStream,
-        size: fileStats.size,
-        mimeType,
-        filename,
-      };
-    } catch (error) {
-      if (handle) await handle.close().catch(() => undefined);
-      logger.error(
-        { err: error, fileId: cleanId },
-        `[Storage] Error creating download stream`,
-      );
-      return null;
-    }
-  }
-
-  return null;
 }

@@ -49,7 +49,8 @@ ENV NEXT_TELEMETRY_DISABLED=1
 RUN addgroup --system --gid 1001 nodejs && \
     adduser --system --uid 1001 nextjs
 
-RUN apk add --no-cache curl dumb-init openssl postgresql-client
+# The fonts draw the text of image watermarks
+RUN apk add --no-cache curl dumb-init openssl postgresql-client fontconfig font-dejavu
 
 # Install prisma CLI specifically for migrations in entrypoint (much smaller than full node_modules)
 RUN npm install -g prisma@5.22.0

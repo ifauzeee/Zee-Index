@@ -107,7 +107,7 @@ export async function generateMetadata(props: {
       description,
       images: [
         {
-          url: `/api/og?title=${encodeURIComponent(folderName)}&id=${folderId}`,
+          url: `/api/og?title=${encodeURIComponent(folderName)}&id=${encodeURIComponent(folderId)}`,
           width: 1200,
           height: 630,
         },
@@ -118,7 +118,7 @@ export async function generateMetadata(props: {
       title: `${folderName} - ${appName}`,
       description,
       images: [
-        `/api/og?title=${encodeURIComponent(folderName)}&id=${folderId}`,
+        `/api/og?title=${encodeURIComponent(folderName)}&id=${encodeURIComponent(folderId)}`,
       ],
     },
   };
@@ -129,10 +129,7 @@ export default async function FolderPage(props: {
 }) {
   const params = await props.params;
   const { folderId, locale } = params;
-  const cleanFolderId = decodeURIComponent(folderId)
-    .split("&")[0]
-    .split("?")[0]
-    .trim();
+  const cleanFolderId = decodeURIComponent(folderId);
 
   // This page is ISR-cached and shared by every visitor, so it renders what
   // an anonymous visitor may see; unlocked content is fetched client-side

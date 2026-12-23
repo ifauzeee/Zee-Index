@@ -1,4 +1,4 @@
-import { getActiveProvider } from "./providers";
+import { getActiveProvider, isDropboxConfigured } from "./providers";
 
 export interface StorageStatus {
   provider: string;
@@ -31,8 +31,7 @@ export function getStorageStatus(): StorageStatus {
   const active = getActiveProvider();
   const isS3 = provider === "s3" && !!process.env.STORAGE_S3_BUCKET;
   const isWebDav = provider === "webdav" && !!process.env.STORAGE_WEBDAV_URL;
-  const isDropbox =
-    provider === "dropbox" && !!process.env.STORAGE_DROPBOX_ACCESS_TOKEN;
+  const isDropbox = provider === "dropbox" && isDropboxConfigured();
 
   const status: StorageStatus = {
     provider,

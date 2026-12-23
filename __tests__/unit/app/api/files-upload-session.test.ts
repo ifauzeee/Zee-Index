@@ -5,7 +5,6 @@ import { UploadSessionError } from "@/lib/storage/providers/types";
 const provider = vi.hoisted(() => ({
   rootId: "s3:",
   idPrefix: "s3:",
-  uploadFile: vi.fn(),
   startUploadSession: vi.fn(),
   appendUploadSession: vi.fn(),
   finishUploadSession: vi.fn(),

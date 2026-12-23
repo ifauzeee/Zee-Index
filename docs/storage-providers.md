@@ -25,18 +25,18 @@ Only one external provider can be active at a time. Google Drive and local stora
 
 ## Feature matrix
 
-| Capability                       | Google Drive | Local          | S3 / R2         | WebDAV                 | Dropbox           |
-| -------------------------------- | ------------ | -------------- | --------------- | ---------------------- | ----------------- |
-| Browse, preview, download        | ✅           | ✅             | ✅              | ✅                     | ✅                |
-| Video seeking (HTTP Range)       | ✅           | ✅             | Whole file only | Whole file only        | ✅                |
-| Upload                           | ✅ resumable | ✅ chunked     | ✅ multipart    | ✅ buffered (≤ 200 MB) | ✅ upload session |
-| Create folder                    | ✅           | —              | —               | —                      | ✅                |
-| Delete (permanent, admin only)   | ✅           | ✅             | ✅              | ✅                     | ✅                |
-| Rename, move, copy, edit         | ✅           | —              | —               | —                      | —                 |
-| Revisions, trash, content search | ✅           | —              | —               | —                      | —                 |
-| Password-protected folders       | ✅           | ✅             | ✅              | ✅                     | ✅                |
-| Share links and collections      | ✅           | ✅             | ✅              | ✅                     | ✅                |
-| Office preview                   | Drive viewer | Office Online* | Office Online*  | Office Online*         | Office Online*    |
+| Capability                       | Google Drive | Local          | S3 / R2        | WebDAV            | Dropbox           |
+| -------------------------------- | ------------ | -------------- | -------------- | ----------------- | ----------------- |
+| Browse, preview, download        | ✅           | ✅             | ✅             | ✅                | ✅                |
+| Video seeking (HTTP Range)       | ✅           | ✅             | ✅             | ✅                | ✅                |
+| Upload                           | ✅ resumable | ✅ chunked     | ✅ multipart   | ✅ staged on disk | ✅ upload session |
+| Create folder                    | ✅           | ✅             | —              | —                 | ✅                |
+| Delete (permanent, admin only)   | ✅           | ✅             | ✅             | ✅                | ✅                |
+| Rename, move, copy, edit         | ✅           | —              | —              | —                 | —                 |
+| Revisions, trash, content search | ✅           | —              | —              | —                 | —                 |
+| Password-protected folders       | ✅           | ✅             | ✅             | ✅                | ✅                |
+| Share links and collections      | ✅           | ✅             | ✅             | ✅                | ✅                |
+| Office preview                   | Drive viewer | Office Online* | Office Online* | Office Online*    | Office Online*    |
 
 \* Office Online can only fetch files that are reachable from the internet without a token. Files in protected folders, files opened through a share link, and any instance on `localhost` show a download button instead. Download URLs that carry a token are never sent to Microsoft.
 
@@ -81,7 +81,7 @@ docker compose up -d zee-index
 
 Notes:
 
-- Hidden entries (names starting with `.`) are not listed. `.tmp/uploads` holds in-progress uploads.
+- Hidden entries (names starting with `.`) are not listed and cannot be opened by ID. `.tmp/uploads` holds in-progress uploads.
 - File IDs look like `local-storage:folder/file.pdf`. Paths are normalized, so `..` cannot leave the storage directory.
 - **Password for the whole root.** In **Admin → Security & Control**, turn on local storage authentication and set a password. Visitors then have to unlock local storage once; the unlock lasts 24 hours. Admins are never asked. The password is stored as a bcrypt hash.
 - **Per-folder passwords** work as for Drive. Protect `local-storage:secret` and everything under it is protected.
@@ -123,7 +123,8 @@ STORAGE_WEBDAV_ROOT_NAME="Nextcloud"
 
 - **Nextcloud / ownCloud:** use an app password (Settings → Security → Devices & sessions). The WebDAV URL is shown under Files → Settings.
 - Only `STORAGE_WEBDAV_BASEPATH` and below is served. `..` in IDs cannot escape it.
-- **Uploads** are buffered in server memory until the last chunk and then sent in one request. They are limited to **200 MB per file**, and abandoned uploads are dropped after 15 minutes.
+- **Uploads** are collected in the system temp directory and sent in one request after the last chunk. They are limited to **2 GiB per file**, and that directory needs enough free space. Uploads idle for 15 minutes are removed when the next one starts.
+- **Video seeking** needs a server that answers `Range` requests with `206`. Nextcloud, ownCloud and Apache do.
 
 ## Dropbox
 
@@ -179,9 +180,11 @@ Uploads require the `EDITOR` or `ADMIN` role. Editors can only upload into folde
 | Browser chunk size               | 2 MB                        | `hooks/useUpload.ts`                         |
 | Max request body seen by the app | 25 MB                       | `experimental.proxyClientMaxBodySize`        |
 | Max request body at Caddy        | 30 MB                       | `Caddyfile` → `request_body`                 |
-| WebDAV upload                    | 200 MB per file             | in-memory buffer                             |
+| WebDAV upload                    | 2 GiB per file              | temp directory on the server                 |
 | Public file request upload       | 2 GiB per file              | `FILE_REQUEST_MAX_BYTES`                     |
 | Google Drive, local, S3, Dropbox | no app-side file size limit | chunks are streamed or stored as they arrive |
+
+An upload never replaces an existing file. When the name is taken in local storage, S3, WebDAV or Dropbox, the new file is stored as `name (1).ext`. Google Drive allows several files with the same name.
 
 Every chunk must continue exactly where the previous one ended (`Content-Range`). Out-of-order or mismatched chunks are rejected with `400`.
 

@@ -43,10 +43,10 @@ export const GET = createPublicRoute(
     const isShareAuth = await validateShareToken(request);
 
     const { searchParams } = new URL(request.url);
-    const rawFolderId = searchParams.get("folderId");
+    const folderId = searchParams.get("folderId");
     const locale = searchParams.get("locale") || "en";
 
-    if (!rawFolderId) {
+    if (!folderId) {
       return NextResponse.json(
         {
           error:
@@ -57,11 +57,6 @@ export const GET = createPublicRoute(
         { status: 400 },
       );
     }
-
-    const folderId = decodeURIComponent(rawFolderId)
-      .split("&")[0]
-      .split("?")[0]
-      .trim();
 
     if (isPrivateFolder(folderId) && !session && !isShareAuth) {
       return NextResponse.json(

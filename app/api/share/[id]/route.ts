@@ -5,7 +5,11 @@ import { NextResponse } from "next/server";
 import { createAdminRoute } from "@/lib/api-middleware";
 import { db } from "@/lib/db";
 import { Prisma } from "@prisma/client";
-import { MAX_SHARE_SECONDS, shareMaxUsesSchema } from "@/lib/link-payloads";
+import {
+  MAX_SHARE_SECONDS,
+  shareMaxUsesSchema,
+  watermarkTextSchema,
+} from "@/lib/link-payloads";
 import { z } from "zod";
 
 const shareUpdateRequestSchema = z.object({
@@ -13,7 +17,7 @@ const shareUpdateRequestSchema = z.object({
   maxUses: shareMaxUsesSchema.nullable().optional(),
   preventDownload: z.boolean().optional(),
   hasWatermark: z.boolean().optional(),
-  watermarkText: z.string().nullable().optional(),
+  watermarkText: watermarkTextSchema.nullable().optional(),
   expiresAt: z
     .string()
     .datetime()

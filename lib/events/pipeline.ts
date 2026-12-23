@@ -101,6 +101,15 @@ const activityEventMap: Partial<Record<ActivityType, ActivityEventMapping>> = {
       operation: str(metadata?.operation),
     }),
   },
+  FOLDER_CREATED: {
+    type: "folder:update",
+    category: "folder",
+    message: (log) => `${getActor(log)} created the folder ${getItem(log)}`,
+    payload: (log, metadata) => ({
+      folderId: log.itemId || str(metadata?.parentId),
+      action: "created",
+    }),
+  },
   DOWNLOAD: {
     type: "file:download",
     category: "file",

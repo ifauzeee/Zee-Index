@@ -100,7 +100,7 @@ A `429` response carries `X-RateLimit-Limit`, `X-RateLimit-Remaining` and `X-Rat
 | POST   | `/api/files/delete`             | Admin  | Delete a file permanently (all sources)                         |
 | POST   | `/api/files/bulk-delete`        | Admin  | Delete several files permanently                                |
 | GET    | `/api/files/[fileId]/revisions` | Admin  | Drive revision history                                          |
-| POST   | `/api/folder/create`            | Admin  | Create a folder (Drive, Dropbox)                                |
+| POST   | `/api/folder/create`            | Editor | Create a folder (Drive, Dropbox, local)                                |
 | GET, POST, DELETE | `/api/trash`         | Admin  | List the Drive trash, restore items, delete them forever        |
 
 ### Sharing and file requests

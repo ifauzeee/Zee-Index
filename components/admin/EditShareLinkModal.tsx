@@ -6,6 +6,7 @@ import { Edit, X, Loader2 } from "lucide-react";
 import { useAppStore, ShareLink } from "@/lib/store";
 import { useUpdateShareLinkMutation } from "@/hooks/useShareLinks";
 import { useTranslations } from "next-intl";
+import { isWatermarkTextSupported } from "@/lib/watermark-text";
 
 interface EditShareLinkModalProps {
   link: ShareLink;
@@ -47,6 +48,11 @@ export default function EditShareLinkModal({
 
   const handleSaveEditedShare = async (e: React.FormEvent) => {
     e.preventDefault();
+
+    if (editHasWatermark && !isWatermarkTextSupported(editWatermarkText)) {
+      addToast({ message: t("watermarkLatinOnly"), type: "error" });
+      return;
+    }
 
     setIsSavingEdit(true);
     try {
@@ -209,6 +215,7 @@ export default function EditShareLinkModal({
                 <input
                   id="edit-watermark-text"
                   type="text"
+                  maxLength={100}
                   value={editWatermarkText}
                   onChange={(e) => setEditWatermarkText(e.target.value)}
                   placeholder={t("watermarkPlaceholder")}

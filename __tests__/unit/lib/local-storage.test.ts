@@ -1,5 +1,7 @@
+import fs from "fs/promises";
+import os from "os";
 import path from "path";
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   LOCAL_ROOT,
   isPathInsideLocalRoot,
@@ -76,14 +78,14 @@ describe("lib/storage/local", () => {
 
   describe("local upload chunking", () => {
     it("derives distinct temp keys for different uploads", () => {
-      expect(getLocalChunkTempKey("folder-a", "file.txt")).not.toBe(
-        getLocalChunkTempKey("folder-b", "file.txt"),
+      expect(getLocalChunkTempKey("folder-a", "file.txt", "id-1")).not.toBe(
+        getLocalChunkTempKey("folder-a", "file.txt", "id-2"),
       );
     });
 
     it("derives the same temp key for a retried chunk", () => {
-      expect(getLocalChunkTempKey("folder-a", "file.txt")).toBe(
-        getLocalChunkTempKey("folder-a", "file.txt"),
+      expect(getLocalChunkTempKey("folder-a", "file.txt", "id-1")).toBe(
+        getLocalChunkTempKey("folder-a", "file.txt", "id-1"),
       );
     });
 
@@ -120,12 +122,12 @@ describe("lib/storage/local", () => {
 
       // Chunk [0-4] = "aaaaa" then [5-9] = "bbbbb" (partial; total 15).
       await storage.saveLocalChunk(
-        "local-storage-upload://local-storage:/dup.txt",
+        "local-storage-upload://local-storage:/dup.txt/id",
         new TextEncoder().encode("aaaaa").buffer,
         "bytes 0-4/15",
       );
       await storage.saveLocalChunk(
-        "local-storage-upload://local-storage:/dup.txt",
+        "local-storage-upload://local-storage:/dup.txt/id",
         new TextEncoder().encode("bbbbb").buffer,
         "bytes 5-9/15",
       );
@@ -134,7 +136,7 @@ describe("lib/storage/local", () => {
       // silently overwrite the bytes already stored (corrupts the final file).
       await expect(
         storage.saveLocalChunk(
-          "local-storage-upload://local-storage:/dup.txt",
+          "local-storage-upload://local-storage:/dup.txt/id",
           new TextEncoder().encode("xxxxx").buffer,
           "bytes 5-9/15",
         ),
@@ -142,7 +144,7 @@ describe("lib/storage/local", () => {
 
       // ...while an identical retry of the same range stays allowed.
       const result = await storage.saveLocalChunk(
-        "local-storage-upload://local-storage:/dup.txt",
+        "local-storage-upload://local-storage:/dup.txt/id",
         new TextEncoder().encode("bbbbb").buffer,
         "bytes 5-9/15",
       );
@@ -263,19 +265,18 @@ describe("lib/storage/local", () => {
 
       // First upload completes and lands "note.txt" in the root.
       await storage.saveLocalChunk(
-        "local-storage-upload://local-storage:/note.txt",
+        "local-storage-upload://local-storage:/note.txt/id",
         new TextEncoder().encode("hello").buffer,
         "bytes 0-4/5",
       );
 
-      // A second upload of the same name must not silently overwrite it.
-      await expect(
-        storage.saveLocalChunk(
-          "local-storage-upload://local-storage:/note.txt",
-          new TextEncoder().encode("world").buffer,
-          "bytes 0-4/5",
-        ),
-      ).rejects.toThrow(/sudah ada|exist/);
+      // A second upload of the same name is stored next to it.
+      const second = await storage.saveLocalChunk(
+        "local-storage-upload://local-storage:/note.txt/id",
+        new TextEncoder().encode("world").buffer,
+        "bytes 0-4/5",
+      );
+      expect(second.file?.id).toBe("local-storage:note (1).txt");
 
       const finalContent = await fs.readFile(
         pathMod.join(tmpRoot, "note.txt"),
@@ -347,6 +348,115 @@ describe("lib/storage/local", () => {
 
       delete process.env.LOCAL_STORAGE_PATH;
       await fsPromises.rm(tmpRoot, { recursive: true, force: true });
+    });
+  });
+
+  describe("with files on disk", () => {
+    let root: string;
+    let storage: typeof import("@/lib/storage/local");
+    let getDownloadStream: typeof import("@/lib/storage").getDownloadStream;
+
+    beforeEach(async () => {
+      root = await fs.mkdtemp(path.join(os.tmpdir(), "zee-local-"));
+      vi.stubEnv("LOCAL_STORAGE_PATH", root);
+      vi.stubEnv("NEXT_PUBLIC_ENABLE_LOCAL_STORAGE", "true");
+      vi.resetModules();
+      storage = await import("@/lib/storage/local");
+      ({ getDownloadStream } = await import("@/lib/storage"));
+    });
+
+    afterEach(async () => {
+      vi.unstubAllEnvs();
+      await fs.rm(root, { recursive: true, force: true });
+    });
+
+    it("serves a byte range, also for names with a percent sign", async () => {
+      await fs.writeFile(path.join(root, "100%.txt"), "0123456789");
+      const id = "local-storage:100%.txt";
+
+      const part = await getDownloadStream(id, "bytes=2-4");
+      expect(part).toMatchObject({
+        status: 206,
+        size: 10,
+        contentRange: "bytes 2-4/10",
+        contentLength: 3,
+      });
+      expect(await new Response(part!.stream).text()).toBe("234");
+
+      const whole = await getDownloadStream(id);
+      expect(await new Response(whole!.stream).text()).toBe("0123456789");
+
+      expect(await getDownloadStream(id, "bytes=10-")).toMatchObject({
+        status: 416,
+        contentRange: "bytes */10",
+      });
+    });
+
+    it("hides unfinished uploads and other dot entries", async () => {
+      await storage.listLocalFiles("");
+      const id = ".tmp/uploads/a.partial";
+      await fs.writeFile(path.join(root, id), "private");
+
+      expect(storage.normalizeLocalStorageId(`local-storage:${id}`)).toBeNull();
+      expect(await storage.getLocalFileDetails(id)).toBeNull();
+      expect(await getDownloadStream(`local-storage:${id}`)).toBeNull();
+      await expect(storage.listLocalFiles(".tmp")).rejects.toThrow();
+    });
+
+    it("lists the rest of a folder when one entry cannot be read", async () => {
+      await fs.writeFile(path.join(root, "good.txt"), "x");
+      await fs.writeFile(path.join(root, "broken.txt"), "x");
+      const stat = fs.stat;
+      const promises = await import("fs/promises");
+      const spy = vi
+        .spyOn(promises.default, "stat")
+        .mockImplementation(((file: string) =>
+          file.endsWith("broken.txt")
+            ? Promise.reject(new Error("ENOENT"))
+            : stat(file)) as never);
+
+      const { files } = await storage.listLocalFiles("");
+      spy.mockRestore();
+
+      expect(files.map((file) => file.name)).toEqual(["good.txt"]);
+    });
+
+    it("keeps two uploads of the same name apart", async () => {
+      const first = storage.createLocalUploadUrl("local-storage:in", "a.txt");
+      const second = storage.createLocalUploadUrl("local-storage:in", "a.txt");
+      const send = (url: string, text: string, range: string) =>
+        storage.saveLocalChunk(
+          url,
+          new TextEncoder().encode(text).buffer,
+          range,
+        );
+
+      await send(first, "aaa", "bytes 0-2/6");
+      await send(second, "bbb", "bytes 0-2/6");
+      await Promise.all([
+        send(first, "AAA", "bytes 3-5/6"),
+        send(second, "BBB", "bytes 3-5/6"),
+      ]);
+
+      const names = ["a.txt", "a (1).txt"];
+      const contents = await Promise.all(
+        names.map((name) => fs.readFile(path.join(root, "in", name), "utf8")),
+      );
+      expect(contents.sort()).toEqual(["aaaAAA", "bbbBBB"]);
+    });
+
+    it("creates a folder once and refuses unsafe names", async () => {
+      const folder = await storage.createLocalFolder("", "Photos");
+      expect(folder).toMatchObject({
+        id: "local-storage:Photos",
+        isFolder: true,
+      });
+      expect((await storage.createLocalFolder("", "Photos"))?.id).toBe(
+        folder?.id,
+      );
+      for (const name of ["..", "a/b", ".hidden"]) {
+        await expect(storage.createLocalFolder("", name)).rejects.toThrow();
+      }
     });
   });
 });

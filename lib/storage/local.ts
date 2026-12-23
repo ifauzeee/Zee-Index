@@ -1,8 +1,10 @@
 import fs from "fs/promises";
 import type { FileHandle } from "fs/promises";
 import path from "path";
-import { createHash } from "crypto";
+import { createHash, randomUUID } from "crypto";
 import { getMimeType } from "./mime";
+import { pickFreeName } from "./file-name";
+import type { ByteRange } from "./byte-range";
 import { buildDownloadUrl } from "@/lib/utils";
 import { normalizePathId } from "./path-id";
 import { ZeeFile, ListFilesResponse } from "@/types/storage";
@@ -38,10 +40,20 @@ export class LocalChunkRequestError extends Error {}
 /**
  * Rewrite a local-storage id into a canonical form so `..` segments cannot be
  * used to reference a path outside the intended folder. Returns null when the
- * id escapes the local storage root or contains a NUL byte.
+ * id escapes the local storage root, contains a NUL byte or names a hidden
+ * entry.
  */
 export function normalizeLocalStorageId(id: string): string | null {
-  return normalizePathId(id, LOCAL_STORAGE_PREFIX);
+  const normalized = normalizePathId(id, LOCAL_STORAGE_PREFIX);
+  if (normalized === null) return null;
+  return hasHiddenSegment(normalized.slice(LOCAL_STORAGE_PREFIX.length))
+    ? null
+    : normalized;
+}
+
+/** Hidden entries, such as `.tmp/uploads` with other people's unfinished files. */
+function hasHiddenSegment(relativePath: string): boolean {
+  return relativePath.split(/[\\/]/).some((part) => part.startsWith("."));
 }
 
 function resolveLocalTargetPath(filePath: string): string {
@@ -50,7 +62,10 @@ function resolveLocalTargetPath(filePath: string): string {
     : filePath;
   const absolutePath = path.resolve(LOCAL_ROOT, normalizedFilePath);
 
-  if (!isPathInsideLocalRoot(absolutePath)) {
+  if (
+    !isPathInsideLocalRoot(absolutePath) ||
+    hasHiddenSegment(path.relative(LOCAL_ROOT, absolutePath))
+  ) {
     throw new LocalChunkRequestError("Akses dilarang (Path traversal)");
   }
 
@@ -97,10 +112,12 @@ export async function listLocalFiles(
   const allEntries = await fs.readdir(absolutePath, { withFileTypes: true });
   const entries = allEntries.filter((e) => !e.name.startsWith("."));
 
-  const files: ZeeFile[] = await Promise.all(
-    entries.map(async (entry) => {
+  const files = await Promise.all(
+    entries.map(async (entry): Promise<ZeeFile | null> => {
       const filePath = path.join(absolutePath, entry.name);
-      const stats = await fs.stat(filePath);
+      // A broken symlink or unreadable entry must not hide the whole folder.
+      const stats = await fs.stat(filePath).catch(() => null);
+      if (!stats) return null;
       const relativePath = path
         .relative(LOCAL_ROOT, filePath)
         .replace(/\\/g, "/");
@@ -130,7 +147,7 @@ export async function listLocalFiles(
   );
 
   return {
-    files,
+    files: files.filter((file) => file !== null),
     nextPageToken: null,
   };
 }
@@ -219,20 +236,54 @@ export async function openLocalDownload(filePath: string): Promise<FileHandle> {
   }
 }
 
-export function createLocalDownloadStream(handle: FileHandle) {
-  return handle.createReadStream({ autoClose: true });
+export function createLocalDownloadStream(
+  handle: FileHandle,
+  range?: ByteRange | null,
+) {
+  return handle.createReadStream({ autoClose: true, ...range });
+}
+
+/** Create a folder, or return the one that is already there. */
+export async function createLocalFolder(
+  parentPath: string,
+  folderName: string,
+): Promise<ZeeFile | null> {
+  const parent = resolveLocalTargetPath(parentPath);
+  const relativePath = path.relative(
+    LOCAL_ROOT,
+    path.join(parent, sanitizeLocalFileName(folderName)),
+  );
+  await fs.mkdir(resolveLocalTargetPath(relativePath), { recursive: true });
+  return getLocalFileDetails(relativePath);
+}
+
+const LOCAL_UPLOAD_MARKER = "local-storage-upload://";
+
+/**
+ * The URL one upload sends its chunks to. The random id keeps two people who
+ * upload the same file name at the same time apart.
+ */
+export function createLocalUploadUrl(
+  parentId: string,
+  fileName: string,
+): string {
+  return `${LOCAL_UPLOAD_MARKER}${[parentId, fileName, randomUUID()]
+    .map(encodeURIComponent)
+    .join("/")}`;
 }
 
 /**
- * Temp file name for an in-flight upload. Hashed rather than derived from the
- * raw path so two concurrent uploads to different folders can never share a
- * buffer, and a `..` in the path cannot address anything outside `.tmp`.
+ * Temp file name for an in-flight upload. Hashed, because the URL comes from
+ * the client and must not address anything outside `.tmp`.
  */
 export function getLocalChunkTempKey(
   parentId: string,
   fileName: string,
+  uploadId: string,
 ): string {
-  return createHash("sha256").update(`${parentId}/${fileName}`).digest("hex");
+  return createHash("sha256")
+    .update(`${parentId}/${fileName}/${uploadId}`)
+    .digest("hex");
 }
 
 /**
@@ -263,18 +314,18 @@ export async function saveLocalChunk(
   chunk: ArrayBuffer,
   contentRange: string,
 ) {
-  const marker = "local-storage-upload://";
-  const content = uploadUrl.replace(marker, "");
-  const firstSlash = content.indexOf("/");
-  const parentIdEncoded = content.substring(0, firstSlash);
-  const fileNameEncoded = content.substring(firstSlash + 1);
-
-  const parentId = decodeURIComponent(parentIdEncoded);
-  const fileName = sanitizeLocalFileName(decodeURIComponent(fileNameEncoded));
+  const [parentId, rawFileName, uploadId] = uploadUrl
+    .slice(LOCAL_UPLOAD_MARKER.length)
+    .split("/")
+    .map(decodeURIComponent);
+  if (!parentId || !rawFileName || !uploadId) {
+    throw new LocalChunkRequestError("uploadUrl tidak valid");
+  }
+  const fileName = sanitizeLocalFileName(rawFileName);
 
   await ensureLocalRoot();
 
-  const tempKey = getLocalChunkTempKey(parentId, fileName);
+  const tempKey = getLocalChunkTempKey(parentId, fileName, uploadId);
   const tempFilePath = path.join(
     LOCAL_ROOT,
     ".tmp",
@@ -284,7 +335,6 @@ export async function saveLocalChunk(
   const finalFolderPath = await getLocalFilePath(
     parentId.replace("local-storage:", ""),
   );
-  const finalFilePath = path.join(finalFolderPath, fileName);
 
   const rangeMatch = contentRange.match(/bytes (\d+)-(\d+)\/(\d+)/);
   if (!rangeMatch)
@@ -307,12 +357,15 @@ export async function saveLocalChunk(
   // corrupts the final file. `start === 0` opens with "w" (truncate): that
   // restarts the whole upload, so there is nothing to compare against.
   if (start > 0 && start < currentTempSize) {
-    const existing = await fs.readFile(tempFilePath);
-    const overlapEnd = Math.min(end + 1, currentTempSize);
-    for (let i = start; i < overlapEnd; i++) {
-      if (existing[i] !== buffer[i - start]) {
-        throw new LocalChunkRequestError("Content-Range tidak valid");
-      }
+    const existing = Buffer.alloc(Math.min(end + 1, currentTempSize) - start);
+    const reader = await fs.open(tempFilePath, "r");
+    try {
+      await reader.read(existing, 0, existing.length, start);
+    } finally {
+      await reader.close();
+    }
+    if (!existing.equals(buffer.subarray(0, existing.length))) {
+      throw new LocalChunkRequestError("Content-Range tidak valid");
     }
   }
 
@@ -325,19 +378,31 @@ export async function saveLocalChunk(
   }
 
   if (end + 1 >= total) {
-    await fs.mkdir(path.dirname(finalFilePath), { recursive: true });
+    await fs.mkdir(finalFolderPath, { recursive: true });
 
-    // Never silently overwrite an existing destination: a duplicate-name
-    // upload must fail rather than destroy the file already on disk.
-    const finalExists = await fs
-      .access(finalFilePath)
-      .then(() => true)
-      .catch(() => false);
-    if (finalExists) {
-      throw new LocalChunkRequestError("File dengan nama ini sudah ada");
+    // Never replace a file that is already there. Creating the target with
+    // "wx" claims the name, so two uploads finishing together cannot both
+    // take it; the rename then fills it in.
+    const finalName = await pickFreeName(fileName, async (candidate) => {
+      try {
+        const claim = await fs.open(
+          path.join(finalFolderPath, candidate),
+          "wx",
+        );
+        await claim.close();
+        return true;
+      } catch (error) {
+        if ((error as NodeJS.ErrnoException).code === "EEXIST") return false;
+        throw error;
+      }
+    });
+    const finalFilePath = path.join(finalFolderPath, finalName);
+    try {
+      await fs.rename(tempFilePath, finalFilePath);
+    } catch (error) {
+      await fs.rm(finalFilePath, { force: true });
+      throw error;
     }
-
-    await fs.rename(tempFilePath, finalFilePath);
 
     const stats = await fs.stat(finalFilePath);
     return {
@@ -346,9 +411,9 @@ export async function saveLocalChunk(
         id: `local-storage:${path
           .relative(LOCAL_ROOT, finalFilePath)
           .replace(/\\/g, "/")}`,
-        name: fileName,
+        name: finalName,
         size: String(stats.size),
-        mimeType: getMimeType(fileName) || "application/octet-stream",
+        mimeType: getMimeType(finalName) || "application/octet-stream",
       },
     };
   }

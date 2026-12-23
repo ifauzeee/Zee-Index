@@ -350,7 +350,8 @@ registry.registerPath({
   path: "/api/folder/create",
   tags: ["Files"],
   summary: "Create a folder",
-  description: "Creates a new folder in Google Drive. Admin only.",
+  description:
+    "Creates a folder in Google Drive, Dropbox or local storage. Editors only in folders they can open.",
   request: {
     body: {
       content: { "application/json": { schema: CreateFolderBodySchema } },

@@ -8,6 +8,7 @@ import { kv } from "@/lib/kv";
 import { logActivity } from "@/lib/activityLogger";
 import { REDIS_KEYS } from "@/lib/constants";
 import {
+  createLocalUploadUrl,
   normalizeLocalStorageId,
   LocalChunkRequestError,
 } from "@/lib/storage/local";
@@ -250,9 +251,7 @@ export const POST = createPublicRoute(
 
         if (isLocal) {
           return NextResponse.json({
-            uploadUrl: `local-storage-upload://${encodeURIComponent(
-              targetFolderId,
-            )}/${encodeURIComponent(name)}`,
+            uploadUrl: createLocalUploadUrl(targetFolderId, name),
           });
         }
 

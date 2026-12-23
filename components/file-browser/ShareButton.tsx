@@ -8,6 +8,7 @@ import { useAddShareLinkMutation } from "@/hooks/useShareLinks";
 import { motion, AnimatePresence } from "framer-motion";
 import type { DriveFile } from "@/lib/drive";
 import { useTranslations } from "next-intl";
+import { isWatermarkTextSupported } from "@/lib/watermark-text";
 import { cn } from "@/lib/utils";
 import { SecurityPolicies, DurationSettings } from "./share/ShareModalContent";
 
@@ -72,6 +73,10 @@ export default function ShareButton({
   };
 
   const generateLink = async (type: "timed" | "session") => {
+    if (hasWatermark && !isWatermarkTextSupported(watermarkText)) {
+      addToast({ message: t("watermarkLatinOnly"), type: "error" });
+      return;
+    }
     setIsGenerating(true);
     try {
       const durationValue =

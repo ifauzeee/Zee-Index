@@ -102,14 +102,19 @@ describe("app/api/folderpath route", () => {
   it("asks anonymous visitors to sign in for a private folder", async () => {
     sessionRef.current = null;
 
-    const response = await GET(
-      new NextRequest(
-        "http://localhost:3000/api/folderpath?folderId=private-folder%2526x",
-      ),
-    );
+    const response = await GET(makeRequest("private-folder"));
 
     expect(response.status).toBe(401);
     expect(mockGetFolderPath).not.toHaveBeenCalled();
+  });
+
+  it("opens a local folder whose name holds & ? and %", async () => {
+    const response = await GET(makeRequest("local-storage:R&D/100%?"));
+
+    expect((await response.json()).at(-1)).toEqual({
+      id: "local-storage:R&D/100%?/",
+      name: "100%?",
+    });
   });
 
   it("returns 400 when folderId is missing", async () => {

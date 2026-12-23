@@ -20,7 +20,7 @@ export default function PinnedSection() {
   if (!isRoot) return null;
 
   const handleClick = (folder: DriveFile) => {
-    let url = `/folder/${folder.id}`;
+    let url = `/folder/${encodeURIComponent(folder.id)}`;
     if (shareToken) url += `?share_token=${shareToken}`;
     router.push(url);
   };

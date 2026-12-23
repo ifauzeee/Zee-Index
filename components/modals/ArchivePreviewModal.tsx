@@ -45,7 +45,9 @@ export default function ArchivePreviewModal({
   } = useQuery<ArchiveEntry[]>({
     queryKey: ["archive-preview", file.id],
     queryFn: async () => {
-      const response = await fetch(`/api/archive-preview?fileId=${file.id}`);
+      const response = await fetch(
+        `/api/archive-preview?fileId=${encodeURIComponent(file.id)}`,
+      );
       if (!response.ok) {
         const errData = await response.json();
         throw new Error(errData.error || t("error"));

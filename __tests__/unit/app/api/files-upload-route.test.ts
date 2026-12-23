@@ -75,7 +75,7 @@ function makeRequest(
 function makeLocalChunkRequest(body: string, contentRange: string) {
   const params = new URLSearchParams({
     type: "chunk",
-    uploadUrl: "local-storage-upload://local-storage%3A%2Fdata/file.txt",
+    uploadUrl: "local-storage-upload://local-storage%3A%2Fdata/file.txt/id",
     parentId: "local-storage:/data",
   });
 

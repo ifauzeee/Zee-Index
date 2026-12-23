@@ -166,6 +166,7 @@ export function SecurityPolicies({
               <input
                 type="text"
                 placeholder={t("customWatermarkPlaceholder")}
+                maxLength={100}
                 value={watermarkText}
                 onChange={(e) => setWatermarkText(e.target.value)}
                 className="w-full px-3 py-1.5 rounded-md border border-border/50 bg-background text-sm outline-none focus:border-primary/50 transition-colors"

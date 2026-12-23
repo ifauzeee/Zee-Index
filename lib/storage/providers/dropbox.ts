@@ -1,6 +1,7 @@
 import { Dropbox, DropboxAuth } from "dropbox";
 import {
   UploadSessionError,
+  unsatisfiableRange,
   type ProviderDownload,
   type StorageProvider,
 } from "./types";
@@ -64,7 +65,8 @@ export class DropboxStorageProvider implements StorageProvider {
   private toFileId(remotePath: string): string {
     const base = this.basePath.replace(/\/$/, "");
     let rel = remotePath;
-    if (base && remotePath.startsWith(base)) {
+    // Dropbox reports paths in lower case and ignores case itself.
+    if (base && remotePath.toLowerCase().startsWith(base.toLowerCase())) {
       rel = remotePath.slice(base.length);
     }
     rel = rel.replace(/^\//, "");
@@ -132,7 +134,7 @@ export class DropboxStorageProvider implements StorageProvider {
       };
     } catch (err) {
       logger.error({ err, folderId }, "[Dropbox] listFolder failed");
-      return { files: [], nextPageToken: null };
+      throw err;
     }
   }
 
@@ -229,6 +231,7 @@ export class DropboxStorageProvider implements StorageProvider {
           }
         }
       }
+      if (upstream.status === 416) return unsatisfiableRange(name, size);
       if (!upstream.ok) {
         logger.error(
           { status: upstream.status, fileId },
@@ -251,47 +254,6 @@ export class DropboxStorageProvider implements StorageProvider {
       };
     } catch (err) {
       logger.error({ err, fileId }, "[Dropbox] download failed");
-      return null;
-    }
-  }
-
-  async uploadFile(
-    parentId: string,
-    fileName: string,
-    buffer: Buffer,
-    mimeType?: string,
-  ): Promise<ZeeFile | null> {
-    const parentPath =
-      parentId === this.rootId
-        ? this.basePath || ""
-        : this.toRemotePath(parentId);
-    const remotePath = `${parentPath.replace(/\/$/, "")}/${fileName}`.replace(
-      /\/\//g,
-      "/",
-    );
-    const resolvedMime =
-      mimeType || getMimeType(fileName) || "application/octet-stream";
-
-    try {
-      await this.client.filesUpload({
-        path: remotePath,
-        contents: buffer,
-        mode: { ".tag": "overwrite" },
-        autorename: false,
-      });
-
-      return {
-        id: this.toFileId(remotePath),
-        name: fileName,
-        mimeType: resolvedMime,
-        isFolder: false,
-        source: "dropbox",
-        size: String(buffer.length),
-        modifiedTime: new Date().toISOString(),
-        hasThumbnail: resolvedMime.startsWith("image/"),
-      };
-    } catch (err) {
-      logger.error({ err, remotePath }, "[Dropbox] upload failed");
       return null;
     }
   }
@@ -426,8 +388,8 @@ export class DropboxStorageProvider implements StorageProvider {
         contents: chunk,
         commit: {
           path: session.remotePath,
-          mode: { ".tag": "overwrite" },
-          autorename: false,
+          mode: { ".tag": "add" },
+          autorename: true,
         },
       });
       this.sessions.delete(sessionToken);

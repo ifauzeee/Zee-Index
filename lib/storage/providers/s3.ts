@@ -3,7 +3,6 @@ import {
   ListObjectsV2Command,
   GetObjectCommand,
   HeadObjectCommand,
-  PutObjectCommand,
   DeleteObjectCommand,
   CreateMultipartUploadCommand,
   UploadPartCommand,
@@ -11,8 +10,10 @@ import {
   AbortMultipartUploadCommand,
 } from "@aws-sdk/client-s3";
 import { getMimeType } from "../mime";
+import { pickFreeName } from "../file-name";
 import {
   UploadSessionError,
+  unsatisfiableRange,
   type ProviderDownload,
   type ProviderListResult,
   type StorageProvider,
@@ -147,6 +148,7 @@ export class S3StorageProvider implements StorageProvider {
       : fileId;
     if (!key) return null;
     try {
+      if (key.endsWith("/")) return await this.getFolderDetails(key);
       const res = await this.client.send(
         new HeadObjectCommand({ Bucket: this.bucket, Key: key }),
       );
@@ -168,25 +170,60 @@ export class S3StorageProvider implements StorageProvider {
     }
   }
 
-  async getDownload(fileId: string): Promise<ProviderDownload | null> {
+  /** Folders are only key prefixes: one exists when some key starts with it. */
+  private async getFolderDetails(prefix: string): Promise<ZeeFile | null> {
+    const res = await this.client.send(
+      new ListObjectsV2Command({
+        Bucket: this.bucket,
+        Prefix: prefix,
+        MaxKeys: 1,
+      }),
+    );
+    const first = res.Contents?.[0];
+    if (!first) return null;
+    return {
+      id: `${ID_PREFIX}${prefix}`,
+      name: basename(prefix),
+      mimeType: "application/vnd.google-apps.folder",
+      modifiedTime: (first.LastModified || new Date()).toISOString(),
+      isFolder: true,
+      source: "s3",
+      hasThumbnail: false,
+    };
+  }
+
+  async getDownload(
+    fileId: string,
+    range?: string | null,
+  ): Promise<ProviderDownload | null> {
     const key = fileId.startsWith(ID_PREFIX)
       ? fileId.slice(ID_PREFIX.length)
       : fileId;
     if (!key) return null;
     try {
       const res = await this.client.send(
-        new GetObjectCommand({ Bucket: this.bucket, Key: key }),
+        new GetObjectCommand({
+          Bucket: this.bucket,
+          Key: key,
+          Range: range || undefined,
+        }),
       );
       const body = res.Body;
       if (!body) return null;
       return {
         stream: body.transformToWebStream(),
-        size: res.ContentLength || 0,
+        size: Number(res.ContentRange?.split("/")[1]) || res.ContentLength || 0,
         mimeType:
           res.ContentType || getMimeType(key) || "application/octet-stream",
         filename: basename(key),
+        status: res.ContentRange ? 206 : 200,
+        contentRange: res.ContentRange,
+        contentLength: res.ContentLength,
       };
     } catch (err) {
+      if (err instanceof Error && err.name === "InvalidRange") {
+        return unsatisfiableRange(basename(key));
+      }
       logger.error({ err, key }, "S3 download failed");
       return null;
     }
@@ -197,47 +234,30 @@ export class S3StorageProvider implements StorageProvider {
     return parentKey ? `${parentKey}/${fileName}` : fileName;
   }
 
-  async uploadFile(
-    parentId: string,
-    fileName: string,
-    buffer: Buffer,
-    mimeType?: string,
-  ): Promise<ZeeFile | null> {
-    const key = this.objectKey(parentId, fileName);
-    const resolvedMime =
-      mimeType || getMimeType(fileName) || "application/octet-stream";
-    try {
-      await this.client.send(
-        new PutObjectCommand({
-          Bucket: this.bucket,
-          Key: key,
-          Body: buffer,
-          ContentType: resolvedMime,
-        }),
-      );
-      return {
-        id: `${ID_PREFIX}${key}`,
-        name: fileName,
-        mimeType: resolvedMime,
-        size: String(buffer.length),
-        modifiedTime: new Date().toISOString(),
-        isFolder: false,
-        source: "s3",
-        hasThumbnail: resolvedMime.startsWith("image/"),
-        parents: [parentId],
-      };
-    } catch (err) {
-      logger.error({ err, key }, "S3 upload failed");
-      return null;
+  private async isKeyFree(key: string): Promise<boolean> {
+    for (const upload of this.uploads.values()) {
+      if (upload.key === key) return false;
     }
+    // The key itself sorts first among the keys that start with it.
+    const res = await this.client.send(
+      new ListObjectsV2Command({
+        Bucket: this.bucket,
+        Prefix: key,
+        MaxKeys: 1,
+      }),
+    );
+    return res.Contents?.[0]?.Key !== key;
   }
 
   async startUploadSession(
     parentId: string,
-    fileName: string,
+    requestedName: string,
     mimeType?: string,
   ): Promise<string> {
     this.abortIdleUploads(Date.now());
+    const fileName = await pickFreeName(requestedName, (name) =>
+      this.isKeyFree(this.objectKey(parentId, name)),
+    );
     const key = this.objectKey(parentId, fileName);
     const resolvedMime =
       mimeType || getMimeType(fileName) || "application/octet-stream";
