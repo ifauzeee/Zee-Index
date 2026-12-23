@@ -36,6 +36,7 @@ async function downloadFileBuffer(
     const response = await fetchWithRetry(url, {
       headers: { Authorization: `Bearer ${token}` },
       cache: "no-store",
+      signal: AbortSignal.timeout(120_000),
     });
 
     if (!response.ok) {
@@ -151,7 +152,7 @@ export async function indexAllPendingContent(): Promise<{
         file.id,
         file.name,
         file.mimeType,
-        file.size,
+        file.size === null ? null : Number(file.size),
       );
       if (ok) {
         indexed++;
