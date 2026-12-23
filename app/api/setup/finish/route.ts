@@ -174,15 +174,16 @@ export const POST = createPublicRoute(
         );
       }
 
-      const manualConfigData =
-        writeSuccess || session?.user?.role !== "ADMIN"
-          ? null
-          : {
-              GOOGLE_CLIENT_ID: clientId,
-              GOOGLE_CLIENT_SECRET: clientSecret,
-              GOOGLE_REFRESH_TOKEN: tokenData.refresh_token,
-              NEXT_PUBLIC_ROOT_FOLDER_ID: rootFolderId,
-            };
+      // setupAccessError above only lets a valid setup token or an admin
+      // through, so the caller may see the values.
+      const manualConfigData = writeSuccess
+        ? null
+        : {
+            GOOGLE_CLIENT_ID: clientId,
+            GOOGLE_CLIENT_SECRET: clientSecret,
+            GOOGLE_REFRESH_TOKEN: tokenData.refresh_token,
+            NEXT_PUBLIC_ROOT_FOLDER_ID: rootFolderId,
+          };
 
       try {
         await invalidateAccessToken();
