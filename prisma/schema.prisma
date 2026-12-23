@@ -176,6 +176,8 @@ model FileIndex {
   @@index([name])
   @@index([folderId])
   @@index([mimeType])
+  // Needs the pg_trgm extension, which the migration creates.
+  @@index([contentText(ops: raw("gin_trgm_ops"))], map: "FileIndex_contentText_trgm_idx", type: Gin)
 }
 
 model AdminConfig {

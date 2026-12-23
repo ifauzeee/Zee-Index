@@ -4,7 +4,7 @@ services:
     container_name: zee-postgres-dev
     restart: always
     ports:
-      - "5432:5432"
+      - "127.0.0.1:5432:5432"
     environment:
       POSTGRES_USER: postgres
       POSTGRES_PASSWORD: postgres
@@ -22,7 +22,7 @@ services:
     container_name: zee-redis-dev
     restart: always
     ports:
-      - "6379:6379"
+      - "127.0.0.1:6379:6379"
     command: redis-server --appendonly no --save 300 100
 
   zee-index-dev:
@@ -50,7 +50,7 @@ services:
         corepack enable && corepack prepare pnpm@10.33.2 --activate &&
         pnpm install &&
         pnpm exec prisma generate &&
-        pnpm exec prisma db push &&
+        pnpm exec prisma migrate deploy &&
         pnpm run dev:webpack
       "
     depends_on:

@@ -239,7 +239,7 @@ Owner and last-modifier names are removed from file details for everyone except 
 
 ### How do I back up?
 
-PostgreSQL is dumped daily to `./backups` by the `db-backup` service. Also back up the Redis volume, `.env` and `./storage`. See [Deployment → Backups and restore](deployment.md#backups-and-restore).
+The `db-backup` service writes PostgreSQL and Redis to `./backups` daily. Copy that folder, `.env` and `./storage` to another machine. See [Deployment → Backups and restore](deployment.md#backups-and-restore).
 
 ### How do I see what happened?
 

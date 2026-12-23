@@ -29,11 +29,12 @@
     restart: always
     volumes:
       - redis_data:/data
-    command: redis-server --appendonly yes --save 300 100 --maxmemory 128mb --maxmemory-policy volatile-lru
+    command: redis-server --appendonly yes --save 3600 1 300 100 --maxmemory 128mb --maxmemory-policy volatile-lru
     deploy:
       resources:
         limits:
-          memory: 150M
+          # Rewriting the append-only file needs room beyond maxmemory.
+          memory: 256M
         reservations:
           memory: 64M
     healthcheck:
@@ -99,31 +100,33 @@
         done
         echo "[cron-monitor] zee-index is healthy."
 
+        # run_job <endpoint> <time limit in seconds>
+        run_job() {
+          echo "[cron-monitor] Running $$1 cron..."
+          curl -fsS --connect-timeout 10 --max-time "$$2" -H "Authorization: Bearer $${CRON_SECRET}" "http://zee-index:3000/api/cron/$$1"
+          code=$$?
+          printf '\n'
+          [ "$${code}" -eq 0 ] || echo "[cron-monitor] $$1 cron failed with curl exit $${code}."
+        }
+
+        last_index=""
+        last_report=""
         while true; do
           if [ -n "$${CRON_SECRET}" ]; then
-            echo "[cron-monitor] Running incident monitor cron..."
-            if curl -fsS --connect-timeout 10 --max-time 60 -H "Authorization: Bearer $${CRON_SECRET}" http://zee-index:3000/api/cron/incident-monitor; then
-              printf '\n'
-            else
-              code=$$?
-              printf '\n'
-              echo "[cron-monitor] Incident monitor cron failed with curl exit $${code}."
+            run_job incident-monitor 60
+            run_job storage-check 60
+            run_job activity-cleanup 60
+
+            # Hours are UTC. The date of the last run keeps it to one per day;
+            # indexing can take long, so it must not hold up the other jobs.
+            today=$$(date +%F)
+            if [ "$$(date +%H)" = "03" ] && [ "$${last_index}" != "$${today}" ]; then
+              last_index="$${today}"
+              run_job content-index 3600 &
             fi
-            echo "[cron-monitor] Running storage check cron..."
-            if curl -fsS --connect-timeout 10 --max-time 60 -H "Authorization: Bearer $${CRON_SECRET}" http://zee-index:3000/api/cron/storage-check; then
-              printf '\n'
-            else
-              code=$$?
-              printf '\n'
-              echo "[cron-monitor] Storage check cron failed with curl exit $${code}."
-            fi
-            echo "[cron-monitor] Running activity log cleanup cron..."
-            if curl -fsS --connect-timeout 10 --max-time 60 -H "Authorization: Bearer $${CRON_SECRET}" http://zee-index:3000/api/cron/activity-cleanup; then
-              printf '\n'
-            else
-              code=$$?
-              printf '\n'
-              echo "[cron-monitor] Activity log cleanup cron failed with curl exit $${code}."
+            if [ "$$(date +%u%H)" = "108" ] && [ "$${last_report}" != "$${today}" ]; then
+              last_report="$${today}"
+              run_job weekly-report 60
             fi
           else
             echo "[cron-monitor] CRON_SECRET is empty. Skipping jobs."
@@ -190,6 +193,7 @@
     restart: unless-stopped
     volumes:
       - ./backups:/backups
+      - redis_data:/redis:ro
     environment:
       - PGPASSWORD=${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
       - POSTGRES_USER=${POSTGRES_USER:-postgres}
@@ -216,11 +220,22 @@
           if pg_dump -h postgres -U "$${POSTGRES_USER}" -d "$${POSTGRES_DB}" | gzip > "$${FILE}"; then
             echo "[db-backup] Backup OK: $${FILE}"
             echo "[db-backup] Pruning backups older than $${BACKUP_RETENTION_DAYS} days..."
-            find /backups -maxdepth 1 -name "*.sql.gz" -mtime "+$${BACKUP_RETENTION_DAYS}" -delete
+            find /backups -maxdepth 1 \( -name "*.sql.gz" -o -name "redis-*.rdb.gz" \) -mtime "+$${BACKUP_RETENTION_DAYS}" -delete
           else
             code=$$?
             echo "[db-backup] Backup failed with exit $${code}. Old backups are kept."
             rm -f "$${FILE}"
+          fi
+
+          # Redis replaces dump.rdb in one step, so the copy is never partial.
+          REDIS_FILE="/backups/redis-$${STAMP}.rdb.gz"
+          if [ ! -f /redis/dump.rdb ]; then
+            echo "[db-backup] Redis has not saved a snapshot yet. Skipping it."
+          elif gzip -c /redis/dump.rdb > "$${REDIS_FILE}"; then
+            echo "[db-backup] Redis backup OK: $${REDIS_FILE}"
+          else
+            echo "[db-backup] Redis backup failed."
+            rm -f "$${REDIS_FILE}"
           fi
           sleep "$${BACKUP_INTERVAL_SECONDS:-86400}"
         done
