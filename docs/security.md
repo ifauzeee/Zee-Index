@@ -116,7 +116,7 @@ How a link grants access:
 - It opens **exactly what was shared**: the file, or the folder and everything inside it, or each item of a collection. A link for one file does not open any other file, even in the same folder.
 - It works **even inside a protected folder**. Sharing is how you give someone one file without the folder password.
 - The restrictions travel with the link. Removing `share_token` from the URL does not unlock anything a visitor could not already open.
-- Watermarked files are always rendered whole: `Range` requests get the full watermarked file. If watermarking fails, the request fails with `500` instead of sending the original.
+- Watermarked files are always rendered whole: `Range` requests get the full watermarked file. If watermarking fails, the request fails with `500` instead of sending the original. Files over 50 MB cannot be watermarked and are refused with `413`. Watermark text can only use Latin letters.
 - **Revoke** blocks a link immediately. **Edit** changes its options; the new options apply on the next request. **Delete** removes it.
 - Signed with `SHARE_SECRET_KEY`. Rotating that key invalidates every share link.
 
