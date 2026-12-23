@@ -38,24 +38,26 @@ model Session {
 }
 
 model User {
-  id                    String    @id @default(cuid())
-  name                  String?
-  email                 String?   @unique
-  emailVerified         DateTime?
-  image                 String?
+  id                     String    @id @default(cuid())
+  name                   String?
+  email                  String?   @unique
+  emailVerified          DateTime?
+  image                  String?
   /// ADMIN | EDITOR | USER (session may also use GUEST)
-  role                  String    @default("USER")
+  role                   String    @default("USER")
   /// bcrypt hash for email+password login (non-env users)
-  passwordHash          String?
+  passwordHash           String?
   /// TOTP shared secret; only meaningful when twoFactorEnabled
-  twoFactorSecret       String?
-  twoFactorEnabled      Boolean   @default(false)
+  twoFactorSecret        String?
+  twoFactorEnabled       Boolean   @default(false)
+  /// SHA-256 hashes of unused one-time recovery codes
+  twoFactorRecoveryCodes String[]  @default([])
   /// Set once legacy Redis credentials were copied to this row
-  credentialsMigratedAt DateTime?
+  credentialsMigratedAt  DateTime?
   /// Bumped to sign the user out everywhere (role, password or 2FA change)
-  sessionVersion        Int       @default(0)
-  accounts              Account[]
-  sessions              Session[]
+  sessionVersion         Int       @default(0)
+  accounts               Account[]
+  sessions               Session[]
 }
 
 model VerificationToken {

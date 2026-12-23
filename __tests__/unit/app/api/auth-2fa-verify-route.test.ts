@@ -1,6 +1,9 @@
 import { describe, expect, it, vi, beforeEach } from "vitest";
 import { NextRequest } from "next/server";
 
+const { mockGetTwoFactorState } = vi.hoisted(() => ({
+  mockGetTwoFactorState: vi.fn(),
+}));
 const { mockVerify, mockKvGet, mockKvDel, mockEnableTwoFactor, routeOptions } =
   vi.hoisted(() => ({
     mockVerify: vi.fn(),
@@ -45,6 +48,7 @@ vi.mock("@/lib/kv", () => ({
 
 vi.mock("@/lib/credentials", () => ({
   enableTwoFactor: mockEnableTwoFactor,
+  getTwoFactorState: mockGetTwoFactorState,
 }));
 
 import { POST } from "@/app/api/auth/2fa/verify/route";
@@ -52,7 +56,11 @@ import { POST } from "@/app/api/auth/2fa/verify/route";
 describe("app/api/auth/2fa/verify route", () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    mockKvGet.mockResolvedValue("stored-secret");
+    mockGetTwoFactorState.mockResolvedValue({ enabled: false, secret: null });
+    mockKvGet.mockResolvedValue({
+      secret: "stored-secret",
+      recoveryCodeHashes: ["hash"],
+    });
     mockVerify.mockResolvedValue({
       valid: true,
       delta: 0,
@@ -78,8 +86,21 @@ describe("app/api/auth/2fa/verify route", () => {
     expect(mockEnableTwoFactor).toHaveBeenCalledWith(
       "user@test.com",
       "stored-secret",
+      ["hash"],
     );
     expect(mockKvDel).toHaveBeenCalledWith("2fa:secret:temp:user@test.com");
+  });
+
+  it("refuses to replace an active device", async () => {
+    mockGetTwoFactorState.mockResolvedValue({ enabled: true, secret: "s" });
+    const response = await POST(
+      new NextRequest("http://localhost:3000", {
+        method: "POST",
+        body: JSON.stringify({ token: "123456" }),
+      }),
+    );
+    expect(response.status).toBe(409);
+    expect(mockEnableTwoFactor).not.toHaveBeenCalled();
   });
 
   it("is rate limited once, by the route wrapper's AUTH tier", () => {

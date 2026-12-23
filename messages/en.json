@@ -919,9 +919,9 @@
     "enable": "Enable 2FA",
     "scanQr": "1. Scan this QR code with your authenticator app (e.g. Google Authenticator).",
     "qrAlt": "2FA QR Code",
-    "enterCode": "2. Enter the 6-digit code shown in your app to complete setup.",
+    "enterCode": "3. Enter the 6-digit code shown in your app to complete setup.",
     "verify": "Verify",
-    "disableCodePrompt": "Enter the verification code from your authenticator app to disable 2FA.",
+    "disableCodePrompt": "Enter a code from your authenticator app, or a recovery code, to disable 2FA.",
     "statusFailed": "Failed to check 2FA status.",
     "qrGenerateFailed": "Failed to generate QR code.",
     "verifyFailed": "Verification failed.",
@@ -929,7 +929,9 @@
     "disableConfirm": "Are you sure you want to disable Two-Factor Authentication?",
     "disableTitle": "Disable 2FA",
     "disableFailed": "Failed to disable 2FA.",
-    "disabledSuccess": "2FA disabled successfully."
+    "disabledSuccess": "2FA disabled successfully.",
+    "manualKey": "Cannot scan it? Enter this key in the app instead:",
+    "recoveryCodes": "2. Save these recovery codes somewhere safe. Each one signs you in once if you lose your device. They are not shown again."
   },
   "TagManager": {
     "newLabelPlaceholder": "New Label...",
@@ -1226,7 +1228,11 @@
     "removeTitle": "Remove User Password",
     "passwordRemoved": "Password for {email} removed.",
     "removeFailed": "Failed to remove password",
-    "targetEmailPlaceholder": "user@example.com"
+    "targetEmailPlaceholder": "user@example.com",
+    "reset2fa": "Reset 2FA",
+    "reset2faConfirm": "Turn off 2FA for {email}? They will be signed out everywhere. Do this only after confirming who asked.",
+    "reset2faDone": "2FA is off for {email}.",
+    "reset2faFailed": "Failed to reset 2FA."
   },
   "PDFViewer": {
     "sidebar": "Sidebar",
@@ -1312,8 +1318,8 @@
   },
   "Auth": {
     "verify2faTitle": "Two-Step Verification",
-    "verify2faDesc": "Enter the 6-digit code from your authenticator app.",
-    "errorInvalid": "Code must be 6 digits.",
+    "verify2faDesc": "Enter the 6-digit code from your authenticator app, or a 10-digit recovery code.",
+    "errorInvalid": "Enter 6 digits, or a 10-digit recovery code.",
     "verifyButton": "Verify",
     "backToLogin": "Back to Login",
     "verifyFailed": "Failed to verify 2FA"

@@ -334,3 +334,33 @@ registry.registerPath({
     },
   },
 });
+
+registry.registerPath({
+  method: "delete",
+  path: "/api/admin/user-2fa",
+  tags: ["Admin"],
+  summary: "Reset user 2FA",
+  description:
+    "Turns off 2FA for a user who lost their device and recovery codes. Admin only.",
+  request: {
+    query: z.object({
+      email: z.string().email(),
+    }),
+  },
+  responses: {
+    200: {
+      description: "2FA turned off",
+      content: {
+        "application/json": { schema: z.object({ success: z.boolean() }) },
+      },
+    },
+    404: {
+      description: "2FA is not enabled for this user",
+      content: { "application/json": { schema: ErrorResponseSchema } },
+    },
+    500: {
+      description: "Internal server error",
+      content: { "application/json": { schema: ErrorResponseSchema } },
+    },
+  },
+});

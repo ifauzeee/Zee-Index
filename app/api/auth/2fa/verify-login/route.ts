@@ -7,7 +7,7 @@ import { kv } from "@/lib/kv";
 import { checkRateLimit } from "@/lib/ratelimit";
 import { ERROR_MESSAGES } from "@/lib/constants";
 import { getTwoFactorState } from "@/lib/credentials";
-import { verifyTotpOnce } from "@/lib/totp";
+import { verifySecondFactor } from "@/lib/totp";
 import { z } from "zod";
 import { getToken } from "next-auth/jwt";
 
@@ -74,7 +74,7 @@ export const POST = createUserRoute(
         );
       }
 
-      const isValid = await verifyTotpOnce(userEmail, token, secret);
+      const isValid = await verifySecondFactor(userEmail, token, secret);
       if (!isValid) {
         return NextResponse.json(
           { error: "Kode verifikasi tidak valid." },
