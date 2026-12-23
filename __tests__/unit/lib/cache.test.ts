@@ -39,7 +39,7 @@ describe("lib/cache", () => {
 
     expect(kv.scanKeys).toHaveBeenNthCalledWith(
       1,
-      "zee-index:folder-content-v3:folder-123:*",
+      "zee-index:folder-content-v3:*:folder-123:*",
     );
     expect(kv.scanKeys).toHaveBeenNthCalledWith(
       2,
