@@ -698,7 +698,8 @@
     "directDownloadDesc": "略過預覽，直接下載",
     "expiresIn": "到期時間",
     "cancel": "取消",
-    "creating": "建立中..."
+    "creating": "建立中...",
+    "copyManually": "連結已建立，但瀏覽器無法複製。請在此複製："
   },
   "NotificationCenter": {
     "title": "通知",
@@ -846,7 +847,9 @@
     "officeUnavailableTitle": "無法預覽 Office 檔案",
     "officeUnavailableDesc": "來自本機或私人網址的 Office 檔案無法由外部檢視器開啟。",
     "officeViewerTitle": "Office 檢視器",
-    "openFile": "開啟檔案"
+    "openFile": "開啟檔案",
+    "loadFailed": "無法載入此檔案。",
+    "truncated": "僅顯示前 2 MB。請下載檔案以查看完整內容。"
   },
   "FileCard": {
     "info": "資訊",
@@ -980,7 +983,9 @@
     "lastPosition": "最後位置：{time}",
     "reconnect": "重新連線",
     "googleDrivePlayer": "Google Drive 播放器",
-    "confidentialView": "機密檢視"
+    "confidentialView": "機密檢視",
+    "streamUrlCopied": "已複製串流網址，有效期 6 小時。",
+    "streamLinkFailed": "無法建立或複製串流連結。"
   },
   "AnalyticsDashboard": {
     "title": "分析儀表板",
@@ -1037,7 +1042,9 @@
     "configTitle": "需要設定",
     "defaultMessage": "Google Drive 連線已中斷。請重新設定以繼續。",
     "openSetup": "開啟設定頁面",
-    "tryAgain": "再試一次"
+    "tryAgain": "再試一次",
+    "visitorTitle": "暫時無法使用",
+    "visitorMessage": "目前無法存取這些檔案，請稍後再試。"
   },
   "MainError": {
     "title": "發生錯誤",
@@ -1247,7 +1254,8 @@
     "rotate": "旋轉",
     "download": "下載",
     "preparingDocument": "正在準備文件...",
-    "resetZoom": "重設縮放"
+    "resetZoom": "重設縮放",
+    "loadFailed": "無法開啟此 PDF。"
   },
   "GlobalAudioPlayer": {
     "queue": "播放佇列（{count}）",

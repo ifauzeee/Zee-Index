@@ -6,6 +6,7 @@ export default defineConfig({
     environment: "jsdom",
     // Tests that reload modules or hash passwords are slow on a busy machine.
     testTimeout: 15_000,
+    hookTimeout: 15_000,
     setupFiles: ["./test/setup.ts"],
     include: ["__tests__/**/*.{test,spec}.{ts,tsx}"],
     exclude: [

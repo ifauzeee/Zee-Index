@@ -215,6 +215,7 @@ export const GET = createPublicRoute(
       return NextResponse.json(
         {
           error: requestError.message,
+          code: requestError.code,
           protected: requestError.isProtected,
           folderId: requestError.folderId,
         },

@@ -7,6 +7,7 @@ import { formatDuration, triggerDownload } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { Play } from "lucide-react";
 import { useTranslations } from "next-intl";
+import type { OpenExternal } from "./Controls";
 
 interface UpNextOverlayProps {
   countdown: number;
@@ -113,14 +114,16 @@ export function NetworkErrorOverlay({
 
 interface FormatErrorOverlayProps {
   currentSrc: string;
-  getAbsoluteSrc: () => string;
+  onOpenExternal: OpenExternal;
+  preventDownload?: boolean;
   tPlayer: (key: string) => string;
   webViewLink?: string;
 }
 
 export function FormatErrorOverlay({
   currentSrc,
-  getAbsoluteSrc,
+  onOpenExternal,
+  preventDownload,
   tPlayer,
   webViewLink,
 }: FormatErrorOverlayProps) {
@@ -136,75 +139,81 @@ export function FormatErrorOverlay({
       <p className="text-sm text-gray-300 mb-4 max-w-sm">
         {tPlayer("codecNotSupported")}
       </p>
-      <div className="flex flex-wrap justify-center gap-3">
-        <Button
-          onClick={() => triggerDownload(currentSrc)}
-          className="px-4 py-2 rounded-lg text-sm font-medium flex items-center gap-2"
-        >
-          <Download size={16} /> {tPlayer("downloadFile")}
-        </Button>
-        {webViewLink && (
+      {!preventDownload && (
+        <div className="flex flex-wrap justify-center gap-3">
           <Button
-            variant="secondary"
-            onClick={() => window.open(webViewLink, "_blank")}
+            onClick={() => triggerDownload(currentSrc)}
             className="px-4 py-2 rounded-lg text-sm font-medium flex items-center gap-2"
           >
-            <Play size={16} /> {tPlayer("googleDrivePlayer")}
+            <Download size={16} /> {tPlayer("downloadFile")}
           </Button>
-        )}
-        <Button
-          variant="secondary"
-          onClick={() => (window.location.href = `vlc://${getAbsoluteSrc()}`)}
-          className="px-4 py-2 rounded-lg text-sm font-medium flex items-center gap-2"
-        >
-          <Play size={16} /> VLC (PC)
-        </Button>
-        <Button
-          variant="secondary"
-          onClick={() =>
-            (window.location.href = `intent:${getAbsoluteSrc()}#Intent;package=org.videolan.vlc;type=video/*;scheme=https;end`)
-          }
-          className="px-4 py-2 rounded-lg text-sm font-medium flex items-center gap-2"
-        >
-          <Play size={16} /> VLC (Mobile)
-        </Button>
-        <Button
-          variant="secondary"
-          onClick={() =>
-            (window.location.href = `potplayer://${getAbsoluteSrc()}`)
-          }
-          className="px-4 py-2 rounded-lg text-sm font-medium flex items-center gap-2"
-        >
-          <Play size={16} /> PotPlayer (PC)
-        </Button>
-        <Button
-          variant="secondary"
-          onClick={() =>
-            (window.location.href = `iina://weblink?url=${getAbsoluteSrc()}`)
-          }
-          className="px-4 py-2 rounded-lg text-sm font-medium flex items-center gap-2"
-        >
-          <Play size={16} /> IINA (Mac)
-        </Button>
-        <Button
-          variant="secondary"
-          onClick={() =>
-            (window.location.href = `intent:${getAbsoluteSrc()}#Intent;package=com.mxtech.videoplayer.ad;type=video/*;scheme=https;end`)
-          }
-          className="px-4 py-2 rounded-lg text-sm font-medium flex items-center gap-2"
-        >
-          <Play size={16} /> MX Player
-        </Button>
-        <Button
-          variant="secondary"
-          onClick={() =>
-            (window.location.href = `outplayer://${getAbsoluteSrc()}`)
-          }
-          className="px-4 py-2 rounded-lg text-sm font-medium flex items-center gap-2"
-        >
-          <Play size={16} /> Outplayer (iOS)
-        </Button>
-      </div>
+          {webViewLink && (
+            <Button
+              variant="secondary"
+              onClick={() => window.open(webViewLink, "_blank")}
+              className="px-4 py-2 rounded-lg text-sm font-medium flex items-center gap-2"
+            >
+              <Play size={16} /> {tPlayer("googleDrivePlayer")}
+            </Button>
+          )}
+          <Button
+            variant="secondary"
+            onClick={() => onOpenExternal((url) => `vlc://${url}`)}
+            className="px-4 py-2 rounded-lg text-sm font-medium flex items-center gap-2"
+          >
+            <Play size={16} /> VLC (PC)
+          </Button>
+          <Button
+            variant="secondary"
+            onClick={() =>
+              onOpenExternal(
+                (url) =>
+                  `intent:${url}#Intent;package=org.videolan.vlc;type=video/*;scheme=https;end`,
+              )
+            }
+            className="px-4 py-2 rounded-lg text-sm font-medium flex items-center gap-2"
+          >
+            <Play size={16} /> VLC (Mobile)
+          </Button>
+          <Button
+            variant="secondary"
+            onClick={() => onOpenExternal((url) => `potplayer://${url}`)}
+            className="px-4 py-2 rounded-lg text-sm font-medium flex items-center gap-2"
+          >
+            <Play size={16} /> PotPlayer (PC)
+          </Button>
+          <Button
+            variant="secondary"
+            onClick={() =>
+              onOpenExternal(
+                (url) => `iina://weblink?url=${encodeURIComponent(url)}`,
+              )
+            }
+            className="px-4 py-2 rounded-lg text-sm font-medium flex items-center gap-2"
+          >
+            <Play size={16} /> IINA (Mac)
+          </Button>
+          <Button
+            variant="secondary"
+            onClick={() =>
+              onOpenExternal(
+                (url) =>
+                  `intent:${url}#Intent;package=com.mxtech.videoplayer.ad;type=video/*;scheme=https;end`,
+              )
+            }
+            className="px-4 py-2 rounded-lg text-sm font-medium flex items-center gap-2"
+          >
+            <Play size={16} /> MX Player
+          </Button>
+          <Button
+            variant="secondary"
+            onClick={() => onOpenExternal((url) => `outplayer://${url}`)}
+            className="px-4 py-2 rounded-lg text-sm font-medium flex items-center gap-2"
+          >
+            <Play size={16} /> Outplayer (iOS)
+          </Button>
+        </div>
+      )}
     </motion.div>
   );
 }

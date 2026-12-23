@@ -90,7 +90,7 @@ function headResponse(
   // The size after watermarking is only known once it is done.
   const sizeIsKnown = watermarkText === null || !isWatermarkable(file.mimeType);
   if (file.size && sizeIsKnown) headers.set("Content-Length", file.size);
-  headers.set("Accept-Ranges", "bytes");
+  headers.set("Accept-Ranges", watermarkText === null ? "bytes" : "none");
   if (isPreview) applyPreviewResponseHeaders(headers, file.mimeType);
   return new Response(null, { status: 200, headers });
 }
@@ -191,7 +191,10 @@ async function handleDownload(request: NextRequest) {
       if (isPreview) {
         applyPreviewResponseHeaders(responseHeaders, mimeType);
       }
-      responseHeaders.set("Accept-Ranges", "bytes");
+      responseHeaders.set(
+        "Accept-Ranges",
+        watermarkText === null ? "bytes" : "none",
+      );
 
       let body: BodyInit = stream;
       if (watermarkText !== null && isWatermarkable(mimeType)) {
@@ -321,6 +324,11 @@ async function handleDownload(request: NextRequest) {
     );
     if (isPreview) {
       applyPreviewResponseHeaders(responseHeaders, mimeType);
+    }
+    // Both are always sent whole. Saying otherwise makes the PDF viewer ask
+    // for parts and read the whole file as if it were one part.
+    if (watermarkText !== null || isGoogleDoc) {
+      responseHeaders.set("Accept-Ranges", "none");
     }
 
     if (countsAsDownload) {

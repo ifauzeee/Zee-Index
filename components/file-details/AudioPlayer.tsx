@@ -68,6 +68,9 @@ export default function AudioPlayer({
       const bufferLength = analyser.frequencyBinCount;
       const dataArray = new Uint8Array(bufferLength);
 
+      // Canvas cannot read CSS variables, so take the resolved text color.
+      ctx.fillStyle = getComputedStyle(canvas).color;
+
       const draw = () => {
         animationId = requestAnimationFrame(draw);
         analyser!.getByteFrequencyData(dataArray);
@@ -81,12 +84,6 @@ export default function AudioPlayer({
         for (let i = 0; i < bufferLength; i++) {
           barHeight = (dataArray[i] / 255) * canvas.height;
 
-          const gradient = ctx.createLinearGradient(0, canvas.height, 0, 0);
-          gradient.addColorStop(0, "rgba(var(--primary-rgb), 0.2)");
-          gradient.addColorStop(0.5, "rgba(var(--primary-rgb), 0.5)");
-          gradient.addColorStop(1, "rgba(var(--primary-rgb), 1)");
-
-          ctx.fillStyle = gradient;
           ctx.fillRect(x, canvas.height - barHeight, barWidth, barHeight);
 
           x += barWidth + 1;
@@ -121,7 +118,7 @@ export default function AudioPlayer({
           ref={canvasRef}
           width={800}
           height={400}
-          className="w-full h-full"
+          className="w-full h-full text-primary"
         />
       </div>
 

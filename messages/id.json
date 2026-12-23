@@ -698,7 +698,8 @@
     "confirmSettings": "Pastikan semua pengaturan sudah benar sebelum membuat tautan publik.",
     "cancel": "Batal",
     "creating": "Membuat...",
-    "expiresIn": "Kedaluwarsa dalam"
+    "expiresIn": "Kedaluwarsa dalam",
+    "copyManually": "Tautan sudah dibuat, tetapi browser menolak menyalinnya. Salin di sini:"
   },
   "NotificationCenter": {
     "title": "Notifikasi",
@@ -846,7 +847,9 @@
     "officeUnavailableTitle": "Pratinjau Office tidak tersedia",
     "officeUnavailableDesc": "File Office dari URL lokal atau private tidak bisa dibuka oleh viewer eksternal.",
     "officeViewerTitle": "Penampil Office",
-    "openFile": "Buka file"
+    "openFile": "Buka file",
+    "loadFailed": "File ini tidak bisa dimuat.",
+    "truncated": "Hanya 2 MB pertama yang ditampilkan. Unduh file untuk melihat semuanya."
   },
   "FileCard": {
     "info": "Info",
@@ -980,7 +983,9 @@
     "lastPosition": "Posisi terakhir: {time}",
     "reconnect": "Sambung Ulang",
     "googleDrivePlayer": "Google Drive Player",
-    "confidentialView": "Tampilan Rahasia"
+    "confidentialView": "Tampilan Rahasia",
+    "streamUrlCopied": "URL stream disalin. Berlaku 6 jam.",
+    "streamLinkFailed": "Gagal membuat atau menyalin tautan stream."
   },
   "AnalyticsDashboard": {
     "title": "Dasbor Analitik",
@@ -1037,7 +1042,9 @@
     "configTitle": "Setup Diperlukan",
     "defaultMessage": "Koneksi ke Google Drive terputus. Silakan konfigurasi ulang untuk melanjutkan.",
     "openSetup": "Buka Halaman Setup",
-    "tryAgain": "Coba Lagi"
+    "tryAgain": "Coba Lagi",
+    "visitorTitle": "Sedang Tidak Tersedia",
+    "visitorMessage": "File sedang tidak bisa diakses. Silakan coba lagi nanti."
   },
   "MainError": {
     "title": "Gagal Memuat Konten",
@@ -1247,7 +1254,8 @@
     "rotate": "Putar",
     "download": "Unduh",
     "preparingDocument": "Menyiapkan Dokumen...",
-    "resetZoom": "Reset Zoom"
+    "resetZoom": "Reset Zoom",
+    "loadFailed": "PDF ini tidak bisa dibuka."
   },
   "GlobalAudioPlayer": {
     "queue": "Antrean Putar ({count})",

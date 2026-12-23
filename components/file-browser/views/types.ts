@@ -17,18 +17,18 @@ export type BrowserFile = DriveFile & {
 export interface FileBrowserViewProps {
   files: BrowserFile[];
   onItemClick: (file: BrowserFile, e: FileBrowserActionEvent) => void;
-  onItemContextMenu: (
+  onItemContextMenu?: (
     event: { clientX: number; clientY: number },
     file: BrowserFile,
   ) => void;
   activeFileId: string | null;
   focusedIndex?: number;
-  onShareClick: (e: FileBrowserActionEvent, file: BrowserFile) => void;
-  onDetailsClick: (e: FileBrowserActionEvent, file: BrowserFile) => void;
-  onDownloadClick: (e: FileBrowserActionEvent, file: BrowserFile) => void;
+  onShareClick?: (e: FileBrowserActionEvent, file: BrowserFile) => void;
+  onDetailsClick?: (e: FileBrowserActionEvent, file: BrowserFile) => void;
+  onDownloadClick?: (e: FileBrowserActionEvent, file: BrowserFile) => void;
   isAdmin: boolean;
-  onDragStart: (e: React.DragEvent, file: BrowserFile) => void;
-  onFileDrop: (e: React.DragEvent, targetFolder: BrowserFile) => void;
+  onDragStart?: (e: React.DragEvent, file: BrowserFile) => void;
+  onFileDrop?: (e: React.DragEvent, targetFolder: BrowserFile) => void;
   onPrefetchItem?: (file: BrowserFile) => void;
   onToggleFavorite?: (e: FileBrowserActionEvent, file: BrowserFile) => void;
 

@@ -61,6 +61,16 @@ describe("app/api/metadata route", () => {
     );
   });
 
+  it("keeps names that do not look like a film to itself", async () => {
+    mockCleanMediaTitle.mockReturnValue({ title: "Family dinner" });
+    const response = await GET(makeRequest("Family dinner.mp4"));
+    await expect(response.json()).resolves.toBeNull();
+    expect(mockSearchTMDB).not.toHaveBeenCalled();
+
+    await GET(makeRequest("Some.Show.S01E02.mkv"));
+    expect(mockSearchTMDB).toHaveBeenCalledOnce();
+  });
+
   it("returns 400 when filename is missing", async () => {
     const response = await GET(makeRequest(null));
 

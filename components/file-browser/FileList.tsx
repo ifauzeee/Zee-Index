@@ -12,18 +12,18 @@ import type { UploadItem } from "@/lib/store";
 interface FileListProps {
   files: BrowserFile[];
   onItemClick: (file: BrowserFile) => void;
-  onItemContextMenu: (
+  onItemContextMenu?: (
     event: { clientX: number; clientY: number },
     file: BrowserFile,
   ) => void;
   activeFileId: string | null;
   focusedIndex?: number;
-  onShareClick: (e: FileBrowserActionEvent, file: BrowserFile) => void;
-  onDetailsClick: (e: FileBrowserActionEvent, file: BrowserFile) => void;
-  onDownloadClick: (e: FileBrowserActionEvent, file: BrowserFile) => void;
+  onShareClick?: (e: FileBrowserActionEvent, file: BrowserFile) => void;
+  onDetailsClick?: (e: FileBrowserActionEvent, file: BrowserFile) => void;
+  onDownloadClick?: (e: FileBrowserActionEvent, file: BrowserFile) => void;
   isAdmin: boolean;
-  onDragStart: (e: React.DragEvent, file: BrowserFile) => void;
-  onFileDrop: (e: React.DragEvent, targetFolder: BrowserFile) => void;
+  onDragStart?: (e: React.DragEvent, file: BrowserFile) => void;
+  onFileDrop?: (e: React.DragEvent, targetFolder: BrowserFile) => void;
   onPrefetchItem?: (file: BrowserFile) => void;
   uploads?: Record<string, UploadItem>;
   isFetchingNextPage?: boolean;

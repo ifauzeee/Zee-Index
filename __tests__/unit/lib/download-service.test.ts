@@ -73,6 +73,13 @@ vi.mock("@/lib/securityUtils", () => ({
   isAccessRestricted: mockIsAccessRestricted,
 }));
 
+const { mockIsStreamTokenFor } = vi.hoisted(() => ({
+  mockIsStreamTokenFor: vi.fn(),
+}));
+vi.mock("@/lib/unlock-tokens", () => ({
+  isStreamTokenFor: mockIsStreamTokenFor,
+}));
+
 import {
   validateDownloadRequest,
   prepareGoogleDriveUrl,
@@ -263,6 +270,52 @@ describe("lib/services/download", () => {
         error: ERROR_MESSAGES.SHARE_DOWNLOAD_DISABLED,
         status: 401,
       });
+    });
+
+    it("lets the PDF viewer read a preventDownload share", async () => {
+      const share = {
+        jti: "share-1",
+        path: "/folder/protected/file/file-1/report.pdf",
+        isCollection: false,
+        revokedAt: null,
+        expiresAt: new Date(Date.now() + 3_600_000),
+        maxUses: null,
+        views: 0,
+        loginRequired: false,
+        preventDownload: true,
+      };
+      const ask = async (query: string, site: string) => {
+        mockJwtVerify.mockResolvedValueOnce({ payload: { jti: "share-1" } });
+        mockFindUnique.mockResolvedValueOnce(share);
+        const { error } = await validateDownloadRequest(
+          new NextRequest(
+            `http://localhost:3000/api/download?fileId=file-1&share_token=token${query}`,
+            { headers: { "sec-fetch-dest": "empty", "sec-fetch-site": site } },
+          ),
+        );
+        return error?.error;
+      };
+
+      expect(await ask("&preview=1", "same-origin")).toBeUndefined();
+      const refused = ERROR_MESSAGES.SHARE_DOWNLOAD_DISABLED;
+      expect(await ask("", "same-origin")).toBe(refused);
+      expect(await ask("&preview=1", "cross-site")).toBe(refused);
+    });
+
+    it("accepts a stream token in place of a session, for its own file", async () => {
+      mockIsAccessRestricted.mockResolvedValue(true);
+      mockIsStreamTokenFor.mockImplementation(
+        async (_token: string, id: string) => id === "file-1",
+      );
+      const ask = (id: string) =>
+        validateDownloadRequest(
+          new NextRequest(
+            `http://localhost:3000/api/download?fileId=${id}&stream_token=t`,
+          ),
+        );
+
+      expect((await ask("file-1")).error).toBeUndefined();
+      expect((await ask("file-2")).error?.status).toBe(403);
     });
 
     it("rejects a share link that reached its use limit", async () => {

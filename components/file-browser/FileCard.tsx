@@ -104,11 +104,10 @@ function FileCardInner({
 
   const handleContextMenu = useCallback(
     (e: React.MouseEvent) => {
+      if (!onContextMenu) return;
       e.preventDefault();
       e.stopPropagation();
-      if (onContextMenu) {
-        onContextMenu({ clientX: e.clientX, clientY: e.clientY }, file);
-      }
+      onContextMenu({ clientX: e.clientX, clientY: e.clientY }, file);
     },
     [file, onContextMenu],
   );

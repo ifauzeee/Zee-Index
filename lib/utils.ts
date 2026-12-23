@@ -39,6 +39,10 @@ export function getIcon(mimeType: string): LucideIcon {
     mimeType.startsWith("application/x-tar")
   )
     return Archive;
+  // Every Office type contains "officedocument", so "document" comes last.
+  if (mimeType.includes("spreadsheet") || mimeType.includes("sheet"))
+    return Sheet;
+  if (mimeType.includes("presentation")) return Presentation;
   if (
     mimeType.startsWith("text/plain") ||
     mimeType.startsWith("text/markdown") ||
@@ -46,9 +50,6 @@ export function getIcon(mimeType: string): LucideIcon {
     mimeType.includes("wordprocessing")
   )
     return FileText;
-  if (mimeType.includes("spreadsheet") || mimeType.includes("sheet"))
-    return Sheet;
-  if (mimeType.includes("presentation")) return Presentation;
 
   return FileIcon;
 }
@@ -153,13 +154,6 @@ export function getGoogleEditorLink(
   mimeType: string,
 ): string | null {
   if (
-    mimeType.includes("document") ||
-    mimeType.includes("wordprocessingml") ||
-    mimeType === "application/vnd.google-apps.document"
-  ) {
-    return `https://docs.google.com/document/d/${fileId}/edit`;
-  }
-  if (
     mimeType.includes("spreadsheet") ||
     mimeType.includes("sheet") ||
     mimeType === "application/vnd.google-apps.spreadsheet"
@@ -171,6 +165,13 @@ export function getGoogleEditorLink(
     mimeType === "application/vnd.google-apps.presentation"
   ) {
     return `https://docs.google.com/presentation/d/${fileId}/edit`;
+  }
+  if (
+    mimeType.includes("document") ||
+    mimeType.includes("wordprocessingml") ||
+    mimeType === "application/vnd.google-apps.document"
+  ) {
+    return `https://docs.google.com/document/d/${fileId}/edit`;
   }
   return null;
 }

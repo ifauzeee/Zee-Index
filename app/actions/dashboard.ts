@@ -21,19 +21,17 @@ export async function getDashboardData(): Promise<DashboardData> {
     throw new Error(t("accessDenied"));
   }
 
-  const [activityLogs, storageDetails] = await Promise.all([
+  const [activityLogs, downloadCount, storageDetails] = await Promise.all([
     db.activityLog.findMany({
       where: { userEmail },
       orderBy: { timestamp: "desc" },
       take: 20,
     }),
+    db.activityLog.count({ where: { userEmail, type: "DOWNLOAD" } }),
     getStorageDetails(),
   ]);
 
   const recentActivity = activityLogs.map(mapDbActivityLog);
-  const downloadCount = activityLogs.filter(
-    (l) => l.type === "DOWNLOAD",
-  ).length;
 
   const usageBytes = storageDetails.usage;
   const usageGb = usageBytes / (1024 * 1024 * 1024);

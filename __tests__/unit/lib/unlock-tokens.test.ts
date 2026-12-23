@@ -21,8 +21,10 @@ import {
   FOLDER_PASSWORD_CACHE_PREFIX,
   isHttpsRequest,
   isLocalUnlockValid,
+  isStreamTokenFor,
   issueFolderToken,
   issueLocalUnlockToken,
+  issueStreamToken,
   readFolderToken,
 } from "@/lib/unlock-tokens";
 
@@ -52,6 +54,15 @@ describe("lib/unlock-tokens", () => {
     memoryCache.deleteByPrefix(FOLDER_PASSWORD_CACHE_PREFIX);
     mockFindUnique.mockResolvedValue(null);
     expect(await readFolderToken(token)).toBeNull();
+  });
+
+  it("opens only the file a stream token was made for", async () => {
+    const token = await issueStreamToken("file-1");
+    expect(await isStreamTokenFor(token, "file-1")).toBe(true);
+    expect(await isStreamTokenFor(token, "file-2")).toBe(false);
+    expect(await readFolderToken(token)).toBeNull();
+    const folderToken = await issueFolderToken("file-1", "hash-1");
+    expect(await isStreamTokenFor(folderToken, "file-1")).toBe(false);
   });
 
   it("rejects other tokens signed with the same key", async () => {

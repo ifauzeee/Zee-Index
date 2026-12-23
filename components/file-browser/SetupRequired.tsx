@@ -9,8 +9,9 @@ import {
   Database,
 } from "lucide-react";
 import { motion, type Variants } from "framer-motion";
-import { useTranslations } from "next-intl";
-import { useRouter, usePathname } from "next/navigation";
+import { useLocale, useTranslations } from "next-intl";
+import { useRouter } from "next/navigation";
+import { useUser } from "@/hooks/useUser";
 
 interface SetupRequiredProps {
   message?: string;
@@ -24,11 +25,9 @@ export default function SetupRequired({
   const t = useTranslations("SetupRequired");
   const isExpired = type === "expired";
   const router = useRouter();
-  const pathname = usePathname();
-  const openSetupPage = () => {
-    const locale = pathname.match(/^\/(en|id)(\/|$)/)?.[1];
-    router.push(`${locale ? `/${locale}` : ""}/setup`);
-  };
+  const locale = useLocale();
+  // Visitors cannot fix the connection, so they only learn that it is down.
+  const isAdmin = useUser()?.role === "ADMIN";
 
   const containerVariants: Variants = {
     hidden: { opacity: 0, y: 12 },
@@ -82,10 +81,14 @@ export default function SetupRequired({
           className="text-center space-y-2 mb-8"
         >
           <h2 className="text-xl font-bold text-foreground">
-            {isExpired ? t("expiredTitle") : t("configTitle")}
+            {!isAdmin
+              ? t("visitorTitle")
+              : isExpired
+                ? t("expiredTitle")
+                : t("configTitle")}
           </h2>
           <p className="text-[13px] text-muted-foreground leading-relaxed px-2">
-            {message || t("defaultMessage")}
+            {isAdmin ? message || t("defaultMessage") : t("visitorMessage")}
           </p>
         </motion.div>
 
@@ -93,17 +96,19 @@ export default function SetupRequired({
           variants={itemVariants}
           className="flex flex-col w-full gap-2.5"
         >
-          <button
-            onClick={openSetupPage}
-            className="group flex items-center justify-center gap-2 h-11 px-6 bg-foreground text-background hover:opacity-90 text-[13px] font-semibold rounded-xl transition-all"
-          >
-            <Settings
-              size={15}
-              className="group-hover:rotate-45 transition-transform"
-            />
-            <span>{t("openSetup")}</span>
-            <ArrowRight size={15} />
-          </button>
+          {isAdmin && (
+            <button
+              onClick={() => router.push(`/${locale}/setup`)}
+              className="group flex items-center justify-center gap-2 h-11 px-6 bg-foreground text-background hover:opacity-90 text-[13px] font-semibold rounded-xl transition-all"
+            >
+              <Settings
+                size={15}
+                className="group-hover:rotate-45 transition-transform"
+              />
+              <span>{t("openSetup")}</span>
+              <ArrowRight size={15} />
+            </button>
+          )}
 
           <button
             onClick={() => window.location.reload()}

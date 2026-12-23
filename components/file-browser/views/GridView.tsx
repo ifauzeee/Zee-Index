@@ -185,7 +185,9 @@ export default function GridView({
                           }
                         }}
                         isAdmin={isAdmin}
-                        onDragStart={(e) => onDragStart(e, file)}
+                        onDragStart={
+                          onDragStart ? (e) => onDragStart(e, file) : undefined
+                        }
                         onFileDrop={onFileDrop}
                         isNavigating={navigatingId === file.id}
                       />

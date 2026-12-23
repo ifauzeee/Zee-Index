@@ -1,7 +1,8 @@
 "use client";
 
 import { useState, useRef } from "react";
-import { Document, Page, pdfjs } from "react-pdf";
+import { Document, Page, Thumbnail, pdfjs } from "react-pdf";
+import { useVirtualizer } from "@tanstack/react-virtual";
 import {
   ChevronLeft,
   ChevronRight,
@@ -13,21 +14,115 @@ import {
   Menu,
   RotateCw,
 } from "lucide-react";
-import { cn } from "@/lib/utils";
+import { cn, triggerDownload } from "@/lib/utils";
 import { useAppStore } from "@/lib/store";
 import { useTranslations } from "next-intl";
-import "react-pdf/dist/esm/Page/AnnotationLayer.css";
-import "react-pdf/dist/esm/Page/TextLayer.css";
+import { logger } from "@/lib/logger";
+import "react-pdf/dist/Page/AnnotationLayer.css";
+import "react-pdf/dist/Page/TextLayer.css";
 
 pdfjs.GlobalWorkerOptions.workerSrc = new URL(
   "pdfjs-dist/build/pdf.worker.min.mjs",
   import.meta.url,
 ).toString();
 
+// Decoders pdf.js loads for scanned pages (JBIG2, fax) and JPEG 2000.
+const WASM_URLS: Record<string, string> = {
+  "jbig2.wasm": new URL(
+    "pdfjs-dist/wasm/jbig2.wasm",
+    import.meta.url,
+  ).toString(),
+  "openjpeg.wasm": new URL(
+    "pdfjs-dist/wasm/openjpeg.wasm",
+    import.meta.url,
+  ).toString(),
+};
+
+// shortcut: CMaps are not bundled, so old Chinese, Japanese or Korean PDFs
+// without embedded fonts can miss characters. Serve pdfjs-dist/cmaps then.
+class BundledDataFactory {
+  async fetch({ filename }: { filename: string }): Promise<Uint8Array> {
+    const url = WASM_URLS[filename];
+    if (!url) throw new Error(`${filename} is not bundled`);
+    const response = await fetch(url);
+    if (!response.ok) throw new Error(`HTTP ${response.status}`);
+    return new Uint8Array(await response.arrayBuffer());
+  }
+}
+
+// Fetch only the parts the visible pages need, 1 MB at a time.
 const pdfLoadOptions = {
   disableAutoFetch: true,
-  disableRange: true,
+  disableStream: true,
+  rangeChunkSize: 1024 * 1024,
+  BinaryDataFactory: BundledDataFactory,
 };
+
+const THUMBNAIL_WIDTH = 200;
+
+function ThumbnailList({
+  numPages,
+  pageNumber,
+  onSelect,
+}: {
+  numPages: number;
+  pageNumber: number;
+  onSelect: (page: number) => void;
+}) {
+  const scrollRef = useRef<HTMLDivElement>(null);
+  // eslint-disable-next-line react-hooks/incompatible-library -- only means the compiler skips this component
+  const virtualizer = useVirtualizer({
+    count: numPages,
+    getScrollElement: () => scrollRef.current,
+    estimateSize: () => 310,
+    overscan: 1,
+    initialOffset: (pageNumber - 1) * 310,
+  });
+
+  return (
+    <div
+      ref={scrollRef}
+      className="w-64 shrink-0 bg-zinc-900 border-r border-white/5 overflow-y-auto p-4 shadow-2xl"
+    >
+      <div
+        className="relative w-full"
+        style={{ height: virtualizer.getTotalSize() }}
+      >
+        {virtualizer.getVirtualItems().map((row) => {
+          const page = row.index + 1;
+          return (
+            <div
+              key={row.key}
+              ref={virtualizer.measureElement}
+              data-index={row.index}
+              className="absolute left-0 top-0 w-full pb-4"
+              style={{ transform: `translateY(${row.start}px)` }}
+            >
+              <div
+                className={cn(
+                  "min-h-32 rounded-lg overflow-hidden border-2 transition-all p-1 bg-zinc-800",
+                  pageNumber === page
+                    ? "border-primary shadow-lg ring-2 ring-primary/20"
+                    : "border-transparent hover:border-white/20",
+                )}
+              >
+                <Thumbnail
+                  pageNumber={page}
+                  width={THUMBNAIL_WIDTH}
+                  loading={null}
+                  onItemClick={() => onSelect(page)}
+                />
+                <div className="text-[10px] text-center mt-1 text-zinc-500 font-mono">
+                  {page}
+                </div>
+              </div>
+            </div>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
 
 interface PDFViewerProps {
   src: string;
@@ -40,34 +135,7 @@ export default function PDFViewer({ src }: PDFViewerProps) {
   const [scale, setScale] = useState(1.0);
   const [rotate, setRotate] = useState(0);
   const [showThumbnails, setShowThumbnails] = useState(false);
-  const [loadError, setLoadError] = useState<string | null>(null);
-  const [useNativeViewer, setUseNativeViewer] = useState(false);
-  const containerRef = useRef<HTMLDivElement>(null);
   const { sharePolicy } = useAppStore();
-
-  function onDocumentLoadSuccess({ numPages }: { numPages: number }) {
-    setNumPages(numPages);
-    setLoadError(null);
-    setUseNativeViewer(false);
-  }
-
-  async function onDocumentLoadError(error: Error) {
-    const message = error.message || "";
-    setLoadError(message);
-    setUseNativeViewer(true);
-
-    if (message.includes("Unexpected server response")) {
-      try {
-        const res = await fetch(src, { method: "HEAD" });
-        if (!res.ok) {
-          const body = await res.json().catch(() => null);
-          if (body?.error) setLoadError(body.error);
-        }
-      } catch {
-        setLoadError(message);
-      }
-    }
-  }
 
   const changePage = (offset: number) => {
     setPageNumber((prev) =>
@@ -75,12 +143,7 @@ export default function PDFViewer({ src }: PDFViewerProps) {
     );
   };
 
-  const handleDownload = () => {
-    const link = document.createElement("a");
-    link.href = src;
-    link.download = "document.pdf";
-    link.click();
-  };
+  const handleDownload = () => triggerDownload(src);
 
   const handleRotate = () => {
     setRotate((prev) => (prev + 90) % 360);
@@ -179,80 +242,56 @@ export default function PDFViewer({ src }: PDFViewerProps) {
         </div>
       </div>
 
-      <div className="flex flex-1 overflow-hidden relative">
-        {showThumbnails && (
-          <div className="w-64 bg-zinc-900 border-r border-white/5 overflow-y-auto p-4 space-y-4 shadow-2xl animate-in slide-in-from-left duration-300">
-            <Document
-              file={src}
-              options={pdfLoadOptions}
-              onLoadSuccess={onDocumentLoadSuccess}
-            >
-              {Array.from(new Array(numPages), (el, index) => (
-                <div
-                  key={`thumb_${index + 1}`}
-                  onClick={() => setPageNumber(index + 1)}
-                  className={cn(
-                    "cursor-pointer rounded-lg overflow-hidden border-2 transition-all p-1 bg-zinc-800",
-                    pageNumber === index + 1
-                      ? "border-primary shadow-lg ring-2 ring-primary/20 scale-95"
-                      : "border-transparent hover:border-white/20",
-                  )}
-                >
-                  <Page
-                    pageNumber={index + 1}
-                    width={200}
-                    renderTextLayer={false}
-                    renderAnnotationLayer={false}
-                  />
-                  <div className="text-[10px] text-center mt-1 text-zinc-500 font-mono">
-                    {index + 1}
-                  </div>
-                </div>
-              ))}
-            </Document>
+      <Document
+        file={src}
+        options={pdfLoadOptions}
+        suspense={false}
+        onLoadSuccess={({ numPages }) => setNumPages(numPages)}
+        onLoadError={(err) =>
+          logger.warn({ err }, "[PDFViewer] Failed to load the document")
+        }
+        loading={
+          <div className="flex w-full flex-col items-center justify-center text-zinc-500 gap-4">
+            <Loader2 className="animate-spin h-10 w-10 text-primary" />
+            <p className="text-sm font-medium animate-pulse">
+              {t("preparingDocument")}
+            </p>
           </div>
+        }
+        error={
+          <div className="flex w-full flex-col items-center justify-center gap-4 text-zinc-300">
+            <p className="text-sm font-medium">{t("loadFailed")}</p>
+            {!sharePolicy?.preventDownload && (
+              <button
+                onClick={handleDownload}
+                className="inline-flex items-center gap-2 rounded-md bg-white px-4 py-2 text-sm font-medium text-zinc-950 transition hover:bg-zinc-200"
+              >
+                <Download size={16} />
+                {t("download")}
+              </button>
+            )}
+          </div>
+        }
+        className="flex min-h-0 flex-1 overflow-hidden relative"
+      >
+        {showThumbnails && numPages && (
+          <ThumbnailList
+            numPages={numPages}
+            pageNumber={pageNumber}
+            onSelect={setPageNumber}
+          />
         )}
 
-        <div
-          ref={containerRef}
-          className="flex-1 overflow-auto bg-zinc-950 flex justify-center p-8 scrollbar-thin scrollbar-thumb-zinc-800 scrollbar-track-transparent relative"
-        >
-          {useNativeViewer ? (
-            <iframe
-              src={src}
-              title="PDF preview"
-              aria-label={loadError || "PDF preview"}
-              className="h-full min-h-[70vh] w-full rounded-lg border border-white/10 bg-white"
-            />
-          ) : (
-            <Document
-              file={src}
-              options={pdfLoadOptions}
-              onLoadSuccess={onDocumentLoadSuccess}
-              onLoadError={onDocumentLoadError}
-              loading={
-                <div className="flex flex-col items-center justify-center h-full text-zinc-500 gap-4">
-                  <Loader2 className="animate-spin h-10 w-10 text-primary" />
-                  <p className="text-sm font-medium animate-pulse">
-                    {t("preparingDocument")}
-                  </p>
-                </div>
-              }
-              className="shadow-2xl"
-            >
-              <Page
-                pageNumber={pageNumber}
-                scale={scale}
-                rotate={rotate}
-                renderTextLayer={true}
-                renderAnnotationLayer={true}
-                className="transition-transform duration-300 ease-out"
-                loading={null}
-              />
-            </Document>
-          )}
+        <div className="flex-1 overflow-auto bg-zinc-950 flex justify-center p-8 scrollbar-thin scrollbar-thumb-zinc-800 scrollbar-track-transparent">
+          <Page
+            pageNumber={pageNumber}
+            scale={scale}
+            rotate={rotate}
+            className="h-fit shadow-2xl transition-transform duration-300 ease-out"
+            loading={null}
+          />
         </div>
-      </div>
+      </Document>
 
       <div className="absolute bottom-6 right-6 flex flex-col gap-2 z-30">
         <button

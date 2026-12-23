@@ -262,7 +262,7 @@ export default function DashboardPage() {
                 <Clock size={16} className="text-muted-foreground" />
                 {t("recentActivity")}
               </h2>
-              {recentActivity.length > 0 && (
+              {user?.role === "ADMIN" && recentActivity.length > 0 && (
                 <button
                   onClick={() => router.push("/admin/audit")}
                   className="text-xs text-primary hover:underline inline-flex items-center gap-1"

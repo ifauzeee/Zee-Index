@@ -11,6 +11,7 @@ import EmptyState from "@/components/file-browser/EmptyState";
 import { Link, SearchX } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useUser } from "@/hooks/useUser";
+import { useFileQuickActions } from "@/hooks/useFileQuickActions";
 
 function SharedCollectionPage() {
   const router = useRouter();
@@ -20,6 +21,7 @@ function SharedCollectionPage() {
   const user = useUser();
   const shareId = params.shareId as string;
   const shareToken = searchParams.get("share_token");
+  const quickActions = useFileQuickActions(shareToken);
   const t = useTranslations("SharedCollectionPage");
 
   const [items, setItems] = useState<DriveFile[]>([]);
@@ -136,14 +138,9 @@ function SharedCollectionPage() {
         <FileList
           files={items}
           onItemClick={handleItemClick}
-          onItemContextMenu={() => {}}
           activeFileId={null}
-          onShareClick={() => {}}
-          onDetailsClick={() => {}}
-          onDownloadClick={() => {}}
+          {...quickActions}
           isAdmin={isAdmin}
-          onDragStart={() => {}}
-          onFileDrop={() => {}}
           navigatingId={null}
         />
       ) : (

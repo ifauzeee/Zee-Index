@@ -220,6 +220,18 @@ describe("lib/utils", () => {
     });
   });
 
+  it.each([
+    ["spreadsheetml.sheet", Sheet, "spreadsheets"],
+    ["presentationml.presentation", Presentation, "presentation"],
+    ["wordprocessingml.document", FileText, "document"],
+  ])("tells Office type %s apart", (type, icon, editor) => {
+    const mimeType = `application/vnd.openxmlformats-officedocument.${type}`;
+    expect(getIcon(mimeType)).toBe(icon);
+    expect(getGoogleEditorLink("1", mimeType)).toContain(
+      `docs.google.com/${editor}/`,
+    );
+  });
+
   describe("getGoogleEditorLink", () => {
     it("generates doc edit link for Google Docs", () => {
       expect(

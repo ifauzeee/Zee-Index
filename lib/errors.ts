@@ -1,5 +1,9 @@
+/** Tells the browser why Drive is unreachable, whatever the message says. */
+export type DriveErrorCode = "DRIVE_SESSION_EXPIRED" | "DRIVE_NOT_CONFIGURED";
+
 export interface ErrorResponsePayload {
   error?: string;
+  code?: DriveErrorCode;
   protected?: boolean;
   folderId?: string;
   isLocalAuthNeeded?: boolean;
@@ -7,6 +11,7 @@ export interface ErrorResponsePayload {
 
 export interface RequestErrorOptions {
   status?: number;
+  code?: DriveErrorCode;
   isProtected?: boolean;
   isLocalAuthNeeded?: boolean;
   folderId?: string;
@@ -15,6 +20,7 @@ export interface RequestErrorOptions {
 
 export class RequestError extends Error {
   status?: number;
+  code?: DriveErrorCode;
   isProtected: boolean;
   isLocalAuthNeeded: boolean;
   folderId?: string;
@@ -23,6 +29,7 @@ export class RequestError extends Error {
     super(message);
     this.name = "RequestError";
     this.status = options.status;
+    this.code = options.code;
     this.isProtected = options.isProtected ?? false;
     this.isLocalAuthNeeded = options.isLocalAuthNeeded ?? false;
     this.folderId = options.folderId;

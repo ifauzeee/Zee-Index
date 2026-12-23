@@ -12,9 +12,12 @@ import { memoryCache } from "@/lib/memory-cache";
 
 const FOLDER_AUDIENCE = "folder";
 const LOCAL_AUDIENCE = "local-storage";
+const STREAM_AUDIENCE = "stream";
 const LOCAL_FOLDER_ID = "local-storage:";
 export const FOLDER_TOKEN_TTL_S = 60 * 60;
 export const LOCAL_TOKEN_TTL_S = 24 * 60 * 60;
+/** Long enough to finish a film in an external player. */
+const STREAM_TOKEN_TTL_S = 6 * 60 * 60;
 
 export const FOLDER_PASSWORD_CACHE_PREFIX = "auth:folder-password:";
 const FOLDER_PASSWORD_CACHE_MS = 10_000;
@@ -65,6 +68,33 @@ export async function readFolderToken(token: string): Promise<string | null> {
       : null;
   } catch {
     return null;
+  }
+}
+
+/**
+ * Opens one file without cookies, for players such as VLC. Only issued after
+ * the full access check of the download service.
+ */
+export async function issueStreamToken(fileId: string): Promise<string> {
+  return new SignJWT({ fileId })
+    .setProtectedHeader({ alg: "HS256" })
+    .setAudience(STREAM_AUDIENCE)
+    .setIssuedAt()
+    .setExpirationTime(`${STREAM_TOKEN_TTL_S}s`)
+    .sign(folderSecret());
+}
+
+export async function isStreamTokenFor(
+  token: string,
+  fileId: string,
+): Promise<boolean> {
+  try {
+    const { payload } = await jwtVerify(token, folderSecret(), {
+      audience: STREAM_AUDIENCE,
+    });
+    return payload.fileId === fileId;
+  } catch {
+    return false;
   }
 }
 

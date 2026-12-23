@@ -7,7 +7,7 @@ import { getIcon, getLanguageFromFilename, triggerDownload } from "@/lib/utils";
 import dynamic from "next/dynamic";
 import { useTranslations } from "next-intl";
 import { OfficeViewer } from "./OfficeViewer";
-import { isDriveId } from "@/lib/drive/ids";
+import { fetchTextPreview } from "@/lib/fetch-text";
 import { logger } from "@/lib/logger";
 const CodeViewer = dynamic(() => import("./CodeViewer"));
 
@@ -71,21 +71,6 @@ export const ImagePreview: React.FC<{ src: string }> = ({ src }) => {
         unoptimized
       />
     </div>
-  );
-};
-
-export const GoogleDrivePreview: React.FC<{ fileId: string }> = ({
-  fileId,
-}) => {
-  const t = useTranslations("Preview");
-
-  return (
-    <iframe
-      src={`https://drive.google.com/file/d/${fileId}/preview`}
-      className="w-full h-full border-0 bg-background"
-      allow="autoplay"
-      title={t("preview")}
-    />
   );
 };
 
@@ -165,13 +150,15 @@ export const CodePreview: React.FC<{ src: string; fileName: string }> = ({
   src,
   fileName,
 }) => {
-  const [content, setContent] = useState<string | null>(null);
+  const t = useTranslations("Preview");
+  const [preview, setPreview] = useState<Awaited<
+    ReturnType<typeof fetchTextPreview>
+  > | null>(null);
   const [isLoading, setIsLoading] = useState(true);
 
   useEffect(() => {
-    fetch(src)
-      .then((res) => res.text())
-      .then(setContent)
+    fetchTextPreview(src)
+      .then(setPreview)
       .catch((err) =>
         logger.error({ err }, "[CodePreview] Failed to fetch content"),
       )
@@ -179,14 +166,26 @@ export const CodePreview: React.FC<{ src: string; fileName: string }> = ({
   }, [src]);
 
   if (isLoading) return <LoadingPreview />;
+  if (!preview) {
+    return (
+      <p className="flex h-full items-center justify-center text-sm text-muted-foreground">
+        {t("loadFailed")}
+      </p>
+    );
+  }
   const language = getLanguageFromFilename(fileName);
   return (
-    <div className="h-full w-full overflow-hidden bg-[#1e1e1e]">
+    <div className="flex h-full w-full flex-col overflow-hidden bg-[#1e1e1e]">
+      {preview.truncated && (
+        <p className="shrink-0 px-4 py-2 text-xs text-amber-300">
+          {t("truncated")}
+        </p>
+      )}
       <CodeViewer
-        content={content || ""}
+        content={preview.text}
         language={language}
         fileName={fileName}
-        className="h-full rounded-none border-0"
+        className="min-h-0 flex-1 rounded-none border-0"
       />
     </div>
   );
@@ -201,7 +200,6 @@ export const DefaultPreview: React.FC<{
 }> = ({ fileId, mimeType, fileName, downloadUrl, previewUrl }) => {
   const IconComponent = getIcon(mimeType);
   const t = useTranslations("Preview");
-  const isGoogleDriveFile = isDriveId(fileId);
   const isNativePdf = mimeType === "application/pdf";
   const isWorkspacePdfPreview = [
     "application/vnd.google-apps.document",
@@ -209,10 +207,6 @@ export const DefaultPreview: React.FC<{
     "application/vnd.google-apps.presentation",
     "application/vnd.google-apps.drawing",
   ].includes(mimeType);
-
-  if (isNativePdf && isGoogleDriveFile) {
-    return <GoogleDrivePreview fileId={fileId} />;
-  }
 
   if (isNativePdf || isWorkspacePdfPreview) {
     return <PDFViewer src={previewUrl || downloadUrl} />;

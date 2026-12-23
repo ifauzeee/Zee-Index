@@ -4,6 +4,8 @@ import { createPublicRoute } from "@/lib/api-middleware";
 import { searchTMDB } from "@/lib/tmdb";
 import { cleanMediaTitle } from "@/lib/utils";
 
+const EPISODE_PATTERN = /\bS\d{1,2}[ ._-]?E\d{1,3}\b/i;
+
 export const GET = createPublicRoute(
   async ({ request }) => {
     const { searchParams } = new URL(request.url);
@@ -18,6 +20,11 @@ export const GET = createPublicRoute(
 
     try {
       const { title, year } = cleanMediaTitle(filename);
+      // Only names that look like a film or an episode leave the server, so
+      // the names of private videos are not sent to TMDB.
+      if (!year && !EPISODE_PATTERN.test(filename)) {
+        return NextResponse.json(null);
+      }
       const metadata = await searchTMDB(title, year);
 
       return NextResponse.json(metadata);

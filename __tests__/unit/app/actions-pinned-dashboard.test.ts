@@ -17,7 +17,12 @@ vi.mock("@/lib/kv", () => ({
   kv: { smembers: mocks.smembers, srem: vi.fn() },
 }));
 vi.mock("@/lib/db", () => ({
-  db: { activityLog: { findMany: vi.fn().mockResolvedValue([]) } },
+  db: {
+    activityLog: {
+      findMany: vi.fn().mockResolvedValue([]),
+      count: vi.fn().mockResolvedValue(57),
+    },
+  },
 }));
 vi.mock("@/lib/activityLogger", () => ({ mapDbActivityLog: vi.fn() }));
 vi.mock("@/lib/drive", () => ({
@@ -68,7 +73,7 @@ describe("getDashboardData", () => {
     });
 
     await expect(getDashboardData()).resolves.toMatchObject({
-      downloadCount: 0,
+      downloadCount: 57,
     });
   });
 });
