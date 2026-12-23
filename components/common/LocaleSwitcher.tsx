@@ -25,7 +25,7 @@ export default function LocaleSwitcher() {
   const setLocale = (nextLocale: string) => {
     const segments = pathname.split("/");
     segments[1] = nextLocale;
-    const newPath = segments.join("/");
+    const newPath = segments.join("/") + window.location.search;
 
     startTransition(() => {
       router.replace(newPath);
