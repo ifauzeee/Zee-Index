@@ -6,7 +6,7 @@ import {
   createRateLimitResponse,
   type RateLimitType,
 } from "@/lib/ratelimit";
-import { validateApiKey } from "@/lib/api-key";
+import { validateApiKey, type ApiKeyData } from "@/lib/api-key";
 import { ERROR_MESSAGES, SWAGGER_UI_CDN } from "@/lib/constants";
 import { isAppConfigured } from "@/lib/config";
 import { announceSetupToken } from "@/lib/setup-token";
@@ -170,6 +170,27 @@ function withApiKeyHeadersStripped(request: NextRequest): NextRequest {
   return new NextRequest(request, { headers });
 }
 
+/**
+ * The valid API key sent with the request, or null. Keys are 64-char hex
+ * strings (two UUIDs without hyphens). The strict format check keeps other
+ * tokens away from the higher API_KEY rate-limit tier.
+ */
+async function readApiKey(request: NextRequest): Promise<ApiKeyData | null> {
+  const rawKey = request.headers
+    .get("Authorization")
+    ?.match(/^Bearer ([0-9a-f]{64})$/i)?.[1];
+  return rawKey ? validateApiKey(rawKey) : null;
+}
+
+function withApiKeyHeaders(request: NextRequest, apiKey: ApiKeyData): Headers {
+  const headers = new Headers(request.headers);
+  headers.set("x-auth-method", "api-key");
+  headers.set("x-api-key-id", apiKey.id);
+  headers.set("x-api-key-name", apiKey.name);
+  headers.set("x-api-key-permissions", apiKey.permissions.join(","));
+  return headers;
+}
+
 function applyCsp(request: NextRequest, response: Response): Response {
   const nonce = createNonce();
   const contentSecurityPolicy = createContentSecurityPolicy(nonce);
@@ -218,6 +239,12 @@ export default async function proxy(request: NextRequest) {
     // The early exit forwards request headers through applyCsp, so forged
     // API key headers must be stripped before the signature check too.
     request = withApiKeyHeadersStripped(request);
+    const apiKey = await readApiKey(request);
+    if (apiKey) {
+      request = new NextRequest(request, {
+        headers: withApiKeyHeaders(request, apiKey),
+      });
+    }
     const signatureError = await validateDownloadTokenSignature(request);
     if (signatureError) {
       return applyCsp(request, signatureError);
@@ -241,29 +268,12 @@ export default async function proxy(request: NextRequest) {
   let apiKeyRequestOverride: NextResponse | null = null;
 
   if (isApi) {
-    const authHeader = request.headers.get("Authorization");
-    if (authHeader?.startsWith("Bearer ")) {
-      const rawKey = authHeader.slice(7);
-      // API keys are 64-char hex strings (two concatenated UUIDs with hyphens removed).
-      // Strict format check prevents malformed tokens from obtaining the higher
-      // API_KEY rate-limit tier (1000/min vs 500/min for regular API requests).
-      if (/^[0-9a-f]{64}$/i.test(rawKey)) {
-        const apiKeyData = await validateApiKey(rawKey);
-        if (apiKeyData) {
-          isApiKeyRequest = true;
-          const requestHeaders = new Headers(request.headers);
-          requestHeaders.set("x-auth-method", "api-key");
-          requestHeaders.set("x-api-key-id", apiKeyData.id);
-          requestHeaders.set("x-api-key-name", apiKeyData.name);
-          requestHeaders.set(
-            "x-api-key-permissions",
-            apiKeyData.permissions.join(","),
-          );
-          apiKeyRequestOverride = NextResponse.next({
-            request: { headers: requestHeaders },
-          });
-        }
-      }
+    const apiKey = await readApiKey(request);
+    if (apiKey) {
+      isApiKeyRequest = true;
+      apiKeyRequestOverride = NextResponse.next({
+        request: { headers: withApiKeyHeaders(request, apiKey) },
+      });
     }
 
     // Rate limiting: API key requests use API_KEY tier with key ID as identifier;

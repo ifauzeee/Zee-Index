@@ -133,7 +133,13 @@ Created in **Admin → API keys** (`/admin/api-keys`).
 - Requests with a key get their own rate-limit tier (`API_KEY`, 1000 per minute per key).
 - Header values like `x-api-key-*` or `x-auth-method` sent by clients are removed before the request reaches a route.
 
-**Current scope.** A key replaces the session for **public** endpoints. It gets the same view as an anonymous visitor (no protected folders), with its own rate limit. `/api/download` additionally requires the `files:read` permission. Routes that need a signed-in role (user, editor, admin) still require a session, so a key cannot be used to upload, change settings or manage users yet.
+**Current scope.**
+
+- Public endpoints: a key gets the same view as an anonymous visitor (no protected folders), with its own rate limit. `/api/download` additionally requires `files:read`.
+- Editor endpoints (upload, rename, move, update): the key needs `files:write`. It acts as an editor without an email, so it cannot change items in protected folders.
+- Admin endpoints: the key needs `*`. **A `*` key can do everything an admin can**, including managing users and creating other keys. Give it an expiry date and keep it secret.
+- Endpoints for a signed-in user (profile, 2FA, favorites) never accept a key.
+- `search` and `download` are stored but not checked by any route yet.
 
 ## Rate limits
 

@@ -332,6 +332,31 @@ describe("middleware share_token flow", () => {
     ).toBeNull();
   });
 
+  it("accepts a valid API key on /api/download and rejects an unknown one", async () => {
+    anonymous();
+    mockJwtVerify.mockRejectedValue(new Error("not a JWT"));
+    const download = () =>
+      middleware(
+        new NextRequest("http://localhost:3000/api/download?fileId=file1", {
+          headers: { authorization: `Bearer ${"a".repeat(64)}` },
+        }),
+      );
+
+    mockValidateApiKey.mockResolvedValue({
+      id: "k1",
+      name: "CI",
+      permissions: ["files:read"],
+    });
+    const accepted = await download();
+    expect(accepted.status).toBe(200);
+    expect(accepted.headers.get("x-middleware-request-x-auth-method")).toBe(
+      "api-key",
+    );
+
+    mockValidateApiKey.mockResolvedValue(null);
+    expect((await download()).status).toBe(401);
+  });
+
   it("strips forged API key headers on the /api/health skip path", async () => {
     anonymous();
     const request = new NextRequest("http://localhost:3000/api/health", {

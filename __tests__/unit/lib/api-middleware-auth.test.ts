@@ -9,9 +9,12 @@ import {
   isAuthorized,
 } from "@/lib/api-middleware";
 
-const { mockAuth } = vi.hoisted(() => ({
+const { mockAuth, mockValidateApiKey } = vi.hoisted(() => ({
   mockAuth: vi.fn(),
+  mockValidateApiKey: vi.fn(),
 }));
+
+vi.mock("@/lib/api-key", () => ({ validateApiKey: mockValidateApiKey }));
 
 vi.mock("@/auth", () => ({
   auth: mockAuth,
@@ -189,5 +192,73 @@ describe("createRouteHandler 2FA", () => {
 
     expect(response.status).toBe(200);
     expect(mockAuth).not.toHaveBeenCalled();
+  });
+});
+
+describe("createRouteHandler API keys", () => {
+  const rawKey = "a".repeat(64);
+  const ok = async () => NextResponse.json({ ok: true });
+
+  function keyRequest() {
+    return new NextRequest("http://localhost:3000/api/files/rename", {
+      headers: {
+        authorization: `Bearer ${rawKey}`,
+        "x-auth-method": "api-key",
+        // Never trusted: the permissions come from the key itself.
+        "x-api-key-permissions": "*",
+      },
+    });
+  }
+
+  function withPermissions(...permissions: string[]) {
+    mockValidateApiKey.mockResolvedValue({ id: "k1", name: "CI", permissions });
+  }
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    mockAuth.mockResolvedValue(null);
+  });
+
+  it("accepts a key with the permission the route declares", async () => {
+    withPermissions("files:write");
+
+    const response = await createEditorRoute(async ({ session }) =>
+      NextResponse.json(session.user),
+    )(keyRequest());
+
+    expect(response.status).toBe(200);
+    // Never ADMIN here: folder restrictions must still apply to the key.
+    expect(await response.json()).toEqual({
+      name: "CI",
+      role: "EDITOR",
+      isGuest: false,
+    });
+    expect(mockValidateApiKey).toHaveBeenCalledWith(rawKey);
+  });
+
+  it("rejects a key without the permission", async () => {
+    withPermissions("files:read", "files:write");
+
+    expect((await createAdminRoute(ok)(keyRequest())).status).toBe(403);
+    withPermissions("files:read");
+    expect((await createEditorRoute(ok)(keyRequest())).status).toBe(403);
+  });
+
+  it("allows full-access keys on admin routes", async () => {
+    withPermissions("*");
+
+    expect((await createAdminRoute(ok)(keyRequest())).status).toBe(200);
+  });
+
+  it("rejects keys on session routes that declare no permission", async () => {
+    withPermissions("*");
+
+    expect((await createUserRoute(ok)(keyRequest())).status).toBe(401);
+  });
+
+  it("does not trust the headers when the key itself is invalid", async () => {
+    mockValidateApiKey.mockResolvedValue(null);
+
+    expect((await createAdminRoute(ok)(keyRequest())).status).toBe(401);
   });
 });

@@ -204,7 +204,11 @@ export async function validateDownloadRequest(request: NextRequest): Promise<{
   }
 
   if (userRole !== "ADMIN") {
-    const authHeader = request.headers.get("Authorization");
+    // An API key is not a folder token; it was already checked in proxy.ts.
+    const authHeader =
+      request.headers.get("x-auth-method") === "api-key"
+        ? null
+        : request.headers.get("Authorization");
     const token = authHeader?.split(" ")[1] || accessTokenParam;
     const folderTokenIds: string[] = [];
 
