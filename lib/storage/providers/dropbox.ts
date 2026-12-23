@@ -12,6 +12,7 @@ import { logger } from "@/lib/logger";
 import { posix } from "path";
 
 const ID_PREFIX = "dropbox:";
+const UPLOAD_SESSION_IDLE_MS = 15 * 60 * 1000;
 
 function basename(path: string): string {
   return posix.basename(path);
@@ -158,11 +159,9 @@ export class DropboxStorageProvider implements StorageProvider {
   ): Promise<ProviderDownload | null> {
     const remotePath = this.toRemotePath(fileId);
     try {
-      let token = this.auth.getAccessToken();
-      if (!token) {
-        await this.auth.refreshAccessToken();
-        token = this.auth.getAccessToken();
-      }
+      // Refreshes a token that is missing or expires within five minutes.
+      await this.auth.checkAndRefreshAccessToken();
+      const token = this.auth.getAccessToken();
       if (!token) {
         logger.error({ fileId }, "[Dropbox] no access token available");
         return null;
@@ -293,18 +292,32 @@ export class DropboxStorageProvider implements StorageProvider {
     }
   }
 
-  // ponytail: single-process session map; sessions leak on upload abort and are
-  // lost on restart (Dropbox sessions expire after 7 days anyway, their own
-  // cleanup). Not worth a DB table until multi-instance deployment.
+  // shortcut: sessions live in this process and are lost on restart; move them
+  // to the database once the app runs as more than one instance.
   private sessions = new Map<
     string,
-    { sessionId: string; offset: number; remotePath: string }
+    {
+      sessionId: string;
+      offset: number;
+      remotePath: string;
+      touchedAt: number;
+    }
   >();
+
+  /** Forget cancelled uploads; Dropbox expires its own side after 7 days. */
+  private dropIdleSessions(now: number): void {
+    for (const [token, session] of this.sessions) {
+      if (now - session.touchedAt > UPLOAD_SESSION_IDLE_MS) {
+        this.sessions.delete(token);
+      }
+    }
+  }
 
   async startUploadSession(
     parentId: string,
     fileName: string,
   ): Promise<string> {
+    this.dropIdleSessions(Date.now());
     const parentPath =
       parentId === this.rootId
         ? this.basePath || ""
@@ -324,6 +337,7 @@ export class DropboxStorageProvider implements StorageProvider {
         sessionId: res.result.session_id,
         offset: 0,
         remotePath,
+        touchedAt: Date.now(),
       });
       return token;
     } catch (err) {
@@ -343,6 +357,7 @@ export class DropboxStorageProvider implements StorageProvider {
         400,
       );
     }
+    session.touchedAt = Date.now();
     return session;
   }
 

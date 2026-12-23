@@ -45,6 +45,22 @@ describe("DropboxStorageProvider", () => {
     ).rejects.toThrow("expired token");
   });
 
+  it("forgets an upload that went idle", async () => {
+    vi.useFakeTimers();
+    client.filesUploadSessionStart.mockResolvedValue({
+      result: { session_id: "s" },
+    });
+    const provider = new DropboxStorageProvider();
+    const cancelled = await provider.startUploadSession("dropbox:", "a.txt");
+    vi.advanceTimersByTime(16 * 60 * 1000);
+    await provider.startUploadSession("dropbox:", "b.txt");
+    vi.useRealTimers();
+
+    await expect(
+      provider.finishUploadSession(cancelled, new ArrayBuffer(1)),
+    ).rejects.toThrow("not found or expired");
+  });
+
   it("never overwrites a file on upload", async () => {
     client.filesUploadSessionStart.mockResolvedValue({
       result: { session_id: "s" },
