@@ -47,7 +47,7 @@ export const POST = createAdminRoute(
         memoryCache.delete(`auth:access:${folderId}:${email}`);
         await invalidateSearchCache();
 
-        void logActivity("ADMIN_ADDED", {
+        void logActivity("USER_ACCESS_GRANTED", {
           itemName: requestData.folderName,
           userEmail: session.user?.email,
           targetUser: requestData.email,
