@@ -6,10 +6,11 @@ import {
   createRateLimitResponse,
   type RateLimitType,
 } from "@/lib/ratelimit";
-import { validateApiKey, type ApiKeyData } from "@/lib/api-key";
+import { validateApiKey } from "@/lib/api-key";
 import { ERROR_MESSAGES, SWAGGER_UI_CDN } from "@/lib/constants";
 import { isAppConfigured } from "@/lib/config";
 import { announceSetupToken } from "@/lib/setup-token";
+import type { ApiKeyData } from "@/lib/api-key";
 import {
   validateShareToken,
   validateFolderToken,
