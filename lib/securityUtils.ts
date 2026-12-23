@@ -8,6 +8,7 @@ import {
 import { hasUserAccess } from "@/lib/auth";
 import { getPrivateFolderIds } from "@/lib/utils";
 import { logger } from "@/lib/logger";
+import { RequestError } from "@/lib/errors";
 import { memoryCache } from "@/lib/memory-cache";
 import { getRootFolderId } from "@/lib/config";
 import { kv } from "@/lib/kv";
@@ -202,8 +203,14 @@ export async function getProtectedFolderIdsCached(): Promise<string[]> {
     }
     return cachedProtectedIds;
   } catch (e) {
-    logger.error({ err: e }, "Failed to fetch restricted IDs");
-    return cachedProtectedIds || [];
+    logger.error({ err: e }, "Failed to fetch protected folder ids");
+    if (cachedProtectedIds) return cachedProtectedIds;
+    // Without the list nobody can tell which folders have a password. An
+    // empty answer would open all of them, so refuse the request instead.
+    throw new RequestError("Access check is temporarily unavailable.", {
+      status: 503,
+      cause: e,
+    });
   }
 }
 
@@ -230,19 +237,12 @@ async function getRestrictedIds(): Promise<string[]> {
     return cachedRestrictedIds;
   }
 
-  try {
-    const protectedIds = await getProtectedFolderIdsCached();
-    const envPrivateIds = getPrivateFolderIds();
-
-    cachedRestrictedIds = Array.from(
-      new Set([...protectedIds, ...envPrivateIds]),
-    );
-    lastRestrictedUpdate = now;
-    return cachedRestrictedIds;
-  } catch (e) {
-    logger.error({ err: e }, "Failed to fetch restricted IDs");
-    return cachedRestrictedIds || [];
-  }
+  const protectedIds = await getProtectedFolderIdsCached();
+  cachedRestrictedIds = Array.from(
+    new Set([...protectedIds, ...getPrivateFolderIds()]),
+  );
+  lastRestrictedUpdate = now;
+  return cachedRestrictedIds;
 }
 
 /**
