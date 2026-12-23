@@ -13,11 +13,13 @@ import EmptyState from "@/components/file-browser/EmptyState";
 import { useTranslations } from "next-intl";
 import { useFavoritesQuery } from "@/hooks/useFavorites";
 import { useUser } from "@/hooks/useUser";
+import { useFileQuickActions } from "@/hooks/useFileQuickActions";
 
 export default function FavoritesPage() {
   const router = useRouter();
   const addToast = useAppStore((state) => state.addToast);
   const user = useUser();
+  const quickActions = useFileQuickActions();
   const t = useTranslations("FavoritesPage");
 
   const { data: favoriteFiles = [], isLoading, error } = useFavoritesQuery();
@@ -101,14 +103,9 @@ export default function FavoritesPage() {
         <FileList
           files={favoriteFiles.map((f) => ({ ...f, isFavorite: true }))}
           onItemClick={handleItemClick}
-          onItemContextMenu={() => {}}
           activeFileId={null}
-          onShareClick={() => {}}
-          onDetailsClick={() => {}}
-          onDownloadClick={() => {}}
+          {...quickActions}
           isAdmin={false}
-          onDragStart={() => {}}
-          onFileDrop={() => {}}
           navigatingId={null}
         />
       ) : (

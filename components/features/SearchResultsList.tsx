@@ -13,6 +13,7 @@ import EmptyState from "@/components/file-browser/EmptyState";
 import { SearchX } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useUser } from "@/hooks/useUser";
+import { useFileQuickActions } from "@/hooks/useFileQuickActions";
 
 export default function SearchResultsList() {
   const router = useRouter();
@@ -29,6 +30,7 @@ export default function SearchResultsList() {
   const hasCriteria = !!searchTerm || !!filterQuery;
   const { shareToken, addToast, currentFolderId } = useAppStore();
   const user = useUser();
+  const quickActions = useFileQuickActions(shareToken);
   const t = useTranslations("SearchResultsList");
 
   const {
@@ -135,14 +137,9 @@ export default function SearchResultsList() {
         <FileList
           files={results}
           onItemClick={handleItemClick}
-          onItemContextMenu={() => {}}
           activeFileId={null}
-          onShareClick={() => {}}
-          onDetailsClick={() => {}}
-          onDownloadClick={() => {}}
+          {...quickActions}
           isAdmin={isAdmin}
-          onDragStart={() => {}}
-          onFileDrop={() => {}}
           navigatingId={null}
         />
       ) : (

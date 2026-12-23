@@ -4,6 +4,7 @@ import React from "react";
 import { Share2, Download, Star, Info, MoreVertical } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { cn } from "@/lib/utils";
+import { useAppStore } from "@/lib/store";
 import type { FileBrowserActionEvent, BrowserFile } from "./views/types";
 
 interface FileItemActionsProps {
@@ -13,11 +14,11 @@ interface FileItemActionsProps {
   isBulkMode: boolean;
   uploadStatus?: "uploading" | "error" | "success";
   compactClass?: boolean;
-  onShare: (e: FileBrowserActionEvent) => void;
-  onDownload: (e: FileBrowserActionEvent) => void;
+  onShare?: (e: FileBrowserActionEvent, file: BrowserFile) => void;
+  onDownload?: (e: FileBrowserActionEvent, file: BrowserFile) => void;
   onToggleFavorite?: (e: FileBrowserActionEvent, file: BrowserFile) => void;
-  onShowDetails: (e: FileBrowserActionEvent) => void;
-  onContextMenu: (
+  onShowDetails?: (e: FileBrowserActionEvent, file: BrowserFile) => void;
+  onContextMenu?: (
     event: { clientX: number; clientY: number },
     file: BrowserFile,
   ) => void;
@@ -41,6 +42,7 @@ const FileItemActions: React.FC<FileItemActionsProps> = ({
   toggleSelection,
 }) => {
   const t = useTranslations("FileItem");
+  const sharePolicy = useAppStore((state) => state.sharePolicy);
   const isUploading = uploadStatus === "uploading";
 
   const createActionEvent = (
@@ -55,7 +57,7 @@ const FileItemActions: React.FC<FileItemActionsProps> = ({
     e.preventDefault();
     e.stopPropagation();
     const rect = (e.currentTarget as Element).getBoundingClientRect();
-    onContextMenu({ clientX: rect.left, clientY: rect.bottom + 5 }, file);
+    onContextMenu?.({ clientX: rect.left, clientY: rect.bottom + 5 }, file);
   };
 
   return (
@@ -67,12 +69,12 @@ const FileItemActions: React.FC<FileItemActionsProps> = ({
             compactClass && "scale-90 origin-right",
           )}
         >
-          {isAdmin && (
+          {isAdmin && onShare && (
             <button
               onClick={(e) => {
                 e.preventDefault();
                 e.stopPropagation();
-                onShare(createActionEvent(e));
+                onShare(createActionEvent(e), file);
               }}
               title={t("share")}
               aria-label={t("share")}
@@ -81,12 +83,12 @@ const FileItemActions: React.FC<FileItemActionsProps> = ({
               <Share2 size={16} />
             </button>
           )}
-          {!file.isFolder && (
+          {onDownload && !file.isFolder && !sharePolicy?.preventDownload && (
             <button
               onClick={(e) => {
                 e.preventDefault();
                 e.stopPropagation();
-                onDownload(createActionEvent(e));
+                onDownload(createActionEvent(e), file);
               }}
               title={t("download")}
               aria-label={t("download")}
@@ -118,22 +120,24 @@ const FileItemActions: React.FC<FileItemActionsProps> = ({
               }
             />
           </button>
-          <button
-            onClick={(e) => {
-              e.preventDefault();
-              e.stopPropagation();
-              onShowDetails(createActionEvent(e));
-            }}
-            title={t("viewDetails")}
-            aria-label={t("viewDetails")}
-            className="p-2 rounded-full hover:bg-muted select-none"
-          >
-            <Info size={16} />
-          </button>
+          {onShowDetails && (
+            <button
+              onClick={(e) => {
+                e.preventDefault();
+                e.stopPropagation();
+                onShowDetails(createActionEvent(e), file);
+              }}
+              title={t("viewDetails")}
+              aria-label={t("viewDetails")}
+              className="p-2 rounded-full hover:bg-muted select-none"
+            >
+              <Info size={16} />
+            </button>
+          )}
         </div>
       )}
 
-      {!isUploading && !isBulkMode && (
+      {onContextMenu && !isUploading && !isBulkMode && (
         <button
           onClick={handleMenuClick}
           className={cn(

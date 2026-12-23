@@ -136,16 +136,16 @@ export default function ListView({
                 <FileItem
                   file={file}
                   onClick={(e) => onItemClick(file, e)}
-                  onContextMenu={(event) => onItemContextMenu(event, file)}
+                  onContextMenu={onItemContextMenu}
                   isSelected={selectedFiles.some((f) => f.id === file.id)}
                   isActive={!isBulkMode && activeFileId === file.id}
                   isBulkMode={isBulkMode}
-                  onShare={(e) => onShareClick(e, file)}
-                  onShowDetails={(e) => onDetailsClick(e, file)}
-                  onDownload={(e) => onDownloadClick(e, file)}
+                  onShare={onShareClick}
+                  onShowDetails={onDetailsClick}
+                  onDownload={onDownloadClick}
                   onToggleFavorite={(e) => onToggleFavorite?.(e, file)}
                   isAdmin={isAdmin}
-                  onDragStart={(e) => onDragStart(e, file)}
+                  onDragStart={onDragStart}
                   onFileDrop={onFileDrop}
                   onMouseEnter={() => {
                     if (onPrefetchItem && !file.uploadStatus) {

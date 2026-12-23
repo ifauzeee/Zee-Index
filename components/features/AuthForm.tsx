@@ -16,6 +16,8 @@ import { useTranslations } from "next-intl";
 import { getErrorMessage } from "@/lib/errors";
 import { useUser } from "@/hooks/useUser";
 
+const ACCESS_POLL_LIMIT_MS = 5 * 60 * 1000;
+
 interface AuthFormProps {
   folderId?: string;
   folderName: string;
@@ -35,6 +37,7 @@ export default function AuthForm({
   const [isRequesting, setIsRequesting] = useState(false);
   const [requestSent, setRequestSent] = useState(false);
   const [refreshCountdown, setRefreshCountdown] = useState(5);
+  const [isPolling, setIsPolling] = useState(false);
   const t = useTranslations("AuthForm");
 
   const handleSubmit = (e: React.FormEvent) => {
@@ -58,6 +61,7 @@ export default function AuthForm({
       if (!res.ok) throw new Error(data.error);
 
       setRequestSent(true);
+      setIsPolling(true);
       setRefreshCountdown(5);
       addToast({
         message: t("accessRequestSuccess"),
@@ -78,7 +82,8 @@ export default function AuthForm({
   };
 
   useEffect(() => {
-    if (!requestSent || !folderId) return;
+    if (!isPolling || !folderId) return;
+    const startedAt = Date.now();
 
     const checkAccess = async () => {
       try {
@@ -98,6 +103,11 @@ export default function AuthForm({
     };
 
     const interval = setInterval(() => {
+      if (Date.now() - startedAt > ACCESS_POLL_LIMIT_MS) {
+        setIsPolling(false);
+        return;
+      }
+      if (document.hidden) return;
       setRefreshCountdown((previous) => {
         if (previous <= 1) {
           void checkAccess();
@@ -109,7 +119,7 @@ export default function AuthForm({
     }, 1000);
 
     return () => clearInterval(interval);
-  }, [requestSent, folderId, addToast, t]);
+  }, [isPolling, folderId, addToast, t]);
 
   const isLoggedIn = user && !user.isGuest;
 
@@ -211,9 +221,11 @@ export default function AuthForm({
                 <p className="text-xs text-muted-foreground mt-1 animate-pulse">
                   {t("waitingApproval")}
                 </p>
-                <p className="text-xs text-muted-foreground/80">
-                  {t("autoRefreshCountdown", { seconds: refreshCountdown })}
-                </p>
+                {isPolling && (
+                  <p className="text-xs text-muted-foreground/80">
+                    {t("autoRefreshCountdown", { seconds: refreshCountdown })}
+                  </p>
+                )}
               </div>
             ) : (
               <button

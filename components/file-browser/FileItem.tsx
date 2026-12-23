@@ -12,23 +12,25 @@ import type {
 import FileItemThumbnail from "@/components/file-browser/FileItemThumbnail";
 import FileItemActions from "@/components/file-browser/FileItemActions";
 
+type FileAction = (e: FileBrowserActionEvent, file: BrowserFile) => void;
+
 interface FileItemProps {
   file: BrowserFile;
   onClick: (e: FileBrowserActionEvent) => void;
-  onContextMenu: (
+  onContextMenu?: (
     event: { clientX: number; clientY: number },
-    file: DriveFile,
+    file: BrowserFile,
   ) => void;
   isSelected: boolean;
   isActive: boolean;
   isBulkMode: boolean;
-  onShare: (e: FileBrowserActionEvent) => void;
-  onShowDetails: (e: FileBrowserActionEvent) => void;
-  onDownload: (e: FileBrowserActionEvent) => void;
+  onShare?: FileAction;
+  onShowDetails?: FileAction;
+  onDownload?: FileAction;
   onToggleFavorite?: (e: FileBrowserActionEvent, file: DriveFile) => void;
   isAdmin: boolean;
-  onDragStart: (e: React.DragEvent) => void;
-  onFileDrop: (e: React.DragEvent, targetFolder: DriveFile) => void;
+  onDragStart?: (e: React.DragEvent, file: BrowserFile) => void;
+  onFileDrop?: (e: React.DragEvent, targetFolder: DriveFile) => void;
   onMouseEnter?: () => void;
   density?: "comfortable" | "compact";
   isShared?: boolean;
@@ -87,6 +89,7 @@ function FileItem({
   }, [file.thumbnailLink, view]);
 
   const handleContextMenuEvent = (e: React.MouseEvent) => {
+    if (!onContextMenu) return;
     e.preventDefault();
     e.stopPropagation();
     onContextMenu({ clientX: e.clientX, clientY: e.clientY }, file);
@@ -122,7 +125,7 @@ function FileItem({
   };
 
   const handleDragOver = (e: React.DragEvent) => {
-    if (file.isFolder && isAdmin && !uploadStatus) {
+    if (onFileDrop && file.isFolder && isAdmin && !uploadStatus) {
       e.preventDefault();
       e.stopPropagation();
       setIsDragOver(true);
@@ -137,7 +140,7 @@ function FileItem({
   };
 
   const handleDrop = (e: React.DragEvent) => {
-    if (file.isFolder && isAdmin && !uploadStatus) {
+    if (onFileDrop && file.isFolder && isAdmin && !uploadStatus) {
       e.preventDefault();
       e.stopPropagation();
       setIsDragOver(false);
@@ -152,7 +155,7 @@ function FileItem({
   const isUploading = uploadStatus === "uploading";
   const isError = uploadStatus === "error";
 
-  const canDrag = isAdmin && !isUploading && isDesktop;
+  const canDrag = !!onDragStart && isAdmin && !isUploading && isDesktop;
 
   return (
     <motion.div
@@ -202,7 +205,7 @@ function FileItem({
         }}
         onContextMenu={!isUploading ? handleContextMenuEvent : undefined}
         draggable={canDrag}
-        onDragStart={onDragStart}
+        onDragStart={(e) => onDragStart?.(e, file)}
         onDragOver={handleDragOver}
         onDragLeave={handleDragLeave}
         onDrop={handleDrop}

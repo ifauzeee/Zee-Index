@@ -15,7 +15,10 @@ export default function PinnedSection() {
   const t = useTranslations("PinnedSection");
   const rootId = process.env.NEXT_PUBLIC_ROOT_FOLDER_ID;
 
-  const isRoot = !currentFolderId || currentFolderId === rootId;
+  const isRoot =
+    !currentFolderId ||
+    currentFolderId === rootId ||
+    currentFolderId === "virtual-root";
 
   if (!isRoot) return null;
 
