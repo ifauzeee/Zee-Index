@@ -4,17 +4,25 @@ export const dynamic = "force-dynamic";
 import { NextResponse } from "next/server";
 import { createAdminRoute } from "@/lib/api-middleware";
 import { db } from "@/lib/db";
-import { kv } from "@/lib/kv";
 import { Prisma } from "@prisma/client";
+import { MAX_SHARE_SECONDS, shareMaxUsesSchema } from "@/lib/link-payloads";
 import { z } from "zod";
 
 const shareUpdateRequestSchema = z.object({
   loginRequired: z.boolean().optional(),
-  maxUses: z.number().nullable().optional(),
+  maxUses: shareMaxUsesSchema.nullable().optional(),
   preventDownload: z.boolean().optional(),
   hasWatermark: z.boolean().optional(),
   watermarkText: z.string().nullable().optional(),
-  expiresAt: z.string().datetime().optional(),
+  expiresAt: z
+    .string()
+    .datetime()
+    .refine(
+      (value) =>
+        new Date(value).getTime() <= Date.now() + MAX_SHARE_SECONDS * 1000,
+      "A link can last 365 days at most.",
+    )
+    .optional(),
 });
 
 export const PATCH = createAdminRoute(
@@ -55,32 +63,6 @@ export const PATCH = createAdminRoute(
         where: { id: shareId },
         data: updateData,
       });
-
-      // Update Redis settings
-      const newExpiresAt = updated.expiresAt;
-      const expiresInSeconds = Math.ceil(
-        (newExpiresAt.getTime() - Date.now()) / 1000,
-      );
-
-      if (expiresInSeconds > 0) {
-        await kv.set(
-          `share:link:${updated.jti}`,
-          {
-            loginRequired: updated.loginRequired,
-            preventDownload: updated.preventDownload,
-            hasWatermark: updated.hasWatermark,
-            watermarkText: updated.watermarkText,
-            maxUses: updated.maxUses,
-            expiresAt: newExpiresAt.toISOString(),
-          },
-          {
-            ex: expiresInSeconds + 3600,
-          },
-        );
-      } else {
-        // If expired now, clean up Redis
-        await kv.del(`share:link:${updated.jti}`);
-      }
 
       return NextResponse.json({
         success: true,

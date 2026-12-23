@@ -86,10 +86,10 @@ const shareRecord = {
   maxUses: null,
   views: 0,
   loginRequired: false,
+  expiresAt: new Date(Date.now() + 3_600_000),
 };
 
 let storedItems: unknown;
-let blocked: unknown;
 
 function request(query = "?share_token=valid-token") {
   return GET(
@@ -104,11 +104,11 @@ describe("app/api/share/items/[shareId] route", () => {
     vi.clearAllMocks();
     session.current = { user: { email: "user@test.com", role: "USER" } };
     storedItems = [driveFile];
-    blocked = null;
-    mockKvGet.mockImplementation(async (key: string) =>
-      key.includes("blocked") ? blocked : storedItems,
-    );
-    mockShareLinkFindUnique.mockResolvedValue(shareRecord);
+    mockKvGet.mockResolvedValue(null);
+    mockShareLinkFindUnique.mockImplementation(async () => ({
+      ...shareRecord,
+      items: storedItems,
+    }));
   });
 
   it("returns collection items for valid token", async () => {
@@ -144,10 +144,11 @@ describe("app/api/share/items/[shareId] route", () => {
     expect(response.status).toBe(401);
   });
 
-  it("returns 403 when token is blocked", async () => {
-    blocked = "blocked";
+  it("still reads the items of older links from Redis", async () => {
+    storedItems = null;
+    mockKvGet.mockResolvedValue([driveFile]);
 
-    expect((await request()).status).toBe(403);
+    expect((await request()).status).toBe(200);
   });
 
   it("returns 403 when the link was revoked in the database", async () => {

@@ -19,6 +19,7 @@ registry.registerPath({
           schema: z.object({
             success: z.boolean(),
             deletedCount: z.number(),
+            deletedShareLinks: z.number(),
             message: z.string(),
           }),
         },

@@ -1,13 +1,10 @@
 import { describe, expect, it, vi, beforeEach } from "vitest";
 import { NextRequest } from "next/server";
 
-const { mockShareLinkFindUnique, mockShareLinkUpdate, mockKvSet, mockKvDel } =
-  vi.hoisted(() => ({
-    mockShareLinkFindUnique: vi.fn(),
-    mockShareLinkUpdate: vi.fn(),
-    mockKvSet: vi.fn(),
-    mockKvDel: vi.fn(),
-  }));
+const { mockShareLinkFindUnique, mockShareLinkUpdate } = vi.hoisted(() => ({
+  mockShareLinkFindUnique: vi.fn(),
+  mockShareLinkUpdate: vi.fn(),
+}));
 
 vi.mock("@/lib/api-middleware", () => ({
   createAdminRoute: (
@@ -41,10 +38,6 @@ vi.mock("@/lib/db", () => ({
       update: mockShareLinkUpdate,
     },
   },
-}));
-
-vi.mock("@/lib/kv", () => ({
-  kv: { set: mockKvSet, del: mockKvDel },
 }));
 
 import { PATCH } from "@/app/api/share/[id]/route";
@@ -88,7 +81,6 @@ describe("app/api/share/[id] route", () => {
       hasWatermark: false,
       watermarkText: null,
     });
-    mockKvSet.mockResolvedValue("OK");
   });
 
   it("updates share link settings", async () => {
@@ -104,7 +96,6 @@ describe("app/api/share/[id] route", () => {
     const data = await response.json();
     expect(data.success).toBe(true);
     expect(data.updatedShareLink.loginRequired).toBe(true);
-    expect(mockKvSet).toHaveBeenCalled();
   });
 
   it("returns 404 when share not found", async () => {
@@ -117,27 +108,13 @@ describe("app/api/share/[id] route", () => {
     expect(data.error).toContain("tidak ditemukan");
   });
 
-  it("cleans up Redis when share is expired", async () => {
-    mockShareLinkUpdate.mockResolvedValue({
-      id: "test-share-id",
-      path: "/folder/file",
-      token: "token",
-      jti: "test-jti",
-      expiresAt: new Date(Date.now() - 86400000),
-      loginRequired: false,
-      itemName: "Test File",
-      isCollection: false,
-      maxUses: null,
-      preventDownload: false,
-      hasWatermark: false,
-      watermarkText: null,
-    });
+  it.each([-1, 0, 1.5])("rejects maxUses %s", async (maxUses) => {
+    expect((await PATCH(makeRequest({ maxUses }))).status).toBe(400);
+  });
 
-    const response = await PATCH(makeRequest({ loginRequired: false }));
-
-    expect(response.status).toBe(200);
-    // When expired, should delete from Redis instead of setting
-    expect(mockKvDel).toHaveBeenCalledWith("share:link:test-jti");
+  it("rejects an expiry more than a year away", async () => {
+    const expiresAt = new Date(Date.now() + 400 * 86_400_000).toISOString();
+    expect((await PATCH(makeRequest({ expiresAt }))).status).toBe(400);
   });
 
   it("returns 500 on error", async () => {

@@ -26,7 +26,16 @@ vi.mock("@/lib/api-middleware", () => ({
 }));
 
 vi.mock("@/lib/db", () => ({
-  db: { $executeRaw: mockExecuteRaw },
+  db: {
+    $executeRaw: mockExecuteRaw,
+    shareLink: {
+      findUnique: vi.fn(async () => ({
+        jti: "test-jti",
+        revokedAt: null,
+        expiresAt: new Date(Date.now() + 3_600_000),
+      })),
+    },
+  },
 }));
 
 vi.mock("jose", () => ({

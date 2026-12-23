@@ -4,7 +4,7 @@ import { db } from "@/lib/db";
 import { memoryCache, CACHE_TTL } from "@/lib/memory-cache";
 import { NextRequest } from "next/server";
 import { getPrivateFolderIds } from "@/lib/utils";
-import { REDIS_KEYS } from "@/lib/constants";
+import { findActiveShareLink, hasAccount } from "@/lib/share-grant";
 import { getLocalStorageAuthSecret } from "@/lib/local-auth-secret";
 import { logger } from "@/lib/logger";
 
@@ -284,41 +284,15 @@ export async function validateShareToken(
 }
 
 export async function verifyShareTokenString(token: string): Promise<boolean> {
-  if (!token) return false;
-
   try {
-    const secret = new TextEncoder().encode(process.env.SHARE_SECRET_KEY!);
-    const { payload } = await jwtVerify(token, secret);
+    const link = await findActiveShareLink(token);
+    if (!link.ok) return false;
+    if (!link.record.loginRequired) return true;
 
-    if (typeof payload.jti !== "string") {
-      return false;
-    }
-    const isBlocked = await kv.get(`${REDIS_KEYS.SHARE_BLOCKED}${payload.jti}`);
-    if (isBlocked) {
-      return false;
-    }
-
-    const validCacheKey = `share:token:valid:${payload.jti}`;
-    const cachedValid = memoryCache.get<boolean>(validCacheKey);
-    if (cachedValid === null) {
-      const shareRecord = await db.shareLink.findUnique({
-        where: { jti: payload.jti },
-      });
-      const isValid = !!shareRecord && !shareRecord.revokedAt;
-      memoryCache.set(validCacheKey, isValid, 30_000);
-      if (!isValid) return false;
-    } else if (!cachedValid) {
-      return false;
-    }
-
-    if (payload.loginRequired) {
-      // Lazy import keeps the NextAuth root config (@/auth) out of this
-      // module's import graph, which middleware also loads.
-      const { getVerifiedSession } = await import("@/lib/verified-session");
-      const session = await getVerifiedSession();
-      return !!session;
-    }
-    return true;
+    // Lazy import keeps the NextAuth root config (@/auth) out of this
+    // module's import graph, which middleware also loads.
+    const { getVerifiedSession } = await import("@/lib/verified-session");
+    return hasAccount(await getVerifiedSession());
   } catch {
     return false;
   }

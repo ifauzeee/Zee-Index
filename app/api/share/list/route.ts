@@ -1,7 +1,6 @@
 import { logger } from "@/lib/logger";
 import { NextResponse } from "next/server";
 import { createAdminRoute } from "@/lib/api-middleware";
-import type { ShareLink as DbShareLink } from "@prisma/client";
 import { db } from "@/lib/db";
 import type { ShareLink } from "@/lib/store";
 
@@ -16,7 +15,7 @@ export const GET = createAdminRoute(async () => {
     const shareLinks: (ShareLink & {
       createdAt: string;
       createdBy: string | null;
-    })[] = shareLinksRecords.map((record: DbShareLink) => ({
+    })[] = shareLinksRecords.map((record) => ({
       id: record.id,
       path: record.path,
       token: record.token,

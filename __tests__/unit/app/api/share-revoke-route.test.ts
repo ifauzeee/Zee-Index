@@ -1,8 +1,8 @@
 import { describe, expect, it, vi, beforeEach } from "vitest";
 import { NextRequest } from "next/server";
 
-const { mockKvSet } = vi.hoisted(() => ({
-  mockKvSet: vi.fn(),
+const { mockUpdateMany } = vi.hoisted(() => ({
+  mockUpdateMany: vi.fn(),
 }));
 
 vi.mock("@/lib/api-middleware", () => ({
@@ -30,15 +30,7 @@ vi.mock("@/lib/api-middleware", () => ({
 }));
 
 vi.mock("@/lib/db", () => ({
-  db: {
-    shareLink: {
-      update: vi.fn().mockResolvedValue({}),
-    },
-  },
-}));
-
-vi.mock("@/lib/kv", () => ({
-  kv: { set: mockKvSet },
+  db: { shareLink: { updateMany: mockUpdateMany } },
 }));
 
 import { POST } from "@/app/api/share/revoke/route";
@@ -54,43 +46,28 @@ function makeRequest(body: Record<string, unknown>) {
 describe("app/api/share/revoke route", () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    mockKvSet.mockResolvedValue("OK");
+    mockUpdateMany.mockResolvedValue({ count: 1 });
   });
 
-  it("revokes a share link", async () => {
-    const futureDate = new Date(Date.now() + 86400000).toISOString();
-    const response = await POST(
-      makeRequest({ jti: "share-jti", expiresAt: futureDate }),
-    );
+  it("revokes a share link in the database", async () => {
+    const response = await POST(makeRequest({ jti: "share-jti" }));
 
     expect(response.status).toBe(200);
-    const data = await response.json();
-    expect(data.success).toBe(true);
-    expect(mockKvSet).toHaveBeenCalled();
+    expect(mockUpdateMany).toHaveBeenCalledWith({
+      where: { jti: "share-jti" },
+      data: { revokedAt: expect.any(Date) },
+    });
   });
 
-  it("returns success for already expired share", async () => {
-    const pastDate = new Date(Date.now() - 86400000).toISOString();
-    const response = await POST(
-      makeRequest({ jti: "expired-jti", expiresAt: pastDate }),
-    );
+  it("returns 404 for an unknown link", async () => {
+    mockUpdateMany.mockResolvedValue({ count: 0 });
 
-    expect(response.status).toBe(200);
-    const data = await response.json();
-    expect(data.message).toContain("sudah kedaluwarsa");
-    expect(mockKvSet).not.toHaveBeenCalled();
+    expect((await POST(makeRequest({ jti: "nope" }))).status).toBe(404);
   });
 
   it("returns 500 on error", async () => {
-    mockKvSet.mockRejectedValue(new Error("KV error"));
+    mockUpdateMany.mockRejectedValue(new Error("DB error"));
 
-    const response = await POST(
-      makeRequest({
-        jti: "share-jti",
-        expiresAt: new Date(Date.now() + 86400000).toISOString(),
-      }),
-    );
-
-    expect(response.status).toBe(500);
+    expect((await POST(makeRequest({ jti: "share-jti" }))).status).toBe(500);
   });
 });

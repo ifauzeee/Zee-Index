@@ -1,12 +1,11 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { NextRequest, NextResponse } from "next/server";
-import { REDIS_KEYS } from "@/lib/constants";
 
 const {
   mockCheckAuth,
   mockHandleAuthRedirect,
   mockJwtVerify,
-  mockKvGet,
+  mockFindUnique,
   mockGetRootFolderId,
   mockGetAccessToken,
   mockFetchMetadata,
@@ -14,7 +13,7 @@ const {
   mockCheckAuth: vi.fn(),
   mockHandleAuthRedirect: vi.fn(),
   mockJwtVerify: vi.fn(),
-  mockKvGet: vi.fn(),
+  mockFindUnique: vi.fn(),
   mockGetRootFolderId: vi.fn(),
   mockGetAccessToken: vi.fn(),
   mockFetchMetadata: vi.fn(),
@@ -29,8 +28,8 @@ vi.mock("jose", () => ({
   jwtVerify: mockJwtVerify,
 }));
 
-vi.mock("@/lib/kv", () => ({
-  kv: { get: mockKvGet },
+vi.mock("@/lib/db", () => ({
+  db: { shareLink: { findUnique: mockFindUnique } },
 }));
 
 vi.mock("@/lib/config", () => ({
@@ -57,7 +56,6 @@ describe("lib/middleware-helpers", () => {
     vi.clearAllMocks();
     process.env.SHARE_SECRET_KEY =
       "test-share-secret-key-with-at-least-32-chars";
-    mockKvGet.mockResolvedValue(null);
 
     mockHandleAuthRedirect.mockImplementation(
       (request: NextRequest, pathname: string, error?: string) => {
@@ -72,6 +70,13 @@ describe("lib/middleware-helpers", () => {
   });
 
   describe("validateShareToken", () => {
+    const LINK = {
+      revokedAt: null,
+      expiresAt: new Date(Date.now() + 3_600_000),
+      loginRequired: false,
+    };
+    beforeEach(() => mockFindUnique.mockResolvedValue(LINK));
+
     it("returns api 401 when the share token is invalid", async () => {
       mockJwtVerify.mockRejectedValueOnce(new Error("invalid token"));
 
@@ -105,11 +110,14 @@ describe("lib/middleware-helpers", () => {
       expect(response).toBeNull();
     });
 
-    it("returns api 401 when the share link jti is revoked in kv", async () => {
+    it("returns api 401 when the share link jti is revoked", async () => {
       mockJwtVerify.mockResolvedValueOnce({
         payload: { jti: "share-revoked", loginRequired: false },
       });
-      mockKvGet.mockResolvedValueOnce(true);
+      mockFindUnique.mockResolvedValueOnce({
+        ...LINK,
+        revokedAt: new Date(),
+      });
 
       const request = new NextRequest("http://localhost:3000/api/files");
       const response = await validateShareToken(
@@ -119,20 +127,20 @@ describe("lib/middleware-helpers", () => {
         true,
       );
 
-      expect(mockKvGet).toHaveBeenCalledWith(
-        `${REDIS_KEYS.SHARE_BLOCKED}share-revoked`,
-      );
       expect(response?.status).toBe(401);
       await expect(response?.json()).resolves.toEqual({
         error: "ShareLinkExpired",
       });
     });
 
-    it("redirects to login when the share link jti is revoked in kv", async () => {
+    it("redirects to login when the share link jti is revoked", async () => {
       mockJwtVerify.mockResolvedValueOnce({
         payload: { jti: "share-revoked", loginRequired: false },
       });
-      mockKvGet.mockResolvedValueOnce(true);
+      mockFindUnique.mockResolvedValueOnce({
+        ...LINK,
+        revokedAt: new Date(),
+      });
 
       const request = new NextRequest("http://localhost:3000/share/demo");
       const response = await validateShareToken(
@@ -151,6 +159,7 @@ describe("lib/middleware-helpers", () => {
       mockJwtVerify.mockResolvedValueOnce({
         payload: { jti: "share-2", loginRequired: true },
       });
+      mockFindUnique.mockResolvedValueOnce({ ...LINK, loginRequired: true });
       mockCheckAuth.mockResolvedValueOnce({ isAuthenticated: false });
 
       const request = new NextRequest("http://localhost:3000/share/demo");
@@ -175,6 +184,7 @@ describe("lib/middleware-helpers", () => {
       mockJwtVerify.mockResolvedValueOnce({
         payload: { jti: "share-3", loginRequired: true },
       });
+      mockFindUnique.mockResolvedValueOnce({ ...LINK, loginRequired: true });
       mockCheckAuth.mockResolvedValueOnce({ isAuthenticated: true });
 
       const request = new NextRequest("http://localhost:3000/share/demo");
@@ -299,6 +309,7 @@ describe("lib/middleware-helpers", () => {
       expect(response).toBeNull();
       expect(mockJwtVerify).toHaveBeenCalledWith(
         "valid-token",
+        expect.anything(),
         expect.anything(),
       );
     });
