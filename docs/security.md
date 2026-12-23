@@ -38,7 +38,7 @@ A role is read from the database, the Redis role sets and `ADMIN_EMAILS` when so
 
 There are two kinds of admin:
 
-1. **Env admins**: emails in `ADMIN_EMAILS`. They sign in with the shared `ADMIN_PASSWORD_HASH` (bcrypt) or `ADMIN_PASSWORD` (plaintext, legacy). The hash wins when both are set.
+1. **Env admins**: emails in `ADMIN_EMAILS`. They sign in with the shared `ADMIN_PASSWORD_HASH` (bcrypt) or `ADMIN_PASSWORD` (plaintext, legacy). The hash wins when both are set. Once such an account has its own password, the shared one no longer works for it.
 2. **Panel admins**: promoted in the **Admin** users tab. They **cannot** use the env password. They sign in with their own password (set by an admin or through an invite), or with Google.
 
 Every other account also has its own password, stored as a bcrypt hash in PostgreSQL.
@@ -63,6 +63,8 @@ After sign-in, users are only redirected to paths on the same site (`safeCallbac
 - The secret and the on/off flag live in PostgreSQL, so they cannot be lost when Redis evicts data.
 - A code is accepted **once**. Replaying it within its 30-second window fails.
 - Until the code is entered, a session is "pending 2FA": public pages treat it as anonymous, and every other route answers `403`.
+- Turning 2FA on shows 8 recovery codes. Each replaces an app code once, and only their hashes are stored. An admin can reset 2FA for a user who lost both.
+- An active device can only be replaced by turning 2FA off first, which needs a code.
 - Turning 2FA on or off ends all of that user's sessions, including the current one, so they sign in again with the new setting.
 - `/setup` on a configured instance requires an admin with 2FA verified.
 
@@ -91,7 +93,7 @@ Admins skip these checks.
 
 - Set in **Admin → Protected folders** with a password, stored as a bcrypt hash. Works for Drive, local, S3, WebDAV and Dropbox folders.
 - Protection covers the folder **and everything below it**, at any depth.
-- Unlocking sets a signed `folder_token_<id>` cookie. The password itself is never stored in the browser.
+- Unlocking sets a signed, httpOnly `folder_token_<id>` cookie for one hour. Changing or removing the folder password ends it within 10 seconds. The password itself is never stored in the browser.
 - **Access grants:** in the **Admin** users tab, specific emails can be allowed into a protected folder without the password.
 - **Access requests:** signed-in users (not guests) can request access from the folder's lock screen. Admins get an email and approve or deny in the admin panel. Repeated requests for the same folder are de-duplicated for an hour.
 - Editors are bound by the same rules. They cannot move a file out of a protected folder they cannot open.
@@ -145,13 +147,13 @@ Created in **Admin → API keys** (`/admin/api-keys`).
 
 Fixed windows, stored in Redis and shared by all app instances.
 
-| Tier       | Limit         | Applied to                                                                               |
-| ---------- | ------------- | ---------------------------------------------------------------------------------------- |
-| `API`      | 500 / minute  | Every `/api/*` request per IP (in the proxy), plus routes such as metadata and OG images |
-| `ADMIN`    | 200 / minute  | Every `/api/admin/*` request per IP                                                      |
-| `AUTH`     | 20 / 5 min    | Sign-in (per IP and per account), 2FA, password change, unlocks, access requests         |
-| `DOWNLOAD` | 100 / hour    | Downloads per IP                                                                         |
-| `API_KEY`  | 1000 / minute | Requests carrying an API key, per key                                                    |
+| Tier       | Limit         | Applied to                                                                                                                            |
+| ---------- | ------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
+| `API`      | 500 / minute  | Every `/api/*` request per IP (in the proxy), plus routes such as metadata and OG images                                              |
+| `ADMIN`    | 200 / minute  | Every `/api/admin/*` request per IP                                                                                                   |
+| `AUTH`     | 20 / 5 min    | Sign-in (per IP and per account; an address that signed in before has its own budget), 2FA, password change, unlocks, access requests |
+| `DOWNLOAD` | 100 / hour    | Downloads per IP                                                                                                                      |
+| `API_KEY`  | 1000 / minute | Requests carrying an API key, per key                                                                                                 |
 
 `/api/health` and `/api/download` skip the proxy's `API` tier. Downloads use their own tier.
 

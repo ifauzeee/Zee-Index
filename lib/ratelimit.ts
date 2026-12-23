@@ -194,39 +194,21 @@ export class KVRateLimiter {
   }
 }
 
-export const ratelimit = new KVRateLimiter("API");
-export const downloadLimiter = new KVRateLimiter("DOWNLOAD");
-export const authLimiter = new KVRateLimiter("AUTH");
-export const adminLimiter = new KVRateLimiter("ADMIN");
+const limiters: Record<RateLimitType, KVRateLimiter> = {
+  API: new KVRateLimiter("API"),
+  DOWNLOAD: new KVRateLimiter("DOWNLOAD"),
+  AUTH: new KVRateLimiter("AUTH"),
+  ADMIN: new KVRateLimiter("ADMIN"),
+  API_KEY: new KVRateLimiter("API_KEY"),
+};
+export const authLimiter = limiters.AUTH;
 
 export async function checkRateLimit(
   request: NextRequest,
   type: RateLimitType = "API",
   identifier?: string,
 ): Promise<RateLimitResult> {
-  let finalId = identifier;
-
-  if (!finalId) {
-    finalId = getClientIp(request.headers);
-  }
-
-  let limiter: KVRateLimiter;
-  switch (type) {
-    case "DOWNLOAD":
-      limiter = downloadLimiter;
-      break;
-    case "AUTH":
-      limiter = authLimiter;
-      break;
-    case "ADMIN":
-      limiter = adminLimiter;
-      break;
-    case "API":
-    default:
-      limiter = ratelimit;
-  }
-
-  return await limiter.check(finalId);
+  return limiters[type].check(identifier || getClientIp(request.headers));
 }
 
 export function createRateLimitResponse(result: RateLimitResult) {

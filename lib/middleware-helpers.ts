@@ -2,10 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { jwtVerify } from "jose";
 import { checkAuth, handleAuthRedirect } from "@/lib/auth-check";
 import { REDIS_KEYS } from "@/lib/constants";
-import { logger } from "@/lib/logger";
 import { kv } from "@/lib/kv";
-
-type IntlMiddleware = (request: NextRequest) => Response | Promise<Response>;
 
 export async function validateDownloadTokenSignature(
   request: NextRequest,
@@ -112,32 +109,4 @@ export async function validateShareToken(
     loginUrl.searchParams.set("callbackUrl", url.toString());
     return NextResponse.redirect(loginUrl);
   }
-}
-
-export async function validateFolderToken(
-  request: NextRequest,
-  currentFolderId: string,
-  isApi: boolean,
-  intlMiddleware: IntlMiddleware,
-) {
-  const folderToken = request.cookies.get(
-    `folder_token_${currentFolderId}`,
-  )?.value;
-  if (!folderToken) return null;
-
-  try {
-    const secret = new TextEncoder().encode(process.env.SHARE_SECRET_KEY!);
-    const { payload } = await jwtVerify(folderToken, secret);
-
-    if (payload.folderId === currentFolderId) {
-      const response = isApi
-        ? NextResponse.next()
-        : await intlMiddleware(request);
-      response.headers.set("x-folder-authorized", "true");
-      return response;
-    }
-  } catch (error) {
-    logger.error({ err: error }, "Folder token validation failed");
-  }
-  return null;
 }

@@ -44,6 +44,7 @@ vi.mock("@/lib/storage", () => ({
 }));
 
 vi.mock("@/lib/auth", () => ({
+  collectAccessTokens: vi.fn().mockResolvedValue([]),
   isPrivateFolder: mockIsPrivateFolder,
   validateShareToken: mockValidateShareToken,
   checkLocalStorageAccess: mockCheckLocalStorageAccess,

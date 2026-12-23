@@ -1,6 +1,9 @@
 import { describe, expect, it, vi, beforeEach } from "vitest";
 import { NextRequest } from "next/server";
 
+const { mockGetTwoFactorState } = vi.hoisted(() => ({
+  mockGetTwoFactorState: vi.fn(),
+}));
 const { mockGenerateSecret, mockGenerateURI, mockQrCode, mockKvSet } =
   vi.hoisted(() => ({
     mockGenerateSecret: vi.fn(),
@@ -31,6 +34,11 @@ vi.mock("@/lib/kv", () => ({
   kv: { set: mockKvSet },
 }));
 
+vi.mock("@/lib/credentials", () => ({
+  getTwoFactorState: mockGetTwoFactorState,
+  generateRecoveryCodes: () => ({ codes: ["0123456789"], hashes: ["hash"] }),
+}));
+
 import { POST } from "@/app/api/auth/2fa/generate/route";
 
 describe("app/api/auth/2fa/generate route", () => {
@@ -40,6 +48,7 @@ describe("app/api/auth/2fa/generate route", () => {
     mockGenerateURI.mockReturnValue("otpauth://totp/test");
     mockQrCode.toDataURL.mockResolvedValue("data:image/png;base64,qrdata");
     mockKvSet.mockResolvedValue("OK");
+    mockGetTwoFactorState.mockResolvedValue({ enabled: false, secret: null });
   });
 
   it("generates 2FA secret and QR code", async () => {
@@ -51,9 +60,17 @@ describe("app/api/auth/2fa/generate route", () => {
     expect(data.qrCodeDataURL).toBe("data:image/png;base64,qrdata");
     expect(mockKvSet).toHaveBeenCalledWith(
       "2fa:secret:temp:user@test.com",
-      "test-secret-12345",
-      { ex: 300 },
+      { secret: "test-secret-12345", recoveryCodeHashes: ["hash"] },
+      { ex: 900 },
     );
+    expect(data.recoveryCodes).toEqual(["0123456789"]);
+  });
+
+  it("refuses to replace an active device", async () => {
+    mockGetTwoFactorState.mockResolvedValue({ enabled: true, secret: "s" });
+    const response = await POST(new NextRequest("http://localhost:3000"));
+    expect(response.status).toBe(409);
+    expect(mockKvSet).not.toHaveBeenCalled();
   });
 
   it("builds the otpauth URI with the app as issuer and the user as label", async () => {

@@ -51,6 +51,7 @@ vi.mock("@/lib/api-middleware", () => ({
 }));
 
 vi.mock("@/lib/credentials", () => ({
+  getTwoFactorState: vi.fn().mockResolvedValue({ enabled: false }),
   setPasswordHash: mockSetPasswordHash,
   getPasswordHash: mockGetPasswordHash,
 }));
@@ -175,7 +176,11 @@ describe("app/api/admin/user-password GET", () => {
     );
     expect(response.status).toBe(200);
     const body = await response.json();
-    expect(body).toEqual({ email: "user@example.com", hasPassword: true });
+    expect(body).toEqual({
+      email: "user@example.com",
+      hasPassword: true,
+      twoFactorEnabled: false,
+    });
   });
 
   it("returns hasPassword false when no hash is stored", async () => {
@@ -187,7 +192,11 @@ describe("app/api/admin/user-password GET", () => {
     );
     expect(response.status).toBe(200);
     const body = await response.json();
-    expect(body).toEqual({ email: "other@example.com", hasPassword: false });
+    expect(body).toEqual({
+      email: "other@example.com",
+      hasPassword: false,
+      twoFactorEnabled: false,
+    });
   });
 
   it("rejects missing email", async () => {

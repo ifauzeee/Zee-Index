@@ -19,13 +19,16 @@ export function Verify2FAClient() {
 
   const t = useTranslations("Auth");
 
+  // 6 digits from the app, or a 10-digit recovery code.
+  const isComplete = code.length === 6 || code.length === 10;
+
   const callbackUrl = safeCallbackUrl(searchParams.get("callbackUrl"));
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
 
-    if (code.length !== 6) {
+    if (!isComplete) {
       setError(t("errorInvalid"));
       return;
     }
@@ -85,7 +88,7 @@ export function Verify2FAClient() {
               inputMode="numeric"
               pattern="[0-9]*"
               autoComplete="one-time-code"
-              maxLength={6}
+              maxLength={10}
               value={code}
               onChange={(e) => setCode(e.target.value.replace(/\D/g, ""))}
               placeholder="000000"
@@ -110,7 +113,7 @@ export function Verify2FAClient() {
           <button
             type="submit"
             className="inline-flex items-center justify-center whitespace-nowrap rounded-md text-sm font-medium ring-offset-background transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 bg-blue-600 text-white hover:bg-blue-600/90 w-full h-11 transition-all duration-300 active:scale-[0.98]"
-            disabled={loading || code.length !== 6}
+            disabled={loading || !isComplete}
           >
             {loading ? (
               <Loader2 className="h-5 w-5 animate-spin" />

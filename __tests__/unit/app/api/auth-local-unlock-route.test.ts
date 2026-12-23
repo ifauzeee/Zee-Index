@@ -46,6 +46,9 @@ vi.mock("jose", () => ({
     setIssuedAt() {
       return this;
     }
+    setAudience() {
+      return this;
+    }
     setExpirationTime() {
       return this;
     }
@@ -89,6 +92,8 @@ describe("app/api/auth/local/unlock route", () => {
       "$2b$10$hashed-password",
     );
     expect(response.status).toBe(200);
+    // Plain HTTP: a Secure cookie would be dropped by the browser.
+    expect(response.headers.get("set-cookie")).not.toContain("Secure");
   });
 
   it("keeps compatibility with legacy plaintext config passwords", async () => {

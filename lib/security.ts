@@ -1,18 +1,13 @@
 import { timingSafeEqual } from "node:crypto";
 
+/** Compare secrets without revealing where, or at what length, they differ. */
 export function constantTimeEqual(a: string, b: string): boolean {
-  const encoder = new TextEncoder();
-  const encodedA = encoder.encode(a);
-  const encodedB = encoder.encode(b);
-
-  if (encodedA.length !== encodedB.length) {
-    const maxLen = Math.max(encodedA.length, encodedB.length);
-    const paddedA = new Uint8Array(maxLen);
-    const paddedB = new Uint8Array(maxLen);
-    paddedA.set(encodedA);
-    paddedB.set(encodedB);
-    return timingSafeEqual(paddedA, paddedB);
-  }
-
-  return timingSafeEqual(encodedA, encodedB);
+  const left = Buffer.from(a);
+  const right = Buffer.from(b);
+  const length = Math.max(left.length, right.length);
+  const same = timingSafeEqual(
+    Buffer.concat([left], length),
+    Buffer.concat([right], length),
+  );
+  return same && left.length === right.length;
 }

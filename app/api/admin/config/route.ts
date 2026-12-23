@@ -33,6 +33,17 @@ export const GET = createAdminRoute(async () => {
 export const POST = createAdminRoute(
   async ({ body }) => {
     try {
+      if (
+        body.localStorageAuthEnabled &&
+        !body.localStoragePassword &&
+        !(await getAppConfig()).localStoragePassword
+      ) {
+        return NextResponse.json(
+          { error: "Set a password before locking local storage." },
+          { status: 400 },
+        );
+      }
+
       const updatedConfig = await updateAppConfig(body);
 
       // Invalidate cached storage provider so env changes take effect

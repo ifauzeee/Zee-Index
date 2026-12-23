@@ -470,7 +470,7 @@
     "role": "Peran",
     "invitePasswordPlaceholder": "Kata sandi awal (opsional, min 8 karakter)",
     "inviteButton": "Undang",
-    "inviteSuccess": "Pengguna berhasil diundang",
+    "inviteSuccess": "Pengguna diundang. Email berisi tautan masuk sudah dikirim.",
     "inviteFailed": "Gagal mengundang pengguna",
     "roleUser": "Pengguna",
     "roleEditor": "Editor",
@@ -529,7 +529,9 @@
     "rateLimitTier": "Tier",
     "rateLimitWindow": "Jendela Waktu",
     "rateLimitMax": "Maks Request",
-    "recentlyLimited": "Terbaru Dibatasi"
+    "recentlyLimited": "Terbaru Dibatasi",
+    "inviteNoEmail": "Pengguna dibuat, tetapi email tidak terkirim. Kirim sendiri tautan masuknya.",
+    "inviteHigherRole": "Pengguna ini sudah punya peran lebih tinggi. Cabut dulu peran itu."
   },
   "Footer": {
     "dataUsage": "Total Penggunaan Data:",
@@ -917,9 +919,9 @@
     "enable": "Aktifkan 2FA",
     "scanQr": "1. Pindai kode QR ini dengan aplikasi authenticator Anda (mis. Google Authenticator).",
     "qrAlt": "QR Code 2FA",
-    "enterCode": "2. Masukkan kode 6 digit yang muncul di aplikasi Anda untuk menyelesaikan proses.",
+    "enterCode": "3. Masukkan kode 6 digit yang muncul di aplikasi Anda untuk menyelesaikan proses.",
     "verify": "Verifikasi",
-    "disableCodePrompt": "Masukkan kode verifikasi dari aplikasi authenticator untuk menonaktifkan 2FA.",
+    "disableCodePrompt": "Masukkan kode dari aplikasi authenticator, atau kode pemulihan, untuk menonaktifkan 2FA.",
     "statusFailed": "Gagal memeriksa status 2FA.",
     "qrGenerateFailed": "Gagal membuat kode QR.",
     "verifyFailed": "Verifikasi gagal.",
@@ -927,7 +929,9 @@
     "disableConfirm": "Apakah Anda yakin ingin menonaktifkan Autentikasi Dua Faktor?",
     "disableTitle": "Nonaktifkan 2FA",
     "disableFailed": "Gagal menonaktifkan 2FA.",
-    "disabledSuccess": "2FA berhasil dinonaktifkan."
+    "disabledSuccess": "2FA berhasil dinonaktifkan.",
+    "manualKey": "Tidak bisa memindai? Masukkan kunci ini di aplikasi:",
+    "recoveryCodes": "2. Simpan kode pemulihan ini di tempat aman. Setiap kode bisa dipakai masuk satu kali bila perangkat hilang. Kode ini tidak ditampilkan lagi."
   },
   "TagManager": {
     "newLabelPlaceholder": "Label Baru...",
@@ -1045,7 +1049,7 @@
     "subtitle": "Pantau aktivitas sistem dan akses file",
     "refresh": "Segarkan",
     "clearLogs": "Hapus Log",
-    "clearConfirm": "Yakin ingin menghapus semua log audit?",
+    "clearConfirm": "Hapus log audit yang lebih lama dari 7 hari? Tindakan ini tercatat di log.",
     "cleared": "Log audit berhasil dihapus",
     "clearFailed": "Gagal menghapus log",
     "searchPlaceholder": "Cari berdasarkan email, aksi, atau file...",
@@ -1118,7 +1122,12 @@
     "notificationsTitle": "Notifikasi Insiden",
     "discord": "Discord",
     "telegram": "Telegram",
-    "notConfigured": "Belum dikonfigurasi"
+    "notConfigured": "Belum dikonfigurasi",
+    "localPassword": "Password Penyimpanan Lokal",
+    "localPasswordDesc": "Semua orang selain admin harus memasukkan password ini untuk membuka penyimpanan lokal.",
+    "localPasswordNew": "Password baru",
+    "localPasswordSave": "Simpan password",
+    "localPasswordSaved": "Password disimpan. Penyimpanan lokal terkunci."
   },
   "StorageConfig": {
     "title": "Penyedia Penyimpanan",
@@ -1224,7 +1233,11 @@
     "removeTitle": "Hapus Password Pengguna",
     "passwordRemoved": "Password untuk {email} dihapus.",
     "removeFailed": "Gagal menghapus password",
-    "targetEmailPlaceholder": "user@example.com"
+    "targetEmailPlaceholder": "user@example.com",
+    "reset2fa": "Reset 2FA",
+    "reset2faConfirm": "Matikan 2FA untuk {email}? Pengguna ini akan keluar dari semua perangkat. Pastikan dulu siapa yang meminta.",
+    "reset2faDone": "2FA untuk {email} sudah dimatikan.",
+    "reset2faFailed": "Gagal mereset 2FA."
   },
   "PDFViewer": {
     "sidebar": "Panel samping",
@@ -1310,8 +1323,8 @@
   },
   "Auth": {
     "verify2faTitle": "Verifikasi Dua Langkah",
-    "verify2faDesc": "Masukkan kode 6 digit dari aplikasi authenticator Anda.",
-    "errorInvalid": "Kode harus 6 digit.",
+    "verify2faDesc": "Masukkan kode 6 digit dari aplikasi authenticator Anda, atau kode pemulihan 10 digit.",
+    "errorInvalid": "Masukkan 6 digit, atau kode pemulihan 10 digit.",
     "verifyButton": "Verifikasi",
     "backToLogin": "Kembali ke Login",
     "verifyFailed": "Gagal memverifikasi 2FA"

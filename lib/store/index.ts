@@ -39,7 +39,6 @@ export const useAppStore = create<AppState>()(
           ? slimAudioFile(state.activeAudioFile)
           : null,
         videoProgress: state.videoProgress,
-        folderTokens: state.folderTokens,
         sharePolicy: state.sharePolicy,
       }),
     },

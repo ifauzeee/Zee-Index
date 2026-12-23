@@ -29,6 +29,8 @@ describe("app/api/config/public route", () => {
   });
 
   it("returns public app config", async () => {
+    vi.stubEnv("GOOGLE_CLIENT_ID", "id");
+    vi.stubEnv("GOOGLE_CLIENT_SECRET", "secret");
     mockGetPublicAppConfig.mockResolvedValue({
       appName: "Zee Index",
       disableGuestLogin: false,
@@ -42,6 +44,7 @@ describe("app/api/config/public route", () => {
     await expect(response.json()).resolves.toEqual({
       appName: "Zee Index",
       disableGuestLogin: false,
+      googleLoginEnabled: true,
     });
   });
 

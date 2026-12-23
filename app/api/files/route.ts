@@ -3,7 +3,7 @@ import { NextResponse } from "next/server";
 import { createPublicRoute } from "@/lib/api-middleware";
 import { listAllFiles } from "@/lib/storage";
 import { ZeeFile } from "@/types/storage";
-import { isPrivateFolder } from "@/lib/auth";
+import { collectAccessTokens, isPrivateFolder } from "@/lib/auth";
 import { isAccessRestricted } from "@/lib/securityUtils";
 import { getProtectedFolderIdsCached } from "@/lib/securityUtils";
 import { validateShareToken } from "@/lib/auth";
@@ -11,7 +11,6 @@ import { shareGrantTokens } from "@/lib/share-grant";
 import { normalizeLocalStorageId } from "@/lib/storage/local";
 import { ERROR_MESSAGES } from "@/lib/constants";
 import { RequestError, getErrorMessage } from "@/lib/errors";
-import { jwtVerify } from "jose";
 
 export const dynamic = "force-dynamic";
 
@@ -95,32 +94,18 @@ export const GET = createPublicRoute(
       );
 
       if (!canSeeAll && isRestricted) {
-        const authHeader = request.headers.get("Authorization");
-        const token = authHeader?.split(" ")[1];
-
-        let accessGranted = false;
-        if (token) {
-          try {
-            const secret = new TextEncoder().encode(
-              process.env.SHARE_SECRET_KEY!,
-            );
-            const { payload } = await jwtVerify(token, secret);
-            const authorizedFolderId = payload.folderId as string;
-
-            if (authorizedFolderId) {
-              const stillRestricted = await isAccessRestricted(
-                folderId,
-                [...localTokens, ...shareTokens, authorizedFolderId],
-                userEmail,
-              );
-              if (!stillRestricted) {
-                accessGranted = true;
-              }
-            }
-          } catch (e) {
-            logger.error({ err: e }, "[Files API] Token verification failed");
-          }
-        }
+        const bearer = request.headers.get("Authorization")?.split(" ")[1];
+        const folderTokens = await collectAccessTokens(
+          request.cookies.getAll(),
+          bearer,
+        );
+        const accessGranted =
+          folderTokens.length > 0 &&
+          !(await isAccessRestricted(
+            folderId,
+            [...localTokens, ...shareTokens, ...folderTokens],
+            userEmail,
+          ));
 
         if (!accessGranted) {
           if (isLocalStorage && localTokens.length === 0) {

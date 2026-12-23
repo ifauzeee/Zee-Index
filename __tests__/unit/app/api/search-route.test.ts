@@ -38,6 +38,7 @@ vi.mock("@/lib/db", () => ({
 }));
 
 vi.mock("@/lib/auth", () => ({
+  collectAccessTokens: vi.fn().mockResolvedValue([]),
   validateShareToken: vi.fn().mockResolvedValue(true),
   isPrivateFolder: mockIsPrivateFolder,
 }));

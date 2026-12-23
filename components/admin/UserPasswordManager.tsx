@@ -2,6 +2,7 @@
 
 import React, { useState } from "react";
 import {
+  Smartphone,
   KeyRound,
   Search,
   Trash2,
@@ -25,6 +26,7 @@ export default function UserPasswordManager() {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [status, setStatus] = useState<{
     hasPassword: boolean;
+    twoFactorEnabled: boolean;
     checked: boolean;
   } | null>(null);
   const { addToast } = useAppStore();
@@ -39,7 +41,11 @@ export default function UserPasswordManager() {
       );
       const data = await res.json();
       if (res.ok) {
-        setStatus({ hasPassword: data.hasPassword, checked: true });
+        setStatus({
+          hasPassword: data.hasPassword,
+          twoFactorEnabled: data.twoFactorEnabled,
+          checked: true,
+        });
       } else {
         throw new Error(data.error || t("checkFailed"));
       }
@@ -113,6 +119,30 @@ export default function UserPasswordManager() {
       } finally {
         setIsSubmitting(false);
       }
+    }
+  };
+
+  const handleResetTwoFactor = async () => {
+    if (
+      !(await confirm(t("reset2faConfirm", { email }), {
+        title: t("reset2fa"),
+        variant: "destructive",
+      }))
+    )
+      return;
+    setIsSubmitting(true);
+    try {
+      const res = await fetch(
+        `/api/admin/user-2fa?email=${encodeURIComponent(email)}`,
+        { method: "DELETE" },
+      );
+      if (!res.ok) throw new Error(t("reset2faFailed"));
+      addToast({ message: t("reset2faDone", { email }), type: "success" });
+      handleCheck();
+    } catch {
+      addToast({ message: t("reset2faFailed"), type: "error" });
+    } finally {
+      setIsSubmitting(false);
     }
   };
 
@@ -208,6 +238,16 @@ export default function UserPasswordManager() {
                   </button>
                 )}
               </motion.div>
+            )}
+            {status?.twoFactorEnabled && (
+              <button
+                onClick={handleResetTwoFactor}
+                disabled={isSubmitting}
+                className="mt-3 w-full px-4 py-2 border rounded-lg text-sm font-medium text-red-600 hover:bg-red-50 dark:hover:bg-red-900/20 disabled:opacity-50 flex items-center justify-center gap-2"
+              >
+                <Smartphone size={16} />
+                <span>{t("reset2fa")}</span>
+              </button>
             )}
           </div>
         </div>

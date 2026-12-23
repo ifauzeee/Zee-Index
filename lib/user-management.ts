@@ -1,8 +1,9 @@
 import bcrypt from "bcryptjs";
 import { db } from "@/lib/db";
+import { kv } from "@/lib/kv";
+import { REDIS_KEYS } from "@/lib/constants";
 import { getPasswordHash, setPasswordHash } from "@/lib/credentials";
 import { revokeSessions } from "@/lib/session-version";
-import { logger } from "@/lib/logger";
 import { constantTimeEqual } from "@/lib/security";
 
 export type UserRole = "ADMIN" | "EDITOR" | "USER";
@@ -34,42 +35,56 @@ export function normalizeAdminEmails(): string[] {
     .filter(Boolean);
 }
 
+/** Highest role from the env allowlist, Postgres and the Redis role sets. */
+export async function resolveRole(email: string): Promise<UserRole> {
+  const normalized = email.toLowerCase().trim();
+  const [dbUser, isRedisAdmin, isRedisEditor] = await Promise.all([
+    db.user.findUnique({ where: { email: normalized } }),
+    kv.sismember(REDIS_KEYS.ADMIN_USERS, normalized),
+    kv.sismember(REDIS_KEYS.ADMIN_EDITORS, normalized),
+  ]);
+
+  if (
+    dbUser?.role === "ADMIN" ||
+    isRedisAdmin === 1 ||
+    normalizeAdminEmails().includes(normalized)
+  ) {
+    return "ADMIN";
+  }
+  return dbUser?.role === "EDITOR" || isRedisEditor === 1 ? "EDITOR" : "USER";
+}
+
+// Hash of a random value nobody knows, with the cost real passwords use.
+const DUMMY_HASH =
+  "$2b$10$Gvfek0fOzroYHNLjWvMXSeFkQKM22QhDcsrTvwGqPiY0gL2nasgru";
+
+function readEnvSecret(name: string): string {
+  return (process.env[name] || "").trim().replace(/^["']|["']$/g, "");
+}
+
+/**
+ * Check a password. An account that has its own password only accepts that
+ * one: the shared env password stops working for it, so changing a leaked
+ * password really closes the hole.
+ */
 export async function verifyUserPassword(
   email: string,
   password: string,
 ): Promise<boolean> {
   const normalized = email.toLowerCase().trim();
+  const ownHash = await getPasswordHash(normalized);
+  const usesEnvPassword =
+    !ownHash && normalizeAdminEmails().includes(normalized);
+  const hash =
+    ownHash || (usesEnvPassword ? readEnvSecret("ADMIN_PASSWORD_HASH") : "");
 
-  // 1. Check the user's own password (set by an admin or via profile)
-  const hash = await getPasswordHash(normalized);
-  if (hash) {
-    try {
-      if (await bcrypt.compare(password, hash)) return true;
-    } catch (err) {
-      logger.error(
-        { err, email: normalized },
-        "Failed to verify user password",
-      );
-    }
-  }
+  // Always hash once, so the response time does not tell whether the email
+  // has an account.
+  const matches = await bcrypt.compare(password, hash || DUMMY_HASH);
+  if (hash) return matches;
 
-  // 2. Check env var passwords (for admin users from ADMIN_PASSWORD/ADMIN_PASSWORD_HASH)
-  if (normalizeAdminEmails().includes(normalized)) {
-    const envPassHash = (process.env.ADMIN_PASSWORD_HASH || "")
-      .trim()
-      .replace(/^["']|["']$/g, "");
-    if (envPassHash) {
-      return bcrypt.compare(password, envPassHash);
-    }
-    const envPass = (process.env.ADMIN_PASSWORD || "")
-      .trim()
-      .replace(/^["']|["']$/g, "");
-    if (envPass) {
-      return constantTimeEqual(password, envPass);
-    }
-  }
-
-  return false;
+  const envPassword = usesEnvPassword ? readEnvSecret("ADMIN_PASSWORD") : "";
+  return !!envPassword && constantTimeEqual(password, envPassword);
 }
 
 export async function hasUserPassword(email: string): Promise<boolean> {

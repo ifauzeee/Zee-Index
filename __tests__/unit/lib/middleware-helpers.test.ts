@@ -25,7 +25,6 @@ vi.mock("@/lib/kv", () => ({
 
 import {
   validateShareToken,
-  validateFolderToken,
   validateDownloadTokenSignature,
 } from "@/lib/middleware-helpers";
 
@@ -163,42 +162,6 @@ describe("lib/middleware-helpers", () => {
       );
 
       expect(response).toBeNull();
-    });
-  });
-
-  describe("validateFolderToken", () => {
-    it("returns null when the folder token cookie is missing", async () => {
-      const request = new NextRequest("http://localhost:3000/folder/demo");
-      const response = await validateFolderToken(
-        request,
-        "folder-1",
-        false,
-        () => NextResponse.next(),
-      );
-
-      expect(response).toBeNull();
-    });
-
-    it("sets the folder authorization header when the token matches the folder", async () => {
-      mockJwtVerify.mockResolvedValueOnce({
-        payload: { folderId: "folder-1" },
-      });
-
-      const request = new NextRequest("http://localhost:3000/folder/folder-1", {
-        headers: {
-          cookie: "folder_token_folder-1=valid-token",
-        },
-      });
-
-      const response = await validateFolderToken(
-        request,
-        "folder-1",
-        false,
-        () => NextResponse.next(),
-      );
-
-      expect(response).not.toBeNull();
-      expect(response?.headers.get("x-folder-authorized")).toBe("true");
     });
   });
 

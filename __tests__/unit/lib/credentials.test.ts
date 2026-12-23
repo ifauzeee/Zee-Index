@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 const { mockKv, mockDb } = vi.hoisted(() => ({
   mockKv: { get: vi.fn(), del: vi.fn() },
   mockDb: {
+    $executeRaw: vi.fn(),
     user: { findUnique: vi.fn(), upsert: vi.fn(), updateMany: vi.fn() },
   },
 }));
@@ -11,7 +12,9 @@ vi.mock("@/lib/kv", () => ({ kv: mockKv }));
 vi.mock("@/lib/db", () => ({ db: mockDb }));
 
 import {
+  consumeRecoveryCode,
   disableTwoFactor,
+  generateRecoveryCodes,
   enableTwoFactor,
   getPasswordHash,
   getTwoFactorState,
@@ -139,17 +142,40 @@ describe("lib/credentials", () => {
       }),
     );
 
-    await enableTwoFactor("user@example.com", "NEWSECRET");
+    await enableTwoFactor("user@example.com", "NEWSECRET", ["hash"]);
     expect(mockDb.user.upsert).toHaveBeenLastCalledWith(
       expect.objectContaining({
-        update: { twoFactorSecret: "NEWSECRET", twoFactorEnabled: true },
+        update: {
+          twoFactorSecret: "NEWSECRET",
+          twoFactorEnabled: true,
+          twoFactorRecoveryCodes: ["hash"],
+        },
       }),
     );
 
     await disableTwoFactor("user@example.com");
     expect(mockDb.user.updateMany).toHaveBeenCalledWith({
       where: { email: "user@example.com" },
-      data: { twoFactorSecret: null, twoFactorEnabled: false },
+      data: {
+        twoFactorSecret: null,
+        twoFactorEnabled: false,
+        twoFactorRecoveryCodes: [],
+      },
     });
+  });
+
+  it("creates 10-digit recovery codes and stores only their hashes", () => {
+    const { codes, hashes } = generateRecoveryCodes();
+    expect(new Set(codes).size).toBe(8);
+    for (const code of codes) expect(code).toMatch(/^\d{10}$/);
+    for (const hash of hashes) expect(hash).toMatch(/^[0-9a-f]{64}$/);
+  });
+
+  it("accepts a recovery code only when it was still stored", async () => {
+    mockDb.$executeRaw.mockResolvedValueOnce(1).mockResolvedValueOnce(0);
+    expect(await consumeRecoveryCode("U@example.com", "0123456789")).toBe(true);
+    expect(await consumeRecoveryCode("U@example.com", "0123456789")).toBe(
+      false,
+    );
   });
 });

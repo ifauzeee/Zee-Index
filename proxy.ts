@@ -13,7 +13,6 @@ import { announceSetupToken } from "@/lib/setup-token";
 import type { ApiKeyData } from "@/lib/api-key";
 import {
   validateShareToken,
-  validateFolderToken,
   validateDownloadTokenSignature,
 } from "@/lib/middleware-helpers";
 import {
@@ -92,9 +91,9 @@ export function createContentSecurityPolicy(
   nonce: string,
   options?: { allowUnsafeEval?: boolean },
 ): string {
-  // unsafe-eval is needed by recharts (new Function() for tooltip rendering).
-  // Omit only if no chart library requires it.
-  const allowUnsafeEval = options?.allowUnsafeEval ?? true;
+  // Only React's development build evaluates strings.
+  const allowUnsafeEval =
+    options?.allowUnsafeEval ?? process.env.NODE_ENV !== "production";
   const scriptEval = allowUnsafeEval ? " 'unsafe-eval'" : "";
 
   return [
@@ -298,14 +297,11 @@ export default async function proxy(request: NextRequest) {
         );
       }
     } else {
-      const isAuthMutation =
-        pathnameWithoutLocale.startsWith("/api/auth") &&
-        (request.method === "POST" || request.method === "PUT");
+      // AUTH is counted by the routes themselves; counting it here as well
+      // would halve the documented limit.
       const type: RateLimitType = pathnameWithoutLocale.startsWith("/api/admin")
         ? "ADMIN"
-        : isAuthMutation
-          ? "AUTH"
-          : "API";
+        : "API";
       const ratelimitResult = await checkRateLimit(request, type);
       if (!ratelimitResult.success) {
         return applyCsp(
@@ -466,23 +462,6 @@ export default async function proxy(request: NextRequest) {
     const verifyUrl = new URL("/verify-2fa", request.url);
     verifyUrl.searchParams.set("callbackUrl", pathname);
     return applyCsp(request, NextResponse.redirect(verifyUrl));
-  }
-
-  let currentFolderId = "";
-  if (pathnameWithoutLocale.startsWith("/folder/")) {
-    currentFolderId = pathnameWithoutLocale.split("/")[2];
-  } else if (pathname.startsWith("/api/files")) {
-    currentFolderId = request.nextUrl.searchParams.get("folderId") || "";
-  }
-
-  if (currentFolderId) {
-    const folderRes = await validateFolderToken(
-      request,
-      currentFolderId,
-      isApi,
-      intlMiddleware,
-    );
-    if (folderRes) return applyCsp(request, folderRes);
   }
 
   return applyCsp(

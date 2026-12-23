@@ -1,6 +1,10 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { NextRequest } from "next/server";
 
+const { mockCollectAccessTokens } = vi.hoisted(() => ({
+  mockCollectAccessTokens: vi.fn().mockResolvedValue([]),
+}));
+
 const {
   mockAuth,
   mockGetVerifiedSession,
@@ -30,6 +34,7 @@ vi.mock("@/auth", () => ({
 }));
 
 vi.mock("@/lib/auth", () => ({
+  collectAccessTokens: mockCollectAccessTokens,
   checkLocalStorageAccess: mockCheckLocalStorageAccess,
 }));
 
@@ -367,9 +372,7 @@ describe("lib/services/download", () => {
 
     it("allows restricted downloads when a valid folder token is supplied", async () => {
       mockIsAccessRestricted.mockResolvedValue(false);
-      mockJwtVerify.mockResolvedValueOnce({
-        payload: { folderId: "folder-1" },
-      });
+      mockCollectAccessTokens.mockResolvedValueOnce(["folder-1"]);
 
       const request = new NextRequest(
         "http://localhost:3000/api/download?fileId=file-1&access_token=token",

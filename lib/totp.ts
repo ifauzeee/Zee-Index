@@ -1,4 +1,5 @@
 import { verify } from "otplib";
+import { consumeRecoveryCode } from "@/lib/credentials";
 import { kv } from "@/lib/kv";
 
 const STEP_SECONDS = 30;
@@ -33,4 +34,15 @@ export async function verifyTotpOnce(
     await kv.expire(key, STEP_SECONDS * 4);
   }
   return uses === 1;
+}
+
+/** Accept a 6-digit app code or a 10-digit recovery code, each only once. */
+export async function verifySecondFactor(
+  email: string,
+  token: string,
+  secret: string,
+): Promise<boolean> {
+  return /^\d{10}$/.test(token)
+    ? consumeRecoveryCode(email, token)
+    : verifyTotpOnce(email, token, secret);
 }

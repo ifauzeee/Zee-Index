@@ -217,7 +217,8 @@ export function useFileBrowserController({
         throw new Error(data.error || t("wrongCredentials"));
       }
 
-      document.cookie = `folder_token_${authTarget.folderId}=${data.token}; path=/; max-age=3600; SameSite=Lax`;
+      // The server set an httpOnly cookie; this copy stays in memory for
+      // links opened outside the browser, such as VLC.
       setFolderToken(authTarget.folderId, data.token);
       addToast({ message: t("accessGranted"), type: "success" });
       setAuthTarget({ isLocked: false, folderId: "", folderName: "" });

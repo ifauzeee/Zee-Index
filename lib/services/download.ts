@@ -1,7 +1,7 @@
 import { type NextRequest } from "next/server";
 import type { ShareLink as DbShareLink } from "@prisma/client";
 import type { Session } from "next-auth";
-import { jwtVerify } from "jose";
+import { collectAccessTokens } from "@/lib/auth";
 import { getVerifiedSession } from "@/lib/verified-session";
 import {
   recordShareView,
@@ -14,7 +14,6 @@ import { isProviderId } from "@/lib/storage/providers";
 import { isDriveId } from "@/lib/drive/ids";
 import { checkRateLimit } from "@/lib/ratelimit";
 import { isAccessRestricted } from "@/lib/securityUtils";
-import { logger } from "@/lib/logger";
 import type { DriveFile } from "@/lib/drive";
 import {
   EXPORT_TYPE_MAP,
@@ -210,23 +209,10 @@ export async function validateDownloadRequest(request: NextRequest): Promise<{
         ? null
         : request.headers.get("Authorization");
     const token = authHeader?.split(" ")[1] || accessTokenParam;
-    const folderTokenIds: string[] = [];
-
-    if (token) {
-      try {
-        const secret = new TextEncoder().encode(process.env.SHARE_SECRET_KEY!);
-        const { payload } = await jwtVerify(token, secret);
-        const authorizedFolderId = payload.folderId as string;
-        if (authorizedFolderId) {
-          folderTokenIds.push(authorizedFolderId);
-        }
-      } catch (e) {
-        logger.error(
-          { err: e },
-          "[Download Service] Token verification failed",
-        );
-      }
-    }
+    const folderTokenIds = await collectAccessTokens(
+      request.cookies.getAll(),
+      token,
+    );
 
     const isRestricted = await isAccessRestricted(
       fileId,

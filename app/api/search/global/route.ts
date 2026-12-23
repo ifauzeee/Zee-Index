@@ -7,11 +7,10 @@ import {
   getAllDescendantFolders,
   searchFilesInFolder,
 } from "@/lib/drive";
-import { isProtected } from "@/lib/auth";
+import { collectAccessTokens, isProtected } from "@/lib/auth";
 import { validateShareToken } from "@/lib/auth";
 import { isAccessRestricted } from "@/lib/securityUtils";
 import { searchIndexedFiles } from "@/lib/search-index";
-import { jwtVerify } from "jose";
 
 import { getErrorMessage } from "@/lib/errors";
 import { stripHtmlTags } from "@/lib/sanitize";
@@ -137,23 +136,11 @@ export const GET = createPublicRoute(
 
       const isAdmin = session?.user?.role === "ADMIN";
 
-      const authHeader = request.headers.get("Authorization");
-      const token = authHeader?.split(" ")[1];
-      const allowedTokens: string[] = [];
-
-      if (token) {
-        try {
-          const secret = new TextEncoder().encode(
-            process.env.SHARE_SECRET_KEY!,
-          );
-          const { payload } = await jwtVerify(token, secret);
-          if (payload.folderId) {
-            allowedTokens.push(payload.folderId as string);
-          }
-        } catch {
-          // JWT verify failure — no allowed tokens to pass
-        }
-      }
+      const bearer = request.headers.get("Authorization")?.split(" ")[1];
+      const allowedTokens = await collectAccessTokens(
+        request.cookies.getAll(),
+        bearer,
+      );
 
       const accessCache = new Map<string, boolean>();
 
