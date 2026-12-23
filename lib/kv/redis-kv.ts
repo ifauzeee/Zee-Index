@@ -128,10 +128,10 @@ export class RedisKV implements KVClient {
     const IORedis = getRedisConstructor();
     this.client = new IORedis(url, {
       maxRetriesPerRequest: 3,
-      retryStrategy: (times: number) => {
-        if (times > 5) return null;
-        return Math.min(times * 200, 2000);
-      },
+      // Never return null: ioredis would stop reconnecting for good and every
+      // command would fail until the app restarts. The 1s cap keeps commands
+      // from waiting long before they fail while Redis is down.
+      retryStrategy: (times: number) => Math.min(times * 200, 1000),
       lazyConnect: false,
       enableReadyCheck: true,
     });
