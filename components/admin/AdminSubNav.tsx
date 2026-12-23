@@ -12,6 +12,7 @@ import {
   Clock,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { stripLocaleFromPathname } from "@/lib/i18n-config";
 
 const NAV_ITEMS = [
   { href: "/admin", label: "Dashboard", icon: LayoutDashboard },
@@ -24,9 +25,9 @@ const NAV_ITEMS = [
 ];
 
 export default function AdminSubNav() {
-  const pathname = usePathname();
+  const pathname = stripLocaleFromPathname(usePathname() ?? "");
 
-  if (!pathname?.startsWith("/admin")) return null;
+  if (!pathname.startsWith("/admin")) return null;
 
   return (
     <nav className="border-b border-border bg-card/50 backdrop-blur-sm">
