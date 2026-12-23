@@ -1122,7 +1122,12 @@
     "notificationsTitle": "Notifikasi Insiden",
     "discord": "Discord",
     "telegram": "Telegram",
-    "notConfigured": "Belum dikonfigurasi"
+    "notConfigured": "Belum dikonfigurasi",
+    "localPassword": "Password Penyimpanan Lokal",
+    "localPasswordDesc": "Semua orang selain admin harus memasukkan password ini untuk membuka penyimpanan lokal.",
+    "localPasswordNew": "Password baru",
+    "localPasswordSave": "Simpan password",
+    "localPasswordSaved": "Password disimpan. Penyimpanan lokal terkunci."
   },
   "StorageConfig": {
     "title": "Penyedia Penyimpanan",

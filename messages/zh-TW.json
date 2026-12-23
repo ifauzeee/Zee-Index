@@ -1122,7 +1122,12 @@
     "notificationsTitle": "事件通知",
     "discord": "Discord",
     "telegram": "Telegram",
-    "notConfigured": "尚未設定"
+    "notConfigured": "尚未設定",
+    "localPassword": "本機儲存空間密碼",
+    "localPasswordDesc": "除管理員外，所有人都必須輸入此密碼才能開啟本機儲存空間。",
+    "localPasswordNew": "新密碼",
+    "localPasswordSave": "儲存密碼",
+    "localPasswordSaved": "密碼已儲存，本機儲存空間已鎖定。"
   },
   "StorageConfig": {
     "title": "儲存空間提供者",

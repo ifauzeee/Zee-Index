@@ -7,7 +7,7 @@ import {
   useAdminConfigQuery,
   useUpdateConfigMutation,
 } from "@/hooks/useConfig";
-import { EyeOff, UserX, Bell } from "lucide-react";
+import { EyeOff, UserX, Bell, HardDrive } from "lucide-react";
 import { FormSkeleton } from "@/components/admin/skeletons";
 import { useTranslations } from "next-intl";
 import { logger } from "@/lib/logger";
@@ -40,10 +40,39 @@ export default function SecurityConfig() {
       );
   }, []);
 
+  const [showLocalPassword, setShowLocalPassword] = useState(false);
+  const [localPassword, setLocalPassword] = useState("");
+  const isLocalLocked = config?.localStorageAuthEnabled ?? false;
+
   if (user?.role !== "ADMIN") return null;
 
+  const handleLocalToggle = async (checked: boolean) => {
+    // Locking without a password would shut everyone out, so turning it on
+    // only opens the form; saving the password is what locks.
+    setShowLocalPassword(checked);
+    if (!checked && isLocalLocked) {
+      await updateConfig
+        .mutateAsync({ localStorageAuthEnabled: false })
+        .catch(() => {});
+    }
+  };
+
+  const handleLocalPassword = async (e: React.FormEvent) => {
+    e.preventDefault();
+    try {
+      await updateConfig.mutateAsync({
+        localStorageAuthEnabled: true,
+        localStoragePassword: localPassword,
+      });
+      setLocalPassword("");
+      addToast({ message: t("localPasswordSaved"), type: "success" });
+    } catch {
+      // The mutation already reports the error.
+    }
+  };
+
   const handleToggle = async (
-    key: "hideAuthor" | "disableGuestLogin" | "localStorageAuthEnabled",
+    key: "hideAuthor" | "disableGuestLogin",
     value: boolean,
   ) => {
     try {
@@ -114,6 +143,55 @@ export default function SecurityConfig() {
               }
               className="ml-auto h-5 w-5 rounded border-gray-300 text-primary focus:ring-primary cursor-pointer"
             />
+          </div>
+
+          <div className="pt-4 first:pt-0">
+            <div className="flex items-center justify-between">
+              <label
+                htmlFor="localStorageAuth"
+                className="flex items-center gap-3 cursor-pointer"
+              >
+                <HardDrive className="h-8 w-8 text-muted-foreground" />
+                <div>
+                  <p className="font-semibold">{t("localPassword")}</p>
+                  <p className="text-sm text-muted-foreground">
+                    {t("localPasswordDesc")}
+                  </p>
+                </div>
+              </label>
+              <input
+                id="localStorageAuth"
+                type="checkbox"
+                checked={isLocalLocked || showLocalPassword}
+                onChange={(e) => handleLocalToggle(e.target.checked)}
+                className="ml-auto h-5 w-5 rounded border-gray-300 text-primary focus:ring-primary cursor-pointer"
+              />
+            </div>
+            {(isLocalLocked || showLocalPassword) && (
+              <form
+                onSubmit={handleLocalPassword}
+                className="mt-3 flex flex-col sm:flex-row gap-2"
+              >
+                <input
+                  type="password"
+                  autoComplete="new-password"
+                  aria-label={t("localPasswordNew")}
+                  placeholder={t("localPasswordNew")}
+                  value={localPassword}
+                  onChange={(e) => setLocalPassword(e.target.value)}
+                  minLength={8}
+                  required
+                  className="flex-1 px-3 py-2 rounded-lg border bg-background focus:ring-2 focus:ring-primary focus:outline-none text-sm"
+                />
+                <button
+                  type="submit"
+                  disabled={updateConfig.isPending}
+                  className="px-4 py-2 bg-primary text-primary-foreground rounded-lg text-sm font-medium disabled:opacity-50"
+                >
+                  {t("localPasswordSave")}
+                </button>
+              </form>
+            )}
           </div>
 
           <div className="pt-4 first:pt-0">

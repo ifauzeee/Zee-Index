@@ -1122,7 +1122,12 @@
     "notificationsTitle": "Incident Notifications",
     "discord": "Discord",
     "telegram": "Telegram",
-    "notConfigured": "Not configured"
+    "notConfigured": "Not configured",
+    "localPassword": "Password for Local Storage",
+    "localPasswordDesc": "Everyone except admins must enter this password to open local storage.",
+    "localPasswordNew": "New password",
+    "localPasswordSave": "Save password",
+    "localPasswordSaved": "Password saved. Local storage is locked."
   },
   "StorageConfig": {
     "title": "Storage Providers",
