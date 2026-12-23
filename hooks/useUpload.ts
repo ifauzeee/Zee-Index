@@ -26,7 +26,7 @@ const retryFetch = async (
     }
     return res;
   } catch (err) {
-    if (retries > 0) {
+    if (retries > 0 && !options.signal?.aborted) {
       await new Promise((resolve) => setTimeout(resolve, 1000));
       return retryFetch(url, options, retries - 1);
     }
@@ -34,16 +34,16 @@ const retryFetch = async (
   }
 };
 
+let uploadCount = 0;
+
 export function useUpload({
   currentFolderId,
   isAdmin,
   triggerRefresh,
 }: UseUploadProps) {
-  const { uploads, updateUploadProgress, removeUpload, addToast } =
-    useAppStore();
+  const { uploads, setUpload, removeUpload, addToast } = useAppStore();
   const [isUploadModalOpen, setIsUploadModalOpen] = useState(false);
   const [isDragging, setIsDragging] = useState(false);
-  const folderIdCache = useRef<Record<string, string>>({});
   const activeUploadsCount = useRef(0);
   const uploadQueue = useRef<(() => Promise<void>)[]>([]);
   const t = useTranslations("UploadModal");
@@ -75,56 +75,76 @@ export function useUpload({
     [processNextInQueue],
   );
 
-  const ensureFolderStructure = useCallback(
-    async (path: string, rootId: string): Promise<string> => {
-      const parts = path.split("/").filter(Boolean);
-      parts.pop();
-      if (parts.length === 0) return rootId;
+  // `folders` belongs to one batch and holds promises, so parallel uploads
+  // into the same folder share a single create call.
+  const ensureFolder = useCallback(
+    (
+      parts: string[],
+      rootId: string,
+      folders: Map<string, Promise<string>>,
+    ): Promise<string> => {
+      if (parts.length === 0) return Promise.resolve(rootId);
+      const key = parts.join("/");
+      const known = folders.get(key);
+      if (known) return known;
 
-      let currentParentId = rootId;
-      let currentPath = "";
-
-      for (const folderName of parts) {
-        currentPath += (currentPath ? "/" : "") + folderName;
-
-        if (folderIdCache.current[currentPath]) {
-          currentParentId = folderIdCache.current[currentPath];
-          continue;
-        }
-
+      const create = async () => {
+        const parentId = await ensureFolder(
+          parts.slice(0, -1),
+          rootId,
+          folders,
+        );
+        const folderName = parts[parts.length - 1];
         try {
           const response = await fetch("/api/folder/create", {
             method: "POST",
             headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({
-              folderName: folderName,
-              parentId: currentParentId,
-            }),
+            body: JSON.stringify({ folderName, parentId }),
           });
-
-          if (!response.ok) throw new Error(t("folderCreationFailed"));
-
-          const data = await response.json();
-          currentParentId = data.id;
-          folderIdCache.current[currentPath] = data.id;
+          if (!response.ok) throw new Error(`HTTP ${response.status}`);
+          const data: { id: string } = await response.json();
+          return data.id;
         } catch (error) {
           logger.error(
             { err: error, folderName },
             "[Upload] Failed to create folder",
           );
-          throw error;
+          throw new Error(t("folderCreationFailed"));
         }
-      }
-
-      return currentParentId;
+      };
+      const folder = create();
+      folders.set(key, folder);
+      return folder;
     },
     [t],
   );
 
-  const uploadFileChunked = useCallback(
-    async (file: File, targetParentId: string) => {
+  const uploadFile = useCallback(
+    async (
+      { file, path }: FileEntry,
+      rootId: string,
+      folders: Map<string, Promise<string>>,
+    ) => {
+      const controller = new AbortController();
+      const { signal } = controller;
+      const upload = {
+        id: `upload-${++uploadCount}`,
+        name: file.name,
+        parentId: rootId,
+        cancel: () => controller.abort(),
+      };
+
       try {
-        updateUploadProgress(file.name, targetParentId, 0, "uploading");
+        // Drive and local storage finish an upload on its last byte, so there
+        // is no request that could complete a file without any.
+        if (file.size === 0) throw new Error(t("emptyFile"));
+
+        upload.parentId = await ensureFolder(
+          path.split("/").filter(Boolean).slice(0, -1),
+          rootId,
+          folders,
+        );
+        setUpload({ ...upload, progress: 0, status: "uploading" });
 
         const initRes = await retryFetch("/api/files/upload?type=init", {
           method: "POST",
@@ -132,69 +152,68 @@ export function useUpload({
           body: JSON.stringify({
             name: file.name,
             mimeType: file.type || "application/octet-stream",
-            parentId: targetParentId,
+            parentId: upload.parentId,
             size: file.size,
           }),
+          signal,
         });
 
         if (!initRes.ok) throw new Error(t("initFailed"));
-        const initData = await initRes.json();
-        const { uploadUrl } = initData;
+        const { uploadUrl } = await initRes.json();
 
-        let start = 0;
-        while (start < file.size) {
+        for (let start = 0; start < file.size; start += CHUNK_SIZE) {
           const end = Math.min(start + CHUNK_SIZE, file.size);
-          const chunk = file.slice(start, end);
-
-          const contentRange = `bytes ${start}-${end - 1}/${file.size}`;
-
           const chunkRes = await retryFetch(
             `/api/files/upload?type=chunk&uploadUrl=${encodeURIComponent(
               uploadUrl,
-            )}&parentId=${encodeURIComponent(targetParentId)}`,
+            )}&parentId=${encodeURIComponent(upload.parentId)}`,
             {
               method: "POST",
               headers: {
-                "Content-Range": contentRange,
+                "Content-Range": `bytes ${start}-${end - 1}/${file.size}`,
                 "Content-Type": "application/octet-stream",
               },
-              body: chunk,
+              body: file.slice(start, end),
+              signal,
             },
           );
 
           if (!chunkRes.ok) throw new Error(t("chunkFailed"));
           const chunkData = await chunkRes.json();
-          const percent = Math.round((end / file.size) * 100);
-          updateUploadProgress(file.name, targetParentId, percent, "uploading");
 
           if (chunkData.status === "completed") {
-            updateUploadProgress(file.name, targetParentId, 100, "success");
+            setUpload({ ...upload, progress: 100, status: "success" });
             triggerRefresh();
-            setTimeout(() => {
-              removeUpload(file.name);
-            }, 5000);
+            setTimeout(() => removeUpload(upload.id), 5000);
             return;
           }
-          start = end;
+          setUpload({
+            ...upload,
+            progress: Math.round((end / file.size) * 100),
+            status: "uploading",
+          });
         }
+        // Every byte was sent, yet the server never confirmed the file.
+        throw new Error(t("chunkFailed"));
       } catch (error: unknown) {
-        logger.error({ err: error }, "[Upload] Upload failed");
-        const errorMessage =
-          error instanceof Error ? error.message : "Upload failed";
-        updateUploadProgress(
-          file.name,
-          targetParentId,
-          0,
-          "error",
-          errorMessage,
-        );
+        if (signal.aborted) {
+          removeUpload(upload.id);
+          return;
+        }
+        logger.error({ err: error, path }, "[Upload] Upload failed");
+        setUpload({
+          ...upload,
+          progress: 0,
+          status: "error",
+          error: error instanceof Error ? error.message : undefined,
+        });
         addToast({
           message: t("uploadError", { fileName: file.name }),
           type: "error",
         });
       }
     },
-    [updateUploadProgress, removeUpload, addToast, t, triggerRefresh],
+    [setUpload, removeUpload, addToast, ensureFolder, t, triggerRefresh],
   );
 
   const processUploadQueue = useCallback(
@@ -214,8 +233,7 @@ export function useUpload({
         return;
       }
 
-      folderIdCache.current = {};
-
+      const folders = new Map<string, Promise<string>>();
       const fileList = Array.isArray(items)
         ? items
         : Array.from(items).map((f) => ({
@@ -224,31 +242,10 @@ export function useUpload({
           }));
 
       for (const entry of fileList) {
-        addToQueue(async () => {
-          try {
-            const targetId = await ensureFolderStructure(
-              entry.path,
-              currentFolderId,
-            );
-            await uploadFileChunked(entry.file, targetId);
-          } catch (e) {
-            logger.error(
-              { err: e, path: entry.path },
-              "[Upload] Skipped file: its folder could not be created",
-            );
-          }
-        });
+        addToQueue(() => uploadFile(entry, currentFolderId, folders));
       }
     },
-    [
-      currentFolderId,
-      isAdmin,
-      addToast,
-      ensureFolderStructure,
-      uploadFileChunked,
-      addToQueue,
-      t,
-    ],
+    [currentFolderId, isAdmin, addToast, uploadFile, addToQueue, t],
   );
 
   const handleFileSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -281,13 +278,18 @@ export function useUpload({
       setIsDragging(false);
 
       if (isAdmin && e.dataTransfer) {
-        const entries = await parseDroppedItems(e.dataTransfer);
+        const entries = await parseDroppedItems(e.dataTransfer, (fileName) =>
+          addToast({
+            message: t("uploadError", { fileName }),
+            type: "error",
+          }),
+        );
         if (entries.length > 0) {
           processUploadQueue(entries);
         }
       }
     },
-    [isAdmin, processUploadQueue],
+    [isAdmin, processUploadQueue, addToast, t],
   );
 
   return {

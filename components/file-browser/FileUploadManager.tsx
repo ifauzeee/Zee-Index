@@ -52,7 +52,7 @@ export default function FileUploadManager() {
             onClick={(e) => {
               e.stopPropagation();
               uploadList.forEach((u) => {
-                if (u.status !== "uploading") removeUpload(u.name);
+                if (u.status !== "uploading") removeUpload(u.id);
               });
               if (uploadingCount === 0) setIsExpanded(false);
             }}
@@ -71,7 +71,7 @@ export default function FileUploadManager() {
           >
             {uploadList.map((upload) => (
               <div
-                key={upload.name}
+                key={upload.id}
                 className="p-3 border-b border-muted flex items-start gap-3 last:border-0 hover:bg-muted/30 transition-colors"
               >
                 <div className="mt-1">
@@ -124,14 +124,25 @@ export default function FileUploadManager() {
                   )}
                 </div>
 
-                {upload.status !== "uploading" && (
-                  <button
-                    onClick={() => removeUpload(upload.name)}
-                    className="p-1 hover:bg-muted rounded transition-colors"
-                  >
-                    <X className="w-3 h-3 text-muted-foreground" />
-                  </button>
-                )}
+                <button
+                  type="button"
+                  onClick={() =>
+                    upload.status === "uploading"
+                      ? upload.cancel()
+                      : removeUpload(upload.id)
+                  }
+                  aria-label={t(
+                    upload.status === "uploading" ? "cancelUpload" : "dismiss",
+                    { fileName: upload.name },
+                  )}
+                  title={t(
+                    upload.status === "uploading" ? "cancelUpload" : "dismiss",
+                    { fileName: upload.name },
+                  )}
+                  className="p-1 hover:bg-muted rounded transition-colors"
+                >
+                  <X className="w-3 h-3 text-muted-foreground" />
+                </button>
               </div>
             ))}
           </motion.div>

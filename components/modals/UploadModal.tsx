@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useRef } from "react";
+import { useEffect, useState, useRef } from "react";
 import { AnimatePresence } from "framer-motion";
 import { X, UploadCloud, FolderPlus, FilePlus, Loader2 } from "lucide-react";
 import { useAppStore } from "@/lib/store";
@@ -10,7 +10,10 @@ import { FileEntry } from "@/lib/fileParser";
 import { useTranslations } from "next-intl";
 import ModalShell from "@/components/ui/ModalShell";
 
+export type UploadStart = "newFolder" | "files" | "folder";
+
 interface UploadModalProps {
+  start?: UploadStart;
   isOpen: boolean;
   onClose: () => void;
   initialFiles?: FileList | FileEntry[] | null;
@@ -22,6 +25,7 @@ interface UploadModalProps {
 }
 
 export default function UploadModal({
+  start,
   isOpen,
   onClose,
   handleFileSelect,
@@ -35,7 +39,14 @@ export default function UploadModal({
   const [newFolderName, setNewFolderName] = useState("");
   const fileInputRef = useRef<HTMLInputElement>(null);
   const folderInputRef = useRef<HTMLInputElement>(null);
+  const folderNameRef = useRef<HTMLInputElement>(null);
   const t = useTranslations("UploadModal");
+
+  useEffect(() => {
+    if (start === "newFolder") folderNameRef.current?.focus();
+    if (start === "files") fileInputRef.current?.click();
+    if (start === "folder") folderInputRef.current?.click();
+  }, [start]);
 
   useScrollLock(isOpen);
 
@@ -104,6 +115,7 @@ export default function UploadModal({
                 multiple
                 ref={fileInputRef}
                 onChange={handleFileSelect}
+                onClick={(e) => e.stopPropagation()}
                 className="hidden"
               />
               <input
@@ -111,6 +123,7 @@ export default function UploadModal({
                 multiple
                 ref={folderInputRef}
                 onChange={handleFileSelect}
+                onClick={(e) => e.stopPropagation()}
                 className="hidden"
                 {...({
                   webkitdirectory: "",
@@ -154,6 +167,7 @@ export default function UploadModal({
               <div className="flex gap-2">
                 <input
                   type="text"
+                  ref={folderNameRef}
                   value={newFolderName}
                   onChange={(e) => setNewFolderName(e.target.value)}
                   placeholder={t("folderNamePlaceholder")}

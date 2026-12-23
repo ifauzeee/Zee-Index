@@ -15,7 +15,6 @@ import Sidebar from "@/components/layout/Sidebar";
 import { cn } from "@/lib/utils";
 import { HardDrive } from "lucide-react";
 import MobileBottomNav from "@/components/layout/MobileBottomNav";
-import GlobalDropZone from "@/components/file-browser/GlobalDropZone";
 import { usePathname, useSearchParams } from "next/navigation";
 import Loading from "@/components/common/Loading";
 import { useTranslations } from "next-intl";
@@ -80,7 +79,6 @@ function MainLayoutContent({ children }: { children: React.ReactNode }) {
   const setDetailsFile = useAppStore((state) => state.setDetailsFile);
   const isSidebarOpen = useAppStore((state) => state.isSidebarOpen);
   const setSidebarOpen = useAppStore((state) => state.setSidebarOpen);
-  const addToast = useAppStore((state) => state.addToast);
   const pathname = usePathname();
   const searchParams = useSearchParams();
 
@@ -92,6 +90,22 @@ function MainLayoutContent({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     setMounted(true);
+  }, []);
+
+  // A file dropped outside an upload area would make the browser open it and
+  // leave the page, which also ends running uploads.
+  useEffect(() => {
+    const ignoreFiles = (event: DragEvent) => {
+      if (!event.dataTransfer?.types.includes("Files")) return;
+      event.preventDefault();
+      event.dataTransfer.dropEffect = "none";
+    };
+    window.addEventListener("dragover", ignoreFiles);
+    window.addEventListener("drop", ignoreFiles);
+    return () => {
+      window.removeEventListener("dragover", ignoreFiles);
+      window.removeEventListener("drop", ignoreFiles);
+    };
   }, []);
 
   const effectiveSidebarOpen = mounted ? isSidebarOpen : true;
@@ -113,7 +127,6 @@ function MainLayoutContent({ children }: { children: React.ReactNode }) {
     touchStartRef.current = null;
   };
 
-  const t = useTranslations("FileBrowser");
   const tCommon = useTranslations("Common");
 
   return (
@@ -168,14 +181,6 @@ function MainLayoutContent({ children }: { children: React.ReactNode }) {
       <CommandPalette />
       <KeyboardShortcutsModal />
       <NotificationCenter />
-      <GlobalDropZone
-        onDrop={(files) => {
-          addToast({
-            message: t("dropReady", { count: files.length }),
-            type: "info",
-          });
-        }}
-      />
 
       <AnimatePresence>
         {detailsFile && (

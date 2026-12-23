@@ -1,4 +1,4 @@
-import { useEffect, useMemo } from "react";
+import { useEffect, useMemo, useRef } from "react";
 import { useTranslations } from "next-intl";
 import {
   type InfiniteData,
@@ -167,13 +167,26 @@ export function useFileFetching({
   const tErr = useTranslations("FileErrors");
   const tBrowse = useTranslations("FileBrowser");
 
+  // Only the reload that follows a refresh skips the server cache. The 30
+  // second polling after it must not, or every poll would hit Google Drive.
+  const handledRefreshKey = useRef(refreshKey);
+  const bypassCacheFor = useRef<number | null>(null);
+
   useEffect(() => {
-    if (refreshKey > 0) {
-      queryClient.invalidateQueries({
-        queryKey: ["folderPath", currentFolderId],
+    if (handledRefreshKey.current === refreshKey) return;
+    handledRefreshKey.current = refreshKey;
+    bypassCacheFor.current = refreshKey;
+    queryClient.invalidateQueries({
+      queryKey: ["folderPath", currentFolderId],
+    });
+    queryClient
+      .invalidateQueries({ queryKey: ["files", currentFolderId] })
+      .finally(() => {
+        // A newer refresh may have replaced this one.
+        if (bypassCacheFor.current === refreshKey) {
+          bypassCacheFor.current = null;
+        }
       });
-      queryClient.invalidateQueries({ queryKey: ["files", currentFolderId] });
-    }
   }, [refreshKey, currentFolderId, queryClient]);
 
   const { data: historyData } = useQuery<FolderPathItem[], RequestError>({
@@ -256,7 +269,7 @@ export function useFileFetching({
         pageToken: pageParam,
         shareToken,
         folderToken: bestToken,
-        refresh: refreshKey > 0,
+        refresh: bypassCacheFor.current !== null,
         fallbacks: {
           protectedFolder: tErr("protectedFolder"),
           localLocked: tErr("localLocked"),

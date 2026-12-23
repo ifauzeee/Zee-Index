@@ -33,9 +33,20 @@ export function useKeyboardNavigation({
 
   const handleKeyDown = useCallback(
     (e: KeyboardEvent) => {
+      const target = e.target as HTMLElement;
       if (
-        ["INPUT", "TEXTAREA"].includes((e.target as HTMLElement).tagName) ||
-        (e.target as HTMLElement).isContentEditable
+        e.defaultPrevented ||
+        target.isContentEditable ||
+        target.closest?.(
+          'input, textarea, select, [role="dialog"], [role="alertdialog"], [role="menu"], [role="listbox"]',
+        )
+      ) {
+        return;
+      }
+      // Enter and Space belong to the focused control.
+      if (
+        (e.key === "Enter" || e.key === " ") &&
+        target.closest?.('button, a[href], summary, [role="button"]')
       ) {
         return;
       }

@@ -220,8 +220,8 @@ export function useFileDetailController({
 
   useEffect(() => {
     const shouldFetch =
-      (isEditing && isEditable && !editableContent) ||
-      (!isEditing && showTextPreview && !textContent);
+      (isEditing && isEditable && editableContent === null) ||
+      (!isEditing && showTextPreview && textContent === null);
 
     if (!shouldFetch) {
       return;
@@ -239,6 +239,11 @@ export function useFileDetailController({
           setTextContent(text);
         }
       })
+      .catch(() => {
+        // An empty editor here would overwrite the file when saved.
+        setIsEditing(false);
+        addToast({ message: t("loadFailed"), type: "error" });
+      })
       .finally(() => setIsFetchingEditableContent(false));
   }, [
     isEditing,
@@ -247,6 +252,8 @@ export function useFileDetailController({
     directLink,
     showTextPreview,
     textContent,
+    addToast,
+    t,
   ]);
 
   const handleSaveChanges = async () => {
@@ -293,6 +300,7 @@ export function useFileDetailController({
     fileTags,
     addTag: (tag: string) => tagMutation.mutate({ tag, action: "add" }),
     removeTag: (tag: string) => tagMutation.mutate({ tag, action: "remove" }),
+    bestToken,
     directLink,
     previewLink,
     authenticatedSubtitleTracks,

@@ -79,6 +79,7 @@ export const POST = createEditorRoute(
         return NextResponse.json(
           {
             success: false,
+            failed: failedMoves.length,
             message: `${
               fileIds.length - failedMoves.length
             } item berhasil dipindahkan, ${failedMoves.length} gagal.`,

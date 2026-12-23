@@ -33,6 +33,7 @@ interface InfoPanelProps {
   canShowAuthor: boolean;
   tags: string[];
   directLink: string;
+  accessToken?: string | null;
   onAddTag: (tag: string) => void;
   onRemoveTag: (tag: string) => void;
   onCopyLink: () => void;
@@ -58,6 +59,7 @@ export default function InfoPanel({
   canShowAuthor,
   tags,
   directLink,
+  accessToken,
   onAddTag,
   onRemoveTag,
   onCopyLink,
@@ -351,6 +353,7 @@ export default function InfoPanel({
       {isShowingSubtitleSelector && file.parents && (
         <SubtitleSelectorModal
           folderId={file.parents[0]}
+          accessToken={accessToken}
           existingTracks={subtitleTracks}
           onSelect={(track) => onAddSubtitle?.(track)}
           onClose={() => setIsShowingSubtitleSelector(false)}

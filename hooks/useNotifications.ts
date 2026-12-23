@@ -44,7 +44,6 @@ export function useNotifications({
     null,
   );
   const reconnectAttempts = useRef(0);
-  const maxReconnectAttempts = 5;
 
   const processedIds = useRef(new Set<string>());
 
@@ -127,17 +126,15 @@ export function useNotifications({
         eventSource.close();
         eventSourceRef.current = null;
 
-        if (reconnectAttempts.current < maxReconnectAttempts) {
-          const delay = Math.min(
-            1000 * Math.pow(2, reconnectAttempts.current),
-            30000,
-          );
-          reconnectAttempts.current++;
+        const delay = Math.min(
+          1000 * Math.pow(2, reconnectAttempts.current),
+          60000,
+        );
+        reconnectAttempts.current++;
 
-          reconnectTimeoutRef.current = setTimeout(() => {
-            if (enabled) connect();
-          }, delay);
-        }
+        reconnectTimeoutRef.current = setTimeout(() => {
+          if (enabled) connect();
+        }, delay);
       };
     } catch {
       logger.error("[Notifications] EventSource connection failed");
@@ -169,6 +166,9 @@ export function useNotifications({
     if (eventSourceRef.current) {
       eventSourceRef.current.close();
       eventSourceRef.current = null;
+    }
+    if (reconnectTimeoutRef.current) {
+      clearTimeout(reconnectTimeoutRef.current);
     }
   }, []);
 

@@ -20,6 +20,13 @@ interface RequestInfo {
   folderName: string;
 }
 
+interface PendingFile {
+  file: File;
+  progress?: number;
+  isDone?: boolean;
+  error?: string;
+}
+
 export default function PublicUploadPage() {
   const params = useParams();
   const token = params.token as string;
@@ -28,11 +35,8 @@ export default function PublicUploadPage() {
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  const [files, setFiles] = useState<File[]>([]);
+  const [files, setFiles] = useState<PendingFile[]>([]);
   const [subfolderName, setSubfolderName] = useState("");
-  const [uploadProgress, setUploadProgress] = useState<Record<string, number>>(
-    {},
-  );
   const [uploadStatus, setUploadStatus] = useState<
     "idle" | "uploading" | "completed" | "error"
   >("idle");
@@ -59,10 +63,18 @@ export default function PublicUploadPage() {
   }, [token, t]);
 
   const handleFileSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
-    if (e.target.files && e.target.files.length > 0) {
-      setFiles((prev) => [...prev, ...Array.from(e.target.files!)]);
-    }
+    // Read before the input is cleared, which allows picking a file again.
+    const picked = Array.from(e.target.files ?? [], (file) => ({ file }));
+    e.target.value = "";
+    setFiles((prev) => [...prev, ...picked]);
   };
+
+  const updateFile = (file: File, change: Partial<PendingFile>) =>
+    setFiles((prev) =>
+      prev.map((entry) =>
+        entry.file === file ? { ...entry, ...change } : entry,
+      ),
+    );
 
   const uploadFile = async (file: File) => {
     try {
@@ -72,7 +84,7 @@ export default function PublicUploadPage() {
           method: "POST",
           body: JSON.stringify({
             name: file.name,
-            mimeType: file.type,
+            mimeType: file.type || "application/octet-stream",
             size: file.size,
             subfolder: subfolderName,
           }),
@@ -83,9 +95,8 @@ export default function PublicUploadPage() {
       const { uploadUrl } = await initRes.json();
 
       const CHUNK_SIZE = 2 * 1024 * 1024;
-      let start = 0;
 
-      while (start < file.size) {
+      for (let start = 0; start < file.size; start += CHUNK_SIZE) {
         const end = Math.min(start + CHUNK_SIZE, file.size);
         const chunk = file.slice(start, end);
 
@@ -107,12 +118,11 @@ export default function PublicUploadPage() {
           throw new Error(`Chunk upload failed: ${chunkRes.statusText}`);
         }
 
-        const percent = Math.round((end / file.size) * 100);
-        setUploadProgress((prev) => ({ ...prev, [file.name]: percent }));
-        start = end;
+        const { status } = await chunkRes.json();
+        if (status === "completed") return;
+        updateFile(file, { progress: Math.round((end / file.size) * 100) });
       }
-
-      setUploadProgress((prev) => ({ ...prev, [file.name]: 100 }));
+      throw new Error("The server did not confirm the upload");
     } catch (err) {
       logger.error({ err }, "[FileRequest] Upload error");
       throw err;
@@ -123,16 +133,26 @@ export default function PublicUploadPage() {
     if (files.length === 0) return;
     setUploadStatus("uploading");
 
-    try {
-      for (const file of files) {
-        await uploadFile(file);
+    let hasFailed = false;
+    // Files sent in an earlier attempt are not sent twice.
+    for (const { file } of files.filter((entry) => !entry.isDone)) {
+      if (file.size === 0) {
+        hasFailed = true;
+        updateFile(file, { error: t("emptyFile") });
+        continue;
       }
-      setUploadStatus("completed");
-      setFiles([]);
-    } catch (err) {
-      logger.error({ err }, "[FileRequest] Upload failed");
-      setUploadStatus("error");
+      updateFile(file, { progress: 0, error: undefined });
+      try {
+        await uploadFile(file);
+        updateFile(file, { progress: 100, isDone: true });
+      } catch {
+        hasFailed = true;
+        updateFile(file, { progress: undefined, error: t("fileFailed") });
+      }
     }
+
+    setUploadStatus(hasFailed ? "error" : "completed");
+    if (!hasFailed) setFiles([]);
   };
 
   if (isLoading)
@@ -208,7 +228,6 @@ export default function PublicUploadPage() {
                 <button
                   onClick={() => {
                     setUploadStatus("idle");
-                    setUploadProgress({});
                     setSubfolderName("");
                   }}
                   className="text-primary font-medium hover:underline text-sm"
@@ -244,6 +263,7 @@ export default function PublicUploadPage() {
                     type="file"
                     multiple
                     ref={fileInputRef}
+                    disabled={uploadStatus === "uploading"}
                     className="hidden"
                     onChange={handleFileSelect}
                   />
@@ -256,7 +276,7 @@ export default function PublicUploadPage() {
 
                 {files.length > 0 && (
                   <div className="space-y-3 max-h-60 overflow-y-auto">
-                    {files.map((file, idx) => (
+                    {files.map(({ file, progress, error: fileError }, idx) => (
                       <div
                         key={idx}
                         className="flex items-center gap-3 p-3 bg-muted/50 rounded-lg"
@@ -268,16 +288,19 @@ export default function PublicUploadPage() {
                           </p>
                           <div className="flex justify-between text-xs text-muted-foreground mt-1">
                             <span>{formatBytes(file.size)}</span>
-                            {uploadProgress[file.name] !== undefined && (
-                              <span>{uploadProgress[file.name]}%</span>
-                            )}
+                            {progress !== undefined && <span>{progress}%</span>}
                           </div>
-                          {uploadProgress[file.name] !== undefined && (
+                          {fileError && (
+                            <p className="text-xs text-red-600 mt-1">
+                              {fileError}
+                            </p>
+                          )}
+                          {progress !== undefined && (
                             <div className="h-1 w-full bg-muted rounded-full mt-1 overflow-hidden">
                               <div
                                 className="h-full bg-primary transition-all duration-300"
                                 style={{
-                                  width: `${uploadProgress[file.name]}%`,
+                                  width: `${progress}%`,
                                 }}
                               />
                             </div>

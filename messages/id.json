@@ -17,7 +17,6 @@
     "galleryView": "Tampilan Galeri",
     "lockedFolder": "Folder Terkunci",
     "endOfList": "Akhir dari daftar",
-    "dropReady": "{count} file siap diunggah. Gunakan tombol Unggah di halaman jelajah file.",
     "wrongCredentials": "Kredensial salah.",
     "accessGranted": "Akses diberikan!",
     "failedPrefetch": "Gagal memuat ulang",
@@ -180,10 +179,11 @@
     "chunkFailed": "Gagal mengunggah bagian file",
     "uploadError": "Gagal mengunggah {fileName}",
     "destNotFound": "Folder tujuan tidak ditemukan.",
-    "accessDenied": "Akses ditolak: Anda bukan Admin."
+    "accessDenied": "Akses ditolak: Anda bukan Admin.",
+    "emptyFile": "File kosong tidak bisa diunggah"
   },
   "MoveModal": {
-    "title": "Pindahkan {itemName}",
+    "title": "Pindahkan <b>{itemName}</b>",
     "selectDest": "Pilih folder tujuan:",
     "noSubfolders": "Tidak ada subfolder",
     "cancel": "Batal",
@@ -222,7 +222,8 @@
     "previewDocument": "Pratinjau Dokumen",
     "toggleInfoPanel": "Alihkan Panel Informasi",
     "previousFile": "Berkas Sebelumnya",
-    "nextFile": "Berkas Berikutnya"
+    "nextFile": "Berkas Berikutnya",
+    "loadFailed": "Gagal memuat isi file"
   },
   "RenameModal": {
     "title": "Ganti Nama File",
@@ -289,7 +290,8 @@
     "saveError": "Gagal menyimpan gambar",
     "success": "Gambar berhasil disimpan!",
     "zoom": "Zoom",
-    "rotation": "Rotasi"
+    "rotation": "Rotasi",
+    "unsupportedType": "Jenis gambar ini tidak bisa disimpan setelah diedit. Gunakan JPEG, PNG, atau WebP."
   },
   "FileRevisionsModal": {
     "title": "Riwayat Versi: {fileName}",
@@ -555,7 +557,9 @@
     "uploadFailed": "Gagal mengunggah sebagian file. Silakan coba lagi.",
     "poweredBy": "Powered by Zee-Index",
     "senderSubfolder": "Nama Pengirim / Subfolder (Opsional)",
-    "senderSubfolderPlaceholder": "Contoh: Budi Santoso atau Tugas-1"
+    "senderSubfolderPlaceholder": "Contoh: Budi Santoso atau Tugas-1",
+    "emptyFile": "File kosong tidak bisa diunggah",
+    "fileFailed": "Gagal"
   },
   "TrashPage": {
     "accessDenied": "Akses Ditolak: Halaman ini khusus Admin",
@@ -702,10 +706,6 @@
     "markRead": "Tandai Dibaca",
     "clearAll": "Hapus Semua"
   },
-  "GlobalDropZone": {
-    "dropFiles": "Lepaskan file untuk mengunggah",
-    "releaseToUpload": "Lepaskan untuk mulai mengunggah"
-  },
   "MobileBottomNav": {
     "home": "Beranda",
     "favorites": "Favorit",
@@ -730,7 +730,6 @@
     "moving": "Memindahkan item...",
     "moveSuccess": "Berhasil dipindahkan",
     "moveFailed": "Gagal memindahkan",
-    "moveLocationError": "Gagal mendapatkan lokasi saat ini.",
     "selected": "{count} terpilih",
     "move": "Pindah",
     "copy": "Salin",
@@ -1172,7 +1171,9 @@
     "uploadsComplete": "{count} unggahan selesai",
     "uploadingProgress": "{progress}% - Mengunggah...",
     "uploaded": "Berhasil diunggah",
-    "uploadFailed": "Gagal mengunggah"
+    "uploadFailed": "Gagal mengunggah",
+    "cancelUpload": "Batalkan unggahan {fileName}",
+    "dismiss": "Tutup {fileName}"
   },
   "GlobalError": {
     "title": "Terjadi Kesalahan Fatal",

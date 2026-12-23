@@ -11,7 +11,7 @@ import { useConfirm } from "@/components/providers/ModalProvider";
 import MoveModal from "@/components/modals/MoveModal";
 import { buildDownloadUrl, cn } from "@/lib/utils";
 import { useTranslations } from "next-intl";
-import { getErrorMessage } from "@/lib/errors";
+import { bulkMove } from "@/lib/bulk-move";
 
 export function BulkActionBar() {
   const {
@@ -122,76 +122,60 @@ export function BulkActionBar() {
   const handleCopy = async () => {
     addToast({ message: t("copying"), type: "info" });
     setIsProcessing(true);
-    let successCount = 0;
+    const failedFiles: typeof selectedFiles = [];
+    for (const file of selectedFiles) {
+      const copied = await fetch("/api/files/copy", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ fileId: file.id }),
+      }).then(
+        (response) => response.ok,
+        () => false,
+      );
+      if (!copied) failedFiles.push(file);
+    }
 
-    try {
-      for (const file of selectedFiles) {
-        const response = await fetch("/api/files/copy", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ fileId: file.id }),
-        });
-        if (response.ok) successCount++;
-      }
-      triggerRefresh();
+    if (failedFiles.length === 0) {
+      clearSelection();
       addToast({
-        message: t("copiedSuccess", { count: successCount }),
+        message: t("copiedSuccess", { count: selectedFiles.length }),
         type: "success",
       });
-      if (successCount === selectedFiles.length) {
-        clearSelection();
-      }
-    } catch {
-      addToast({ message: t("copyFailed"), type: "error" });
-    } finally {
-      setIsProcessing(false);
+    } else {
+      // Keep only the failed items selected, so a retry copies nothing twice.
+      setSelectedFiles(failedFiles);
+      addToast({
+        message: `${t("copyFailed")} (${failedFiles.length}/${selectedFiles.length})`,
+        type: "error",
+      });
     }
+    triggerRefresh();
+    setIsProcessing(false);
   };
 
   const handleMoveConfirm = async (newParentId: string) => {
     setIsProcessing(true);
     addToast({ message: t("moving"), type: "info" });
 
-    const currentParentId =
-      selectedFiles[0]?.parents?.[0] || currentFolderId || "";
+    const { failed, error } = await bulkMove(
+      selectedFiles,
+      newParentId,
+      currentFolderId,
+    );
+    setIsProcessing(false);
 
-    if (!currentParentId) {
+    if (failed > 0) {
       addToast({
-        message: t("moveLocationError"),
+        message: `${error ?? t("moveFailed")} (${failed}/${selectedFiles.length})`,
         type: "error",
       });
-      setIsProcessing(false);
-      return;
+    } else {
+      addToast({ message: t("moveSuccess"), type: "success" });
     }
-
-    try {
-      const response = await fetch("/api/files/bulk-move", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          fileIds: selectedFiles.map((f) => f.id),
-          currentParentId,
-          newParentId,
-        }),
-      });
-
-      const result = await response.json();
-      if (!response.ok) throw new Error(result.error || t("moveFailed"));
-
-      addToast({
-        message: result.message || t("moveSuccess"),
-        type: "success",
-      });
+    if (failed < selectedFiles.length) {
       triggerRefresh();
       clearSelection();
       setIsMoveModalOpen(false);
-    } catch (error: unknown) {
-      addToast({
-        message: getErrorMessage(error, t("moveFailed")),
-        type: "error",
-      });
-    } finally {
-      setIsProcessing(false);
     }
   };
 

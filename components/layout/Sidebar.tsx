@@ -11,6 +11,7 @@ export default function Sidebar() {
     shareToken,
     isSidebarOpen,
     setSidebarOpen,
+    isMobile,
     allManualDrives,
     rootFolderId,
     treeContextValue,
@@ -39,17 +40,23 @@ export default function Sidebar() {
     />
   );
 
-  return (
-    <>
+  // Only one copy is mounted: two would repeat element ids and API calls.
+  if (!isMobile) {
+    return (
       <div
         className={cn(
-          "hidden lg:block fixed left-0 top-0 bottom-0 z-20 transition-transform duration-300 ease-out",
+          "fixed left-0 top-0 bottom-0 z-20 transition-transform duration-300 ease-out",
           isSidebarOpen ? "translate-x-0" : "-translate-x-full",
         )}
         style={{ width: "16rem" }}
       >
         {panel}
       </div>
+    );
+  }
+
+  return (
+    <>
       <AnimatePresence>
         {isSidebarOpen && (
           <motion.div
@@ -57,7 +64,7 @@ export default function Sidebar() {
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             transition={{ duration: 0.2 }}
-            className="lg:hidden fixed inset-0 bg-black/50 z-40 touch-none"
+            className="fixed inset-0 bg-black/50 z-40 touch-none"
             onClick={(event) => {
               event.preventDefault();
               setSidebarOpen(false);
@@ -67,7 +74,7 @@ export default function Sidebar() {
       </AnimatePresence>
       <div
         className={cn(
-          "lg:hidden fixed inset-y-0 left-0 z-50 w-64 bg-background shadow-xl transition-transform duration-300 ease-out",
+          "fixed inset-y-0 left-0 z-50 w-64 bg-background shadow-xl transition-transform duration-300 ease-out",
           isSidebarOpen ? "translate-x-0" : "-translate-x-full",
         )}
       >

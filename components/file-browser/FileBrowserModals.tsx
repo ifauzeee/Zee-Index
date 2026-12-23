@@ -5,6 +5,7 @@ import { AnimatePresence, motion } from "framer-motion";
 import { UploadCloud, Loader2 } from "lucide-react";
 import type { DriveFile } from "@/lib/drive";
 import { requiresDriveAuth } from "@/lib/file-location";
+import type { UploadStart } from "@/components/modals/UploadModal";
 import type { ActionState, ContextMenuState } from "@/hooks/useFileActions";
 import { useTranslations } from "next-intl";
 
@@ -91,7 +92,8 @@ interface FileBrowserModalsProps {
   isUploadModalOpen: boolean;
   setIsUploadModalOpen: (open: boolean) => void;
   emptyContextMenu: { x: number; y: number } | null;
-  onEmptyContextMenuAction: () => void;
+  uploadStart?: UploadStart;
+  onEmptyContextMenuAction: (start: UploadStart) => void;
   onCloseEmptyContextMenu: () => void;
   droppedFiles: FileList | null;
   handleFileSelect: (e: React.ChangeEvent<HTMLInputElement>) => void;
@@ -137,6 +139,7 @@ export default function FileBrowserModals(props: FileBrowserModalsProps) {
     isUploadModalOpen,
     setIsUploadModalOpen,
     emptyContextMenu,
+    uploadStart,
     onEmptyContextMenuAction,
     onCloseEmptyContextMenu,
     droppedFiles,
@@ -210,9 +213,9 @@ export default function FileBrowserModals(props: FileBrowserModalsProps) {
           x={emptyContextMenu.x}
           y={emptyContextMenu.y}
           onClose={onCloseEmptyContextMenu}
-          onNewFolder={onEmptyContextMenuAction}
-          onUploadFiles={onEmptyContextMenuAction}
-          onUploadFolder={onEmptyContextMenuAction}
+          onNewFolder={() => onEmptyContextMenuAction("newFolder")}
+          onUploadFiles={() => onEmptyContextMenuAction("files")}
+          onUploadFolder={() => onEmptyContextMenuAction("folder")}
         />
       )}
 
@@ -329,6 +332,7 @@ export default function FileBrowserModals(props: FileBrowserModalsProps) {
       {isUploadModalOpen && (
         <Suspense fallback={<ModalLoading />}>
           <UploadModal
+            start={uploadStart}
             isOpen={isUploadModalOpen}
             onClose={() => setIsUploadModalOpen(false)}
             initialFiles={droppedFiles}

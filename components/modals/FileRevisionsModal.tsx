@@ -11,7 +11,7 @@ import { useTranslations } from "next-intl";
 interface DriveRevision {
   id: string;
   modifiedTime: string;
-  size: string;
+  size?: string;
   originalFilename: string;
   lastModifyingUser?: { displayName: string };
 }
@@ -49,13 +49,6 @@ export default function FileRevisionsModal({
     };
     fetchRevisions();
   }, [fileId, addToast, t]);
-
-  const handleDownload = (revId: string) => {
-    window.open(
-      `https://www.googleapis.com/drive/v3/files/${fileId}/revisions/${revId}?alt=media`,
-      "_blank",
-    );
-  };
 
   return (
     <motion.div
@@ -111,13 +104,18 @@ export default function FileRevisionsModal({
                       <span>{formatBytes(parseInt(rev.size || "0"))}</span>
                     </div>
                   </div>
-                  <button
-                    onClick={() => handleDownload(rev.id)}
-                    className="p-2 bg-primary/10 text-primary hover:bg-primary/20 rounded-full"
-                    title={t("download")}
-                  >
-                    <Download size={16} />
-                  </button>
+                  {/* Google Docs revisions have no size and no raw content. */}
+                  {rev.size && (
+                    <a
+                      href={`/api/files/${fileId}/revisions/${rev.id}`}
+                      download={fileName}
+                      className="p-2 bg-primary/10 text-primary hover:bg-primary/20 rounded-full"
+                      title={t("download")}
+                      aria-label={t("download")}
+                    >
+                      <Download size={16} />
+                    </a>
+                  )}
                 </div>
               ))}
             </div>

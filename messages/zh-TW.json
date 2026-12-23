@@ -17,7 +17,6 @@
     "galleryView": "圖庫檢視",
     "lockedFolder": "已鎖定的資料夾",
     "endOfList": "清單結尾",
-    "dropReady": "{count} 個檔案已準備上傳。請在檔案瀏覽頁面使用「上傳」按鈕。",
     "wrongCredentials": "憑證不正確。",
     "accessGranted": "已授權存取！",
     "failedPrefetch": "預先載入失敗",
@@ -180,10 +179,11 @@
     "chunkFailed": "上傳檔案分段失敗",
     "uploadError": "上傳 {fileName} 失敗",
     "destNotFound": "找不到目標資料夾。",
-    "accessDenied": "存取被拒：你不是管理員。"
+    "accessDenied": "存取被拒：你不是管理員。",
+    "emptyFile": "無法上傳空白檔案"
   },
   "MoveModal": {
-    "title": "移動 {itemName}",
+    "title": "移動 <b>{itemName}</b>",
     "selectDest": "選取目的資料夾：",
     "noSubfolders": "沒有子資料夾",
     "cancel": "取消",
@@ -222,7 +222,8 @@
     "previewDocument": "預覽文件",
     "toggleInfoPanel": "切換資訊面板",
     "previousFile": "上一個檔案",
-    "nextFile": "下一個檔案"
+    "nextFile": "下一個檔案",
+    "loadFailed": "載入檔案內容失敗"
   },
   "RenameModal": {
     "title": "重新命名檔案",
@@ -289,7 +290,8 @@
     "saveError": "儲存圖片失敗",
     "success": "圖片已成功儲存！",
     "zoom": "縮放",
-    "rotation": "旋轉"
+    "rotation": "旋轉",
+    "unsupportedType": "此圖片類型無法在編輯後儲存，請使用 JPEG、PNG 或 WebP。"
   },
   "FileRevisionsModal": {
     "title": "版本紀錄：{fileName}",
@@ -555,7 +557,9 @@
     "uploadFailed": "部分檔案上傳失敗，請再試一次。",
     "poweredBy": "由 Zee-Index 提供技術支援",
     "senderSubfolder": "寄件者名稱 / 子資料夾（選填）",
-    "senderSubfolderPlaceholder": "範例：Budi Santoso 或 Assignment-1"
+    "senderSubfolderPlaceholder": "範例：Budi Santoso 或 Assignment-1",
+    "emptyFile": "無法上傳空白檔案",
+    "fileFailed": "失敗"
   },
   "TrashPage": {
     "accessDenied": "存取被拒：此頁面僅限管理員",
@@ -702,10 +706,6 @@
     "markRead": "標記為已讀",
     "clearAll": "全部清除"
   },
-  "GlobalDropZone": {
-    "dropFiles": "拖放檔案以開始上傳",
-    "releaseToUpload": "放開以開始上傳"
-  },
   "MobileBottomNav": {
     "home": "首頁",
     "favorites": "收藏",
@@ -730,7 +730,6 @@
     "moving": "移動中...",
     "moveSuccess": "移動成功",
     "moveFailed": "移動失敗",
-    "moveLocationError": "無法取得目前位置。",
     "selected": "已選取 {count} 個",
     "move": "移動",
     "copy": "複製",
@@ -1172,7 +1171,9 @@
     "uploadsComplete": "{count} 筆上傳完成",
     "uploadingProgress": "{progress}% - 上傳中...",
     "uploaded": "上傳成功",
-    "uploadFailed": "上傳失敗"
+    "uploadFailed": "上傳失敗",
+    "cancelUpload": "取消上傳 {fileName}",
+    "dismiss": "關閉 {fileName}"
   },
   "GlobalError": {
     "title": "發生錯誤",

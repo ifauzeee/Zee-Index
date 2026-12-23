@@ -13,10 +13,13 @@ import type { SubtitleTrack } from "@/lib/subtitles";
 import { FileText, Loader2, Music, Check } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { buildDownloadUrl } from "@/lib/utils";
+import { fetchWholeFolder } from "@/lib/fetch-folder";
+import { useAppStore } from "@/lib/store";
 import { logger } from "@/lib/logger";
 
 interface SubtitleSelectorModalProps {
   folderId: string;
+  accessToken?: string | null;
   onSelect: (track: SubtitleTrack) => void;
   onClose: () => void;
   existingTracks: SubtitleTrack[];
@@ -24,28 +27,24 @@ interface SubtitleSelectorModalProps {
 
 export default function SubtitleSelectorModal({
   folderId,
+  accessToken,
   onSelect,
   onClose,
   existingTracks,
 }: SubtitleSelectorModalProps) {
   const [files, setFiles] = useState<DriveFile[]>([]);
   const [isLoading, setIsLoading] = useState(true);
+  const shareToken = useAppStore((state) => state.shareToken);
   const t = useTranslations("SubtitleSelector");
 
   useEffect(() => {
     const fetchFiles = async () => {
       try {
-        const res = await fetch(
-          `/api/files?folderId=${encodeURIComponent(folderId)}`,
-        );
-        if (res.ok) {
-          const data = await res.json();
-          const subFiles = (data.files || []).filter((f: DriveFile) => {
-            const ext = f.name.toLowerCase().split(".").pop();
-            return ext === "vtt" || ext === "srt";
-          });
-          setFiles(subFiles);
-        }
+        const files = await fetchWholeFolder(folderId, {
+          shareToken,
+          accessToken,
+        });
+        setFiles(files.filter((f) => /\.(vtt|srt)$/i.test(f.name)));
       } catch (error) {
         logger.error(
           { err: error },
@@ -57,7 +56,7 @@ export default function SubtitleSelectorModal({
     };
 
     fetchFiles();
-  }, [folderId]);
+  }, [folderId, shareToken, accessToken]);
 
   const handleSelect = (file: DriveFile) => {
     const langMatch = file.name.match(/[\._]([a-z]{2,3})[\._]/i);
@@ -65,7 +64,7 @@ export default function SubtitleSelectorModal({
     const label = file.name;
 
     onSelect({
-      src: buildDownloadUrl(file.id),
+      src: buildDownloadUrl(file.id, { shareToken, accessToken }),
       kind: "subtitles",
       srcLang: lang,
       label: label,

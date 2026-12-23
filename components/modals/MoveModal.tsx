@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect } from "react";
 import { AnimatePresence } from "framer-motion";
 import {
   X,
@@ -15,6 +15,7 @@ import { useScrollLock } from "@/hooks/useScrollLock";
 import { useTranslations } from "next-intl";
 import { fetchFolderPathApi } from "@/hooks/useFileFetching";
 import ModalShell from "@/components/ui/ModalShell";
+import { fetchWholeFolder } from "@/lib/fetch-folder";
 import { logger } from "@/lib/logger";
 
 interface MoveModalProps {
@@ -73,35 +74,32 @@ export default function MoveModal({
     initPath();
   }, [initialFolderId, rootId, rootName]);
 
-  const fetchFolders = useCallback(
-    async (folderId: string) => {
-      setIsLoading(true);
-      try {
-        const url = new URL("/api/files", window.location.origin);
-        url.searchParams.append("folderId", folderId);
-        const response = await fetch(url.toString());
-        if (!response.ok) throw new Error("Failed to load folders");
-        const data = await response.json();
+  useEffect(() => {
+    if (isInitializing) return;
+    let isCurrent = true;
+    setIsLoading(true);
+    fetchWholeFolder(currentFolderId)
+      .then((files) => {
+        if (!isCurrent) return;
         setSubfolders(
-          data.files.filter((f: DriveFile) => f.isFolder && f.id !== folderId),
+          files.filter((f) => f.isFolder && f.id !== currentFolderId),
         );
-      } catch (err: unknown) {
+      })
+      .catch((err: unknown) => {
+        if (!isCurrent) return;
+        setSubfolders([]);
         addToast({
           message: err instanceof Error ? err.message : "Error",
           type: "error",
         });
-      } finally {
-        setIsLoading(false);
-      }
-    },
-    [addToast],
-  );
-
-  useEffect(() => {
-    if (!isInitializing) {
-      fetchFolders(currentFolderId);
-    }
-  }, [currentFolderId, fetchFolders, isInitializing]);
+      })
+      .finally(() => {
+        if (isCurrent) setIsLoading(false);
+      });
+    return () => {
+      isCurrent = false;
+    };
+  }, [currentFolderId, isInitializing, addToast]);
 
   const handleFolderClick = (folder: DriveFile) => {
     setCurrentFolderId(folder.id);
@@ -119,7 +117,12 @@ export default function MoveModal({
 
   const handleMoveConfirm = async () => {
     setIsMoving(true);
-    await onConfirmMove(currentFolderId);
+    try {
+      await onConfirmMove(currentFolderId);
+    } finally {
+      // The dialog stays open when the move failed.
+      setIsMoving(false);
+    }
   };
 
   const currentFolder = folderStack[folderStack.length - 1];
@@ -151,7 +154,8 @@ export default function MoveModal({
         </button>
         <h3 className="text-lg font-semibold mb-2">
           {t.rich("title", {
-            itemName: () => <span className="font-bold">{itemName}</span>,
+            itemName,
+            b: (chunks) => <span className="font-bold">{chunks}</span>,
           })}
         </h3>
         <p className="text-sm text-muted-foreground mb-4">{t("selectDest")}</p>

@@ -9,7 +9,9 @@ import { useUser } from "@/hooks/useUser";
 import { useScrollLock } from "@/hooks/useScrollLock";
 import { fetchFolderPathApi } from "@/hooks/useFileFetching";
 import type { DriveFile } from "@/lib/drive";
-import { getErrorMessage } from "@/lib/errors";
+import { bulkMove } from "@/lib/bulk-move";
+import { RequestError } from "@/lib/errors";
+import { fetchWholeFolder } from "@/lib/fetch-folder";
 import { parseManualDrivesFromEnv } from "@/lib/manual-drives";
 import type {
   FlatTree,
@@ -18,10 +20,7 @@ import type {
   TreeContextType,
 } from "./types";
 import { logger } from "@/lib/logger";
-
-interface FolderContentsResponse {
-  files?: DriveFile[];
-}
+import { attachChildren, forgetChildren, visibleLoadedFolders } from "./tree";
 
 interface FolderPathItem {
   id: string;
@@ -49,6 +48,7 @@ export function useSidebarController() {
   const shareToken = useAppStore((state) => state.shareToken);
   const setNavigatingId = useAppStore((state) => state.setNavigatingId);
   const isAuthHealthy = useAppStore((state) => state.isGoogleAuthHealthy);
+  const refreshKey = useAppStore((state) => state.refreshKey);
   const setAuthHealth = useAppStore((state) => state.setGoogleAuthHealth);
 
   const [mounted, setMounted] = useState(false);
@@ -99,8 +99,8 @@ export function useSidebarController() {
     setNavigatingId(null);
   }, [pathname, setNavigatingId]);
 
-  useEffect(() => {
-    const fetchAuthAndDrives = async () => {
+  const checkAuthAndDrives = useCallback(
+    async (notify: boolean) => {
       try {
         const [drivesRes, authRes] = await Promise.all([
           fetch("/api/manual-drives"),
@@ -111,12 +111,12 @@ export function useSidebarController() {
 
         if (authData.status !== "healthy") {
           setAuthHealth(false, authData.error || t("googleAuthError"));
-          setTree({});
           setDbDrives([]);
 
           if (
-            authData.status === "unhealthy" ||
-            authData.status === "not_configured"
+            notify &&
+            (authData.status === "unhealthy" ||
+              authData.status === "not_configured")
           ) {
             useAppStore.getState().addToast({
               message: authData.error || t("googleAuthError"),
@@ -134,12 +134,20 @@ export function useSidebarController() {
       } catch (error) {
         logger.error({ err: error }, "[Sidebar] Error checking auth or drives");
       }
-    };
+    },
+    [t, setAuthHealth],
+  );
 
-    if (mounted) {
-      fetchAuthAndDrives();
-    }
-  }, [mounted, t, setAuthHealth]);
+  useEffect(() => {
+    if (mounted) checkAuthAndDrives(true);
+  }, [mounted, checkAuthAndDrives]);
+
+  // Bring the tree back once the connection recovers.
+  useEffect(() => {
+    if (!mounted || isAuthHealthy) return;
+    const timer = setInterval(() => checkAuthAndDrives(false), 60_000);
+    return () => clearInterval(timer);
+  }, [mounted, isAuthHealthy, checkAuthAndDrives]);
 
   const allManualDrives = useMemo<ManualDrive[]>(() => {
     if (!isAuthHealthy) return [];
@@ -169,26 +177,25 @@ export function useSidebarController() {
   useScrollLock(isSidebarOpen && isMobile && !shareToken);
 
   const fetchSubfolders = useCallback(
-    async (parentId: string): Promise<FolderNode[]> => {
+    // Null means the folder could not be loaded, unlike an empty one.
+    async (parentId: string): Promise<FolderNode[] | null> => {
       try {
-        const data = await queryClient.fetchQuery<FolderContentsResponse>({
+        const files = await queryClient.fetchQuery<DriveFile[]>({
           queryKey: ["folder-contents", parentId],
-          queryFn: async () => {
-            const response = await fetch(
-              `/api/files?folderId=${encodeURIComponent(parentId)}`,
-            );
-            if (response.status === 401 || response.status === 403) {
-              return { files: [] };
-            }
-            if (!response.ok) {
-              throw new Error("Failed to fetch");
-            }
-            return response.json();
-          },
+          queryFn: () =>
+            fetchWholeFolder(parentId).catch((error: unknown) => {
+              if (
+                error instanceof RequestError &&
+                (error.status === 401 || error.status === 403)
+              ) {
+                return [];
+              }
+              throw error;
+            }),
           staleTime: 60 * 1000,
         });
 
-        return (data.files || []).map((file) => ({
+        return files.map((file) => ({
           id: file.id,
           name: file.name,
           parentId,
@@ -204,7 +211,7 @@ export function useSidebarController() {
           { err: error },
           "[Sidebar] Failed to load folder children",
         );
-        return [];
+        return null;
       }
     },
     [queryClient],
@@ -233,20 +240,15 @@ export function useSidebarController() {
 
       const children = await fetchSubfolders(nodeId);
       setTree((prev) => {
-        const nextTree = { ...prev };
-        nextTree[nodeId] = {
-          ...nextTree[nodeId],
-          childIds: children.map((child) => child.id),
-          isLoading: false,
-          isExpanded: true,
-          hasLoaded: true,
+        const next = children ? attachChildren(prev, nodeId, children) : prev;
+        return {
+          ...next,
+          [nodeId]: {
+            ...next[nodeId],
+            isLoading: false,
+            isExpanded: children !== null,
+          },
         };
-        children.forEach((child) => {
-          if (!nextTree[child.id]) {
-            nextTree[child.id] = child;
-          }
-        });
-        return nextTree;
       });
     },
     [fetchSubfolders],
@@ -278,7 +280,7 @@ export function useSidebarController() {
           }
         }
 
-        const nextTree = { ...treeRef.current };
+        let nextTree = { ...treeRef.current };
         let stateChanged = false;
 
         for (const folderId of [rootFolderId, ...pathIds]) {
@@ -297,16 +299,8 @@ export function useSidebarController() {
 
           if (node.isFolder && node.childIds.length === 0 && !node.hasLoaded) {
             const children = await fetchSubfolders(folderId);
-            nextTree[folderId] = {
-              ...nextTree[folderId],
-              childIds: children.map((child) => child.id),
-              hasLoaded: true,
-            };
-            children.forEach((child) => {
-              if (!nextTree[child.id]) {
-                nextTree[child.id] = child;
-              }
-            });
+            if (!children) break;
+            nextTree = attachChildren(nextTree, folderId, children);
             stateChanged = true;
           }
         }
@@ -331,6 +325,29 @@ export function useSidebarController() {
     isAuthHealthy,
     tErr,
   ]);
+
+  // Creating, moving or deleting items bumps refreshKey, once per file during
+  // an upload, so wait for a quiet moment and reload what is on screen.
+  const handledRefreshKey = useRef(refreshKey);
+  useEffect(() => {
+    if (handledRefreshKey.current === refreshKey) return;
+    const timer = setTimeout(async () => {
+      handledRefreshKey.current = refreshKey;
+      await queryClient.invalidateQueries({ queryKey: ["folder-contents"] });
+      const open = visibleLoadedFolders(treeRef.current, rootFolderId);
+      const loaded = await Promise.all(open.map(fetchSubfolders));
+      setTree((prev) =>
+        open.reduce(
+          (next, id, index) => {
+            const children = loaded[index];
+            return children ? attachChildren(next, id, children) : next;
+          },
+          forgetChildren(prev, open),
+        ),
+      );
+    }, 1000);
+    return () => clearTimeout(timer);
+  }, [refreshKey, rootFolderId, queryClient, fetchSubfolders]);
 
   const handleTouchStart = (event: React.TouchEvent) => {
     touchStartRef.current = event.targetTouches[0].clientX;
@@ -392,39 +409,6 @@ export function useSidebarController() {
         return;
       }
 
-      const handleDropMove = async (
-        filesToMove: Array<Pick<DriveFile, "id">>,
-        currentParentId: string,
-        newParentId: string,
-      ) => {
-        try {
-          const response = await fetch("/api/files/bulk-move", {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({
-              fileIds: filesToMove.map((file) => file.id),
-              currentParentId,
-              newParentId,
-            }),
-          });
-          const result = await response.json();
-          if (!response.ok) {
-            throw new Error(result.error || tErr("moveFailed"));
-          }
-
-          useAppStore.getState().addToast({
-            message: result.message || tErr("moveSuccess"),
-            type: "success",
-          });
-          useAppStore.getState().triggerRefresh();
-        } catch (error: unknown) {
-          useAppStore.getState().addToast({
-            message: getErrorMessage(error, tErr("moveFailed")),
-            type: "error",
-          });
-        }
-      };
-
       if (data.type !== "files" || !data.files) {
         return;
       }
@@ -432,17 +416,21 @@ export function useSidebarController() {
         return;
       }
 
-      // Search results and favorites have no current folder to move from.
-      const currentParentId =
-        data.sourceFolderId || data.files[0]?.parents?.[0];
-      if (!currentParentId) {
-        useAppStore
-          .getState()
-          .addToast({ message: tErr("moveFailed"), type: "error" });
-        return;
-      }
-
-      handleDropMove(data.files, currentParentId, targetFolderId);
+      const files = data.files;
+      void bulkMove(files, targetFolderId, data.sourceFolderId).then(
+        ({ failed, error }) => {
+          const { addToast, triggerRefresh } = useAppStore.getState();
+          if (failed > 0) {
+            addToast({
+              message: `${error ?? tErr("moveFailed")} (${failed}/${files.length})`,
+              type: "error",
+            });
+          } else {
+            addToast({ message: tErr("moveSuccess"), type: "success" });
+          }
+          if (failed < files.length) triggerRefresh();
+        },
+      );
     },
     [tErr],
   );
