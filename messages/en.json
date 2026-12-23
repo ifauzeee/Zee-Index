@@ -470,7 +470,7 @@
     "role": "Role",
     "invitePasswordPlaceholder": "Initial password (optional, min 8 chars)",
     "inviteButton": "Invite",
-    "inviteSuccess": "User invited successfully",
+    "inviteSuccess": "User invited. An email with the sign-in link was sent.",
     "inviteFailed": "Failed to invite user",
     "roleUser": "User",
     "roleEditor": "Editor",
@@ -529,7 +529,9 @@
     "rateLimitTier": "Tier",
     "rateLimitWindow": "Window",
     "rateLimitMax": "Max Requests",
-    "recentlyLimited": "Recently Limited"
+    "recentlyLimited": "Recently Limited",
+    "inviteNoEmail": "User created, but no email was sent. Send them the sign-in link yourself.",
+    "inviteHigherRole": "This user already has a higher role. Remove that role first."
   },
   "Footer": {
     "dataUsage": "Total Data Usage:",

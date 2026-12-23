@@ -470,7 +470,7 @@
     "role": "Peran",
     "invitePasswordPlaceholder": "Kata sandi awal (opsional, min 8 karakter)",
     "inviteButton": "Undang",
-    "inviteSuccess": "Pengguna berhasil diundang",
+    "inviteSuccess": "Pengguna diundang. Email berisi tautan masuk sudah dikirim.",
     "inviteFailed": "Gagal mengundang pengguna",
     "roleUser": "Pengguna",
     "roleEditor": "Editor",
@@ -529,7 +529,9 @@
     "rateLimitTier": "Tier",
     "rateLimitWindow": "Jendela Waktu",
     "rateLimitMax": "Maks Request",
-    "recentlyLimited": "Terbaru Dibatasi"
+    "recentlyLimited": "Terbaru Dibatasi",
+    "inviteNoEmail": "Pengguna dibuat, tetapi email tidak terkirim. Kirim sendiri tautan masuknya.",
+    "inviteHigherRole": "Pengguna ini sudah punya peran lebih tinggi. Cabut dulu peran itu."
   },
   "Footer": {
     "dataUsage": "Total Penggunaan Data:",

@@ -28,9 +28,17 @@ registry.registerPath({
       description: "User invited",
       content: {
         "application/json": {
-          schema: z.object({ message: z.string(), user: z.any() }),
+          schema: z.object({
+            message: z.string(),
+            user: z.any(),
+            emailSent: z.boolean(),
+          }),
         },
       },
+    },
+    409: {
+      description: "The user already has a higher role",
+      content: { "application/json": { schema: ErrorResponseSchema } },
     },
     500: {
       description: "Internal server error",

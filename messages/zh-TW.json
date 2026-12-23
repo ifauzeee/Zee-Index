@@ -470,7 +470,7 @@
     "role": "角色",
     "invitePasswordPlaceholder": "初始密碼（選填，至少 8 個字元）",
     "inviteButton": "邀請",
-    "inviteSuccess": "使用者邀請成功",
+    "inviteSuccess": "已邀請使用者，並已寄出含登入連結的電子郵件。",
     "inviteFailed": "邀請使用者失敗",
     "roleUser": "使用者",
     "roleEditor": "編輯者",
@@ -529,7 +529,9 @@
     "rateLimitTier": "層級",
     "rateLimitWindow": "視窗",
     "rateLimitMax": "最大請求數",
-    "recentlyLimited": "近期被限制"
+    "recentlyLimited": "近期被限制",
+    "inviteNoEmail": "已建立使用者，但未寄出電子郵件。請自行將登入連結傳給對方。",
+    "inviteHigherRole": "此使用者已擁有更高的角色，請先移除該角色。"
   },
   "Footer": {
     "dataUsage": "總資料使用量：",
