@@ -5,7 +5,7 @@ import { hexToHsl } from "@/lib/utils";
 import { usePublicConfig } from "@/hooks/useConfig";
 
 export default function GlobalBranding() {
-  const { primaryColor, appName, faviconUrl } = usePublicConfig();
+  const { primaryColor, faviconUrl } = usePublicConfig();
 
   useEffect(() => {
     if (primaryColor) {
@@ -17,10 +17,6 @@ export default function GlobalBranding() {
       document.documentElement.style.removeProperty("--ring");
     }
 
-    if (appName) {
-      document.title = appName;
-    }
-
     if (faviconUrl) {
       let link = document.querySelector("link[rel~='icon']") as HTMLLinkElement;
       if (!link) {
@@ -30,7 +26,7 @@ export default function GlobalBranding() {
       }
       link.href = faviconUrl;
     }
-  }, [primaryColor, appName, faviconUrl]);
+  }, [primaryColor, faviconUrl]);
 
   return null;
 }

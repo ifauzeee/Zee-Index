@@ -100,7 +100,9 @@ describe("lib/app-config", () => {
       ...DEFAULT_APP_CONFIG,
       hideAuthor: true,
       disableGuestLogin: true,
-      appName: "Hidden",
+      appName: "My Drive",
+      primaryColor: "#ff0000",
+      localStoragePassword: "$2b$10$hashed-secret-value",
     });
 
     const result = await getPublicAppConfig();
@@ -109,6 +111,10 @@ describe("lib/app-config", () => {
       hideAuthor: true,
       disableGuestLogin: true,
       localStorageAuthEnabled: false,
+      appName: "My Drive",
+      logoUrl: "",
+      faviconUrl: "",
+      primaryColor: "#ff0000",
     });
   });
 
