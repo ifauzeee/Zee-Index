@@ -262,3 +262,37 @@ describe("createRouteHandler API keys", () => {
     expect((await createAdminRoute(ok)(keyRequest())).status).toBe(401);
   });
 });
+
+describe("changes sent from another site", () => {
+  const route = createPublicRoute(async () => NextResponse.json({ ok: true }));
+  const send = async (method: string, headers: Record<string, string>) =>
+    (
+      await route(
+        new NextRequest("http://localhost:3000/api/x", { method, headers }),
+      )
+    ).status;
+
+  beforeEach(() => {
+    vi.stubEnv("NEXTAUTH_URL", "https://files.example.com/");
+    return () => vi.unstubAllEnvs();
+  });
+
+  it("refuses them", async () => {
+    const origin = "https://other.example.com";
+    expect(await send("POST", { origin })).toBe(403);
+    expect(await send("DELETE", { origin })).toBe(403);
+    expect(await send("POST", { origin: "null" })).toBe(403);
+  });
+
+  it("lets the app, scripts, API keys and reads through", async () => {
+    const origin = "https://other.example.com";
+    expect(await send("POST", { origin: "https://files.example.com" })).toBe(
+      200,
+    );
+    expect(await send("POST", {})).toBe(200);
+    expect(await send("GET", { origin })).toBe(200);
+    expect(await send("POST", { origin, "x-auth-method": "api-key" })).toBe(
+      200,
+    );
+  });
+});

@@ -73,6 +73,19 @@ type SessionForRole<TRole extends ApiRole> = TRole extends "public"
   ? Session | null
   : Session;
 
+/**
+ * Whether a browser sent this change from another site. SameSite=Lax cookies
+ * still travel with requests from a sibling subdomain. API keys are exempt:
+ * a browser never attaches those by itself.
+ */
+function isCrossSiteChange(request: NextRequest): boolean {
+  if (["GET", "HEAD", "OPTIONS"].includes(request.method)) return false;
+  if (request.headers.get("x-auth-method") === "api-key") return false;
+  const origin = request.headers.get("origin");
+  const appUrl = process.env.NEXTAUTH_URL;
+  return !!origin && !!appUrl && origin !== new URL(appUrl).origin;
+}
+
 async function loadAuth() {
   const authModule = await import("@/auth");
   return authModule.auth;
@@ -241,6 +254,20 @@ export function createRouteHandler<
       request.headers.get("x-request-id")?.trim() || crypto.randomUUID();
 
     try {
+      if (isCrossSiteChange(request)) {
+        (await loadLogger()).warn(
+          { origin: request.headers.get("origin"), requestId },
+          "[API] Refused a change from an origin other than NEXTAUTH_URL",
+        );
+        return withRequestId(
+          NextResponse.json(
+            { error: "Access denied.", code: "ACCESS_DENIED" },
+            { status: 403 },
+          ),
+          requestId,
+        );
+      }
+
       const apiKey = options.permission ? await loadApiKey(request) : null;
       if (
         apiKey &&
