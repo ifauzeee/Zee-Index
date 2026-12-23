@@ -5,6 +5,10 @@ export const dynamic = "force-dynamic";
 
 import { NextResponse } from "next/server";
 import { getAccessToken } from "@/lib/drive";
+import {
+  createDriveUploadUrl,
+  resolveDriveUploadUrl,
+} from "@/lib/drive/upload-session";
 import { createEditorRoute } from "@/lib/api-middleware";
 import { logActivity } from "@/lib/activityLogger";
 import { invalidateFolderCache } from "@/lib/cache";
@@ -181,14 +185,17 @@ export const POST = createEditorRoute(
           );
         }
 
-        const uploadUrl = response.headers.get("Location");
+        const uploadUrl = await createDriveUploadUrl(
+          response.headers.get("Location"),
+          session.user?.email ?? "",
+        );
         return NextResponse.json({ uploadUrl });
       } else if (uploadType === "chunk") {
         const uploadUrl = query.uploadUrl!;
         const parentId = query.parentId;
 
         // Chunk URLs come from the client, so re-check the folder they write
-        // into. Drive resumable URLs were scoped when the session was created.
+        // into. Drive uploads were scoped when the session was created.
         const chunkTarget = uploadUrl.startsWith("local-storage-upload://")
           ? localUploadParent(uploadUrl)
           : uploadUrl.startsWith("provider-")
@@ -395,10 +402,11 @@ export const POST = createEditorRoute(
         const contentRange = request.headers.get("Content-Range");
         const contentLength = request.headers.get("Content-Length");
 
-        if (
-          !uploadUrl.startsWith("https://www.googleapis.com/") ||
-          !contentRange
-        ) {
+        const googleUrl = await resolveDriveUploadUrl(
+          uploadUrl,
+          session.user?.email ?? "",
+        );
+        if (!googleUrl || !contentRange) {
           return NextResponse.json(
             { error: "Parameter uploadUrl tidak valid atau header kurang." },
             { status: 400 },
@@ -406,7 +414,7 @@ export const POST = createEditorRoute(
         }
 
         const chunkBuffer = await request.arrayBuffer();
-        const driveResponse = await fetch(uploadUrl, {
+        const driveResponse = await fetch(googleUrl, {
           method: "PUT",
           headers: {
             "Content-Length":
