@@ -77,6 +77,17 @@ function mimeFilter(
   }
 }
 
+// The UI shows a 200-character excerpt; stored text can be 100 KB per file.
+const EXCERPT_LENGTH = 500;
+
+function withExcerpt(files: IndexedFile[]): IndexedFile[] {
+  return files.map((file) =>
+    file.contentText
+      ? { ...file, contentText: file.contentText.slice(0, EXCERPT_LENGTH) }
+      : file,
+  );
+}
+
 export async function searchIndexedFiles(opts: {
   query: string;
   mimeType?: string | null;
@@ -102,12 +113,8 @@ export async function searchIndexedFiles(opts: {
       take: limit,
     });
 
-    if (!opts.fullText) {
-      return nameMatches as IndexedFile[];
-    }
-
-    if (nameMatches.length >= limit) {
-      return nameMatches as IndexedFile[];
+    if (!opts.fullText || nameMatches.length >= limit) {
+      return withExcerpt(nameMatches);
     }
 
     const excludeIds = nameMatches.map((r) => r.id);
@@ -123,10 +130,7 @@ export async function searchIndexedFiles(opts: {
       take: limit - nameMatches.length,
     });
 
-    return [
-      ...(nameMatches as IndexedFile[]),
-      ...(contentMatches as IndexedFile[]),
-    ];
+    return withExcerpt([...nameMatches, ...contentMatches]);
   } catch (err) {
     logger.error({ err }, "Postgres file search failed");
     return [];

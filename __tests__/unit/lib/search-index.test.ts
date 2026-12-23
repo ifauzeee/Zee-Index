@@ -71,6 +71,15 @@ describe("lib/search-index", () => {
     expect(where.name).toEqual({ contains: "quarterly", mode: "insensitive" });
   });
 
+  it("returns an excerpt instead of the whole document", async () => {
+    mockDb.fileIndex.findMany.mockResolvedValueOnce([]);
+    mockDb.fileIndex.findMany.mockResolvedValueOnce([
+      { id: "f1", contentText: "x".repeat(100_000) },
+    ]);
+    const [file] = await searchIndexedFiles({ query: "x", fullText: true });
+    expect(file.contentText).toHaveLength(500);
+  });
+
   it("maps mimeType filters", async () => {
     mockDb.fileIndex.findMany.mockResolvedValue([]);
     await searchIndexedFiles({ query: "a", mimeType: "image" });

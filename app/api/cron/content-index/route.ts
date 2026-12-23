@@ -10,9 +10,13 @@ export const dynamic = "force-dynamic";
 export const GET = createCronRoute(async () => {
   try {
     const { indexAllPendingContent } = await import("@/lib/search/indexer");
-    const outcome = await withCronLock(CRON_KEYS.CONTENT_INDEX, async () =>
-      indexAllPendingContent(),
-    );
+    const { reindexDrive } = await import("@/lib/search-index");
+    const outcome = await withCronLock(CRON_KEYS.CONTENT_INDEX, async () => {
+      // The file list has to be in the index before its content can be.
+      const files = await reindexDrive();
+      const content = await indexAllPendingContent();
+      return { ...content, failed: content.failed + files.failed };
+    });
 
     if (!outcome.ran) {
       return NextResponse.json({
