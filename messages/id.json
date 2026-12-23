@@ -1077,6 +1077,8 @@
     "item": "Item:",
     "target": "Target:",
     "systemPublicLink": "Sistem / Tautan Publik",
+    "loadError": "Gagal memuat log aktivitas.",
+    "loadMore": "Muat lagi",
     "empty": "Belum ada aktivitas yang tercatat."
   },
   "RealTimeOverview": {

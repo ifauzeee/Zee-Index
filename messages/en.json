@@ -1077,6 +1077,8 @@
     "item": "Item:",
     "target": "Target:",
     "systemPublicLink": "System / Public Link",
+    "loadError": "Failed to load the activity log.",
+    "loadMore": "Load more",
     "empty": "No activity has been recorded yet."
   },
   "RealTimeOverview": {

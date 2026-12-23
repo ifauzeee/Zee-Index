@@ -1077,6 +1077,8 @@
     "item": "項目：",
     "target": "目標：",
     "systemPublicLink": "系統 / 公開連結",
+    "loadError": "無法載入活動記錄。",
+    "loadMore": "載入更多",
     "empty": "尚未記錄任何活動。"
   },
   "RealTimeOverview": {
