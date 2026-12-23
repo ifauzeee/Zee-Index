@@ -200,6 +200,9 @@
     command:
       - -c
       - |
+        # Without pipefail a failed pg_dump is hidden by gzip's exit status.
+        set -o pipefail
+
         until pg_isready -h postgres -U "$${POSTGRES_USER}"; do
           echo "[db-backup] Waiting for postgres..."
           sleep 5
@@ -212,13 +215,13 @@
           echo "[db-backup] Dumping to $${FILE}..."
           if pg_dump -h postgres -U "$${POSTGRES_USER}" -d "$${POSTGRES_DB}" | gzip > "$${FILE}"; then
             echo "[db-backup] Backup OK: $${FILE}"
+            echo "[db-backup] Pruning backups older than $${BACKUP_RETENTION_DAYS} days..."
+            find /backups -maxdepth 1 -name "*.sql.gz" -mtime "+$${BACKUP_RETENTION_DAYS}" -delete
           else
             code=$$?
-            echo "[db-backup] Backup failed with exit $${code}."
+            echo "[db-backup] Backup failed with exit $${code}. Old backups are kept."
             rm -f "$${FILE}"
           fi
-          echo "[db-backup] Pruning backups older than $${BACKUP_RETENTION_DAYS} days..."
-          find /backups -maxdepth 1 -name "*.sql.gz" -mtime "+$${BACKUP_RETENTION_DAYS}" -delete
           sleep "$${BACKUP_INTERVAL_SECONDS:-86400}"
         done
     depends_on:

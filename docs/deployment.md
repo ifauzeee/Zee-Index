@@ -154,7 +154,7 @@ Example host crontab for the two optional jobs:
 
 ## Backups and restore
 
-**PostgreSQL** is dumped automatically by `db-backup`, every `BACKUP_INTERVAL_SECONDS` (default daily), into `./backups/<db>-<timestamp>.sql.gz`. Dumps older than `BACKUP_RETENTION_DAYS` (default 7) are removed. Copy `./backups` off the server regularly.
+**PostgreSQL** is dumped automatically by `db-backup`, every `BACKUP_INTERVAL_SECONDS` (default daily), into `./backups/<db>-<timestamp>.sql.gz`. After a successful dump, those older than `BACKUP_RETENTION_DAYS` (default 7) are removed. Copy `./backups` off the server regularly.
 
 Restore a dump into a running stack:
 

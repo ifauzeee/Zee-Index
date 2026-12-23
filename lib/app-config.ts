@@ -1,5 +1,6 @@
 import { db } from "@/lib/db";
 import { kv } from "@/lib/kv";
+import { logger } from "@/lib/logger";
 import bcrypt from "bcryptjs";
 import {
   APP_CONFIG_KEY,
@@ -67,9 +68,13 @@ export function sanitizeAdminAppConfig(config: AppConfig): AppConfig {
 }
 
 export async function getAppConfig(): Promise<AppConfig> {
-  const cached = parseCachedConfigValue(await kv.get(APP_CONFIG_KEY));
-  if (cached) {
-    return cached;
+  try {
+    const cached = parseCachedConfigValue(await kv.get(APP_CONFIG_KEY));
+    if (cached) {
+      return cached;
+    }
+  } catch (err) {
+    logger.warn({ err }, "[AppConfig] KV read failed, using database");
   }
 
   const configEntry = await db.adminConfig.findUnique({
@@ -77,7 +82,11 @@ export async function getAppConfig(): Promise<AppConfig> {
   });
 
   const config = parseStoredConfigValue(configEntry?.value);
-  await kv.set(APP_CONFIG_KEY, config);
+  try {
+    await kv.set(APP_CONFIG_KEY, config);
+  } catch (err) {
+    logger.warn({ err }, "[AppConfig] KV write failed, config not cached");
+  }
 
   return config;
 }

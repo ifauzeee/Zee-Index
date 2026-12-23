@@ -68,6 +68,18 @@ describe("lib/app-config", () => {
     });
   });
 
+  it("falls back to the database when the KV store is down", async () => {
+    mockKvGet.mockRejectedValueOnce(new Error("Connection is closed."));
+    mockKvSet.mockRejectedValueOnce(new Error("Connection is closed."));
+    mockFindUnique.mockResolvedValueOnce({
+      value: JSON.stringify({ disableGuestLogin: true }),
+    });
+
+    const result = await getAppConfig();
+
+    expect(result.disableGuestLogin).toBe(true);
+  });
+
   it("merges partial updates instead of overwriting existing config", async () => {
     mockFindUnique.mockResolvedValueOnce({
       value: JSON.stringify({

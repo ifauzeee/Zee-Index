@@ -14,6 +14,7 @@ import {
 import {
   mapBandwidthToSeverity,
   publishPipelineEvent,
+  trimHistory,
 } from "@/lib/events/pipeline";
 
 const PAGEVIEW_KEY = "zee-index:analytics:pageviews";
@@ -207,14 +208,15 @@ export async function trackPageView(params: {
       } catch {}
     }
 
-    const expirationTime = Date.now() - LOG_EXPIRATION_SECONDS * 1000;
-    await Promise.all([
-      kv.zremrangebyscore(PAGEVIEW_KEY, 0, expirationTime),
-      kv.zremrangebyscore(ACTIVE_VISITORS_KEY, 0, expirationTime),
-      kv.zremrangebyscore(POPULAR_PAGES_KEY, 0, expirationTime),
-      kv.zremrangebyscore(DEVICE_STATS_KEY, 0, expirationTime),
-      kv.zremrangebyscore(REFERRER_KEY, 0, expirationTime),
-    ]);
+    await Promise.all(
+      [
+        PAGEVIEW_KEY,
+        ACTIVE_VISITORS_KEY,
+        POPULAR_PAGES_KEY,
+        DEVICE_STATS_KEY,
+        REFERRER_KEY,
+      ].map((key) => trimHistory(key, timestamp)),
+    );
 
     await publishPipelineEvent({
       id: event.id,
