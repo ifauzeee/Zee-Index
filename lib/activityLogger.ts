@@ -24,6 +24,7 @@ export type ActivityType =
   | "ADMIN_ADDED"
   | "ADMIN_REMOVED"
   | "CONFIG_CHANGED"
+  | "AUDIT_LOG_CLEARED"
   | "PROTECTED_FOLDER_ADDED"
   | "PROTECTED_FOLDER_REMOVED"
   | "USER_ACCESS_GRANTED"
@@ -212,6 +213,7 @@ const SEVERITY_MAP: Record<ActivityType, ActivityLog["severity"]> = {
   ADMIN_ADDED: "critical",
   ADMIN_REMOVED: "critical",
   CONFIG_CHANGED: "critical",
+  AUDIT_LOG_CLEARED: "critical",
   PROTECTED_FOLDER_ADDED: "critical",
   PROTECTED_FOLDER_REMOVED: "critical",
   USER_ACCESS_GRANTED: "critical",

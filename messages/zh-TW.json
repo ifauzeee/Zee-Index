@@ -1049,7 +1049,7 @@
     "subtitle": "監控系統活動與檔案存取",
     "refresh": "重新整理",
     "clearLogs": "清除紀錄",
-    "clearConfirm": "您確定要清除所有稽核紀錄嗎？",
+    "clearConfirm": "要清除 7 天前的稽核紀錄嗎？此操作會記錄在紀錄中。",
     "cleared": "稽核紀錄已清除",
     "clearFailed": "清除紀錄失敗",
     "searchPlaceholder": "搜尋電子郵件、動作或檔案...",

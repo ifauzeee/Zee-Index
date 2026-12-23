@@ -6,24 +6,31 @@ const {
   mockGetActivityStats,
   mockDbActivityLogDeleteMany,
   mockKvDel,
+  mockLogActivity,
 } = vi.hoisted(() => ({
   mockGetActivityLogs: vi.fn(),
   mockGetActivityStats: vi.fn(),
   mockDbActivityLogDeleteMany: vi.fn(),
   mockKvDel: vi.fn(),
+  mockLogActivity: vi.fn(),
 }));
 
 vi.mock("@/lib/api-middleware", () => ({
   createAdminRoute: (
-    handler: (context: { request: NextRequest }) => Promise<Response>,
+    handler: (context: {
+      request: NextRequest;
+      session: unknown;
+    }) => Promise<Response>,
   ) => {
-    return async (request: NextRequest) => handler({ request });
+    return async (request: NextRequest) =>
+      handler({ request, session: { user: { email: "admin@example.com" } } });
   },
 }));
 
 vi.mock("@/lib/activityLogger", () => ({
   getActivityLogs: mockGetActivityLogs,
   getActivityStats: mockGetActivityStats,
+  logActivity: mockLogActivity,
 }));
 
 vi.mock("@/lib/kv", () => ({
@@ -83,7 +90,7 @@ describe("app/api/admin/audit DELETE", () => {
     mockKvDel.mockResolvedValue(undefined);
   });
 
-  it("clears logs and returns message", async () => {
+  it("keeps the last 7 days and records who cleared the rest", async () => {
     const response = await DELETE(
       new NextRequest("http://localhost:3000/api/admin/audit", {
         method: "DELETE",
@@ -92,7 +99,13 @@ describe("app/api/admin/audit DELETE", () => {
     expect(response.status).toBe(200);
     const body = await response.json();
     expect(body).toEqual({ message: "Logs cleared" });
-    expect(mockDbActivityLogDeleteMany).toHaveBeenCalled();
+    const cutoff =
+      mockDbActivityLogDeleteMany.mock.calls[0][0].where.timestamp.lt;
+    expect(Date.now() - cutoff).toBeGreaterThanOrEqual(7 * 24 * 60 * 60 * 1000);
+    expect(mockLogActivity).toHaveBeenCalledWith(
+      "AUDIT_LOG_CLEARED",
+      expect.objectContaining({ userEmail: "admin@example.com" }),
+    );
     expect(mockKvDel).toHaveBeenCalled();
   });
 

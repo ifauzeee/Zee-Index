@@ -1049,7 +1049,7 @@
     "subtitle": "Monitor system activities and file access",
     "refresh": "Refresh",
     "clearLogs": "Clear Logs",
-    "clearConfirm": "Are you sure you want to clear all audit logs?",
+    "clearConfirm": "Clear audit logs older than 7 days? This is recorded in the log.",
     "cleared": "Audit logs cleared",
     "clearFailed": "Failed to clear logs",
     "searchPlaceholder": "Search by email, action, or file...",

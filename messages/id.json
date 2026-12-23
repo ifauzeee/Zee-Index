@@ -1049,7 +1049,7 @@
     "subtitle": "Pantau aktivitas sistem dan akses file",
     "refresh": "Segarkan",
     "clearLogs": "Hapus Log",
-    "clearConfirm": "Yakin ingin menghapus semua log audit?",
+    "clearConfirm": "Hapus log audit yang lebih lama dari 7 hari? Tindakan ini tercatat di log.",
     "cleared": "Log audit berhasil dihapus",
     "clearFailed": "Gagal menghapus log",
     "searchPlaceholder": "Cari berdasarkan email, aksi, atau file...",

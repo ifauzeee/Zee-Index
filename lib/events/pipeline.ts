@@ -248,6 +248,12 @@ const activityEventMap: Partial<Record<ActivityType, ActivityEventMapping>> = {
     message: (log) => `${getActor(log)} changed system configuration`,
     payload: () => ({ source: "config" }),
   },
+  AUDIT_LOG_CLEARED: {
+    type: "system:alert",
+    category: "system",
+    message: (log) => `${getActor(log)} cleared the audit log`,
+    payload: () => ({ source: "audit" }),
+  },
   PROTECTED_FOLDER_ADDED: {
     type: "folder:update",
     category: "folder",
