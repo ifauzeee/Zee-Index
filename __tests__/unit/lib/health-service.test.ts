@@ -35,9 +35,11 @@ import {
   checkCacheHealth,
   checkDatabaseHealth,
   checkGoogleDriveHealth,
+  getCachedDriveHealth,
   summarizeLatencies,
 } from "@/lib/services/health-service";
 import { getRootFolderId } from "@/lib/config";
+import { memoryCache } from "@/lib/memory-cache";
 
 describe("lib/services/health-service", () => {
   beforeEach(() => {
@@ -64,6 +66,28 @@ describe("lib/services/health-service", () => {
     expect(result.status).toBe("healthy");
     expect(result.backend).toBe(process.env.REDIS_URL ? "redis" : "memory");
     expect(mockKvDel).toHaveBeenCalledTimes(1);
+  });
+
+  it("asks Google once for repeated public checks", async () => {
+    memoryCache.clear();
+    const fetchMock = vi.fn().mockResolvedValue(new Response("{}"));
+    vi.stubGlobal("fetch", fetchMock);
+
+    await Promise.all([getCachedDriveHealth(), getCachedDriveHealth()]);
+    await getCachedDriveHealth();
+
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    vi.unstubAllGlobals();
+  });
+
+  it("does not remember that Drive was not configured yet", async () => {
+    memoryCache.clear();
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response("{}")));
+    vi.mocked(getRootFolderId).mockResolvedValueOnce("");
+
+    expect((await getCachedDriveHealth()).status).toBe("not_configured");
+    expect((await getCachedDriveHealth()).status).toBe("healthy");
+    vi.unstubAllGlobals();
   });
 
   it("marks Google Drive as not configured when the root folder is missing", async () => {

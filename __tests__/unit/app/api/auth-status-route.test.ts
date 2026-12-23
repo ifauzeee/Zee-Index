@@ -1,8 +1,8 @@
 import { describe, expect, it, vi, beforeEach } from "vitest";
 import { NextRequest } from "next/server";
 
-const { mockCheckGoogleDriveHealth } = vi.hoisted(() => ({
-  mockCheckGoogleDriveHealth: vi.fn(),
+const { mockGetCachedDriveHealth } = vi.hoisted(() => ({
+  mockGetCachedDriveHealth: vi.fn(),
 }));
 
 vi.mock("@/lib/api-middleware", () => ({
@@ -12,7 +12,7 @@ vi.mock("@/lib/api-middleware", () => ({
 }));
 
 vi.mock("@/lib/services/health-service", () => ({
-  checkGoogleDriveHealth: mockCheckGoogleDriveHealth,
+  getCachedDriveHealth: mockGetCachedDriveHealth,
 }));
 
 import { GET } from "@/app/api/auth/status/route";
@@ -23,7 +23,7 @@ describe("app/api/auth/status route", () => {
   });
 
   it("returns healthy status", async () => {
-    mockCheckGoogleDriveHealth.mockResolvedValue({
+    mockGetCachedDriveHealth.mockResolvedValue({
       status: "healthy",
       error: null,
     });
@@ -36,7 +36,7 @@ describe("app/api/auth/status route", () => {
   });
 
   it("returns unhealthy status", async () => {
-    mockCheckGoogleDriveHealth.mockResolvedValue({
+    mockGetCachedDriveHealth.mockResolvedValue({
       status: "unhealthy",
       error: "Drive API error",
     });
@@ -50,7 +50,7 @@ describe("app/api/auth/status route", () => {
   });
 
   it("returns 500 when health check throws", async () => {
-    mockCheckGoogleDriveHealth.mockRejectedValue(
+    mockGetCachedDriveHealth.mockRejectedValue(
       new Error("Health check failed"),
     );
 

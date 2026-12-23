@@ -4,6 +4,7 @@ import { getAccessToken } from "@/lib/drive";
 import { GOOGLE_DRIVE_API_BASE_URL } from "@/lib/constants";
 import { getRootFolderId } from "@/lib/config";
 import { getErrorMessage } from "@/lib/errors";
+import { memoryCache } from "@/lib/memory-cache";
 
 type HealthStatus = "healthy" | "unhealthy" | "not_configured";
 
@@ -175,6 +176,26 @@ export async function checkGoogleDriveHealth(options?: {
       quota: null,
     };
   }
+}
+
+const DRIVE_HEALTH_CACHE_KEY = "health:google-drive";
+const DRIVE_HEALTH_CACHE_TTL_MS = 60_000;
+
+/**
+ * Drive health for public endpoints: the check calls the Google API, so an
+ * anonymous request must not trigger one every time (Z2-18).
+ */
+export async function getCachedDriveHealth(): Promise<GoogleDriveHealthCheckResult> {
+  const result = await memoryCache.getOrSet(
+    DRIVE_HEALTH_CACHE_KEY,
+    () => checkGoogleDriveHealth(),
+    DRIVE_HEALTH_CACHE_TTL_MS,
+  );
+  // Costs no Google call, and must clear as soon as setup is finished.
+  if (result.status === "not_configured") {
+    memoryCache.delete(DRIVE_HEALTH_CACHE_KEY);
+  }
+  return result;
 }
 
 export async function getHealthServicesSnapshot(options?: {
