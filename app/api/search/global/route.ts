@@ -15,6 +15,7 @@ import { jwtVerify } from "jose";
 
 import { getErrorMessage } from "@/lib/errors";
 import { stripHtmlTags } from "@/lib/sanitize";
+import { createMinSizeFilter } from "@/lib/drive/query";
 const getMimeQuery = (mimeType?: string | null) => {
   switch (mimeType) {
     case "image":
@@ -70,9 +71,10 @@ export const GET = createPublicRoute(
     const searchType = searchParams.get("searchType") || "name";
     const mimeType = searchParams.get("mimeType");
     const modifiedTime = searchParams.get("modifiedTime");
+    const minSize = searchParams.get("minSize");
     const rootFolderId = process.env.NEXT_PUBLIC_ROOT_FOLDER_ID;
 
-    if (!rawSearchTerm) {
+    if (!rawSearchTerm && !mimeType && !modifiedTime && !minSize) {
       return NextResponse.json(
         { error: "Search term is required." },
         { status: 400 },
@@ -85,7 +87,12 @@ export const GET = createPublicRoute(
       );
     }
 
-    const sanitizedSearchTerm = stripHtmlTags(rawSearchTerm);
+    const isLargeEnough = createMinSizeFilter(minSize);
+    if (!isLargeEnough) {
+      return NextResponse.json({ error: "Invalid minSize." }, { status: 400 });
+    }
+
+    const sanitizedSearchTerm = stripHtmlTags(rawSearchTerm ?? "");
 
     try {
       const accessToken = await getAccessToken();
@@ -112,7 +119,7 @@ export const GET = createPublicRoute(
       const allFiles: DriveFile[] = [];
       for (const result of results) {
         if (result.status === "fulfilled" && result.value.length > 0) {
-          allFiles.push(...result.value);
+          allFiles.push(...result.value.filter(isLargeEnough));
         } else if (result.status === "rejected") {
           logger.error(
             { err: result.reason },
@@ -187,12 +194,16 @@ export const GET = createPublicRoute(
 
       // Merge durable Postgres index results (works even without Drive scope).
       try {
-        const indexedFiles = await searchIndexedFiles({
-          query: sanitizedSearchTerm,
-          mimeType,
-          fullText: searchType === "fullText",
-          limit: 100,
-        });
+        // The index ignores date and size, so it cannot answer those filters.
+        const indexedFiles =
+          modifiedTime || minSize
+            ? []
+            : await searchIndexedFiles({
+                query: sanitizedSearchTerm,
+                mimeType,
+                fullText: searchType === "fullText",
+                limit: 100,
+              });
         let fromIndex: DriveFile[] = indexedFiles.map(
           (f) =>
             ({

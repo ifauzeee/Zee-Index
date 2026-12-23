@@ -433,7 +433,10 @@ export async function searchFilesInFolder(
 ): Promise<DriveFile[]> {
   assertDriveId(folderId);
   const sanitizedSearchTerm = escapeDriveQueryValue(searchTerm);
-  let driveQuery = `${queryField} contains '${sanitizedSearchTerm}' and trashed=false`;
+  let driveQuery = "trashed=false";
+  if (sanitizedSearchTerm) {
+    driveQuery += ` and ${queryField} contains '${sanitizedSearchTerm}'`;
+  }
   driveQuery += ` and '${folderId}' in parents`;
   driveQuery += mimeQuery;
   driveQuery += dateQuery;

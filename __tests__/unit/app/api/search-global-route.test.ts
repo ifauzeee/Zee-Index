@@ -270,6 +270,24 @@ describe("app/api/search/global route", () => {
     });
   });
 
+  it("accepts filters without a term and applies minSize", async () => {
+    mockGetAllDescendantFolders.mockResolvedValue(["folder-1"]);
+    mockSearchFilesInFolder.mockResolvedValue([
+      { id: "small", name: "s", mimeType: "video/mp4", size: "10" },
+      { id: "large", name: "l", mimeType: "video/mp4", size: "9999999" },
+    ]);
+
+    const response = await GET(
+      createRequest({ mimeType: "video", minSize: "1" }),
+    );
+
+    expect(response.status).toBe(200);
+    const { files } = await response.json();
+    expect(files.map((f: { id: string }) => f.id)).toEqual(["large"]);
+    // The index knows neither size nor date, so it must not add matches.
+    expect(mockSearchIndexedFiles).not.toHaveBeenCalled();
+  });
+
   it("passes the raw term to searchFilesInFolder so quoting is escaped once", async () => {
     mockSearchFilesInFolder.mockResolvedValue([]);
 

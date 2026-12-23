@@ -8,7 +8,7 @@ import { kv } from "@/lib/kv";
 import { db } from "@/lib/db";
 import { searchIndexedFiles } from "@/lib/search-index";
 import { logger } from "@/lib/logger";
-import { escapeDriveQueryValue } from "@/lib/drive/query";
+import { createMinSizeFilter, escapeDriveQueryValue } from "@/lib/drive/query";
 import { getSearchCacheVersion } from "@/lib/cache";
 import { stripHtmlTags } from "@/lib/sanitize";
 
@@ -150,16 +150,12 @@ export const GET = createPublicRoute(
 
       driveQuery += getMimeQuery(mimeType);
       driveQuery += getDateQuery(modifiedTime);
-      if (minSize) {
-        const megabytes = Number(minSize);
-        if (!Number.isFinite(megabytes) || megabytes < 0) {
-          return NextResponse.json(
-            { error: "Invalid minSize." },
-            { status: 400 },
-          );
-        }
-        const bytes = megabytes * 1024 * 1024;
-        driveQuery += ` and size > ${bytes}`;
+      const isLargeEnough = createMinSizeFilter(minSize);
+      if (!isLargeEnough) {
+        return NextResponse.json(
+          { error: "Invalid minSize." },
+          { status: 400 },
+        );
       }
 
       const allFiles: DriveFile[] = [];
@@ -170,7 +166,7 @@ export const GET = createPublicRoute(
         const params = new URLSearchParams({
           q: driveQuery,
           fields:
-            "files(id, name, mimeType, size, modifiedTime, createdTime, webViewLink, thumbnailLink, hasThumbnail, parents)",
+            "nextPageToken, files(id, name, mimeType, size, modifiedTime, createdTime, webViewLink, thumbnailLink, hasThumbnail, parents)",
           pageSize: String(PAGE_SIZE),
         });
         if (requestPageToken) {
@@ -190,7 +186,7 @@ export const GET = createPublicRoute(
 
         const data: { files?: DriveFile[]; nextPageToken?: string } =
           await response.json();
-        allFiles.push(...(data.files || []));
+        allFiles.push(...(data.files || []).filter(isLargeEnough));
         nextPageToken = data.nextPageToken;
         if (!nextPageToken) break;
         requestPageToken = nextPageToken;
@@ -242,7 +238,13 @@ export const GET = createPublicRoute(
 
       // When searchType=fullText, also merge local Postgres index results
       // (catches files whose Drive fullText index hasn't caught up).
-      if (searchType === "fullText" && searchTerm) {
+      // The index ignores date and size, so it cannot answer those filters.
+      if (
+        searchType === "fullText" &&
+        searchTerm &&
+        !modifiedTime &&
+        !minSize
+      ) {
         try {
           const indexedFiles = await searchIndexedFiles({
             query: sanitizedSearchTerm,
