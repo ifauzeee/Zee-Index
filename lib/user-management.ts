@@ -9,7 +9,7 @@ import { constantTimeEqual } from "@/lib/security";
 
 export type UserRole = "ADMIN" | "EDITOR" | "USER";
 
-export interface ManagedUser {
+interface ManagedUser {
   email: string;
   role: UserRole;
   hasPassword: boolean;

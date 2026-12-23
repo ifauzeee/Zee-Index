@@ -21,7 +21,7 @@ interface ExternalPlayerMenuProps {
   onCopyUrl: () => void;
 }
 
-export function ExternalPlayerMenu({
+function ExternalPlayerMenu({
   onOpenExternal,
   onCopyUrl,
 }: ExternalPlayerMenuProps) {

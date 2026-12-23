@@ -83,7 +83,7 @@ const envSchema = z.object({
   ANALYZE: z.string().optional(),
 });
 
-export type Env = z.infer<typeof envSchema>;
+type Env = z.infer<typeof envSchema>;
 
 export function validateOnStartup(): Env {
   if (

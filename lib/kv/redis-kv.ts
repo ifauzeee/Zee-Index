@@ -65,7 +65,6 @@ interface RedisClientLike {
   lrange(key: string, start: number, stop: number): Promise<string[]>;
   llen(key: string): Promise<number>;
   ltrim(key: string, start: number, stop: number): Promise<string>;
-  flushall(): Promise<unknown>;
   pipeline(): RedisPipelineClient;
 }
 
@@ -450,11 +449,6 @@ export class RedisKV implements KVClient {
 
   async ltrim(key: string, start: number, stop: number): Promise<string> {
     return await this.client.ltrim(key, start, stop);
-  }
-
-  async flushall(): Promise<string> {
-    await this.client.flushall();
-    return "OK";
   }
 
   pipeline(): KVPipeline {

@@ -4,7 +4,7 @@ import type { ReactNode } from "react";
 import { TableSkeleton } from "@/components/admin/skeletons";
 import { cn } from "@/lib/utils";
 
-export interface Column<T> {
+interface Column<T> {
   key: string;
   header: string;
   /** Custom render. Defaults to String(item[key]). */

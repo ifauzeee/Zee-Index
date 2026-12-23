@@ -23,13 +23,6 @@
     --input: 214.3 31.8% 91.4%;
     --ring: 222.2 84% 4.9%;
     --radius: 0.5rem;
-    --icon-folder-color: #facc15;
-    --icon-image-color: #4ade80;
-    --icon-video-color: #f87171;
-    --icon-audio-color: #a78bfa;
-    --icon-pdf-color: #fb923c;
-    --icon-code-color: #93c5fd;
-    --icon-default-color: #60a5fa;
     --chart-1: 12 76% 61%;
     --chart-2: 173 58% 39%;
     --chart-3: 197 37% 24%;
@@ -117,18 +110,6 @@
   textarea:focus-visible {
     @apply ring-2 ring-primary ring-offset-2;
   }
-}
-
-html.theme-transition,
-html.theme-transition *,
-html.theme-transition *::before,
-html.theme-transition *::after {
-  transition:
-    background-color 0.3s ease,
-    color 0.15s ease,
-    border-color 0.3s ease,
-    fill 0.3s ease,
-    stroke 0.3s ease !important;
 }
 
 body.bulk-action-bar-visible {

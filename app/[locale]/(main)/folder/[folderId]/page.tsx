@@ -10,7 +10,7 @@ import { notFound } from "next/navigation";
 import { logger } from "@/lib/logger";
 import { messagesFor } from "@/lib/messages";
 
-export const revalidate = 3600;
+export const dynamic = "force-dynamic";
 
 async function getUnifiedPath(folderId: string, locale: string) {
   if (folderId.startsWith("local-storage:")) {

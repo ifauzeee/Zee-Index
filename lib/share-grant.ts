@@ -185,7 +185,7 @@ async function isCountedViewer(
   }
 }
 
-export type ShareViewResult = "counted" | "already_counted" | "limit_reached";
+type ShareViewResult = "counted" | "already_counted" | "limit_reached";
 
 /**
  * Count one use of a share link per viewer per 10 minutes, on the server.

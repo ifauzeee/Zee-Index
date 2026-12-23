@@ -39,7 +39,7 @@ export interface HealthServicesSnapshot {
   google_drive: GoogleDriveHealthCheckResult;
 }
 
-export interface LatencySummary {
+interface LatencySummary {
   totalCheckMs: number;
   averageDependencyMs: number;
   fastestDependency: { name: keyof HealthServicesSnapshot; latency: number };

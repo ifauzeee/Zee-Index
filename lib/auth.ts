@@ -244,7 +244,7 @@ export async function validateShareToken(
   return verifyShareTokenString(shareToken);
 }
 
-export async function verifyShareTokenString(token: string): Promise<boolean> {
+async function verifyShareTokenString(token: string): Promise<boolean> {
   try {
     const link = await findActiveShareLink(token);
     if (!link.ok) return false;

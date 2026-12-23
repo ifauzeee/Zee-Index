@@ -460,18 +460,6 @@ export class InMemoryKV implements KVClient {
     return "OK";
   }
 
-  async flushall(): Promise<string> {
-    this.store.clear();
-    this.hashStore.clear();
-    this.setStore.clear();
-    this.sortedSets.clear();
-    for (const timer of this.expirations.values()) {
-      clearTimeout(timer);
-    }
-    this.expirations.clear();
-    return "OK";
-  }
-
   getStats() {
     return {
       stringKeys: this.store.size,

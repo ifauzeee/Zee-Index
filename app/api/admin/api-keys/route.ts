@@ -2,11 +2,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { createAdminRoute } from "@/lib/api-middleware";
 import { db } from "@/lib/db";
-import {
-  generateApiKey,
-  serializePermissions,
-  parsePermissions,
-} from "@/lib/api-key";
+import { generateApiKey } from "@/lib/api-key";
 import { logger } from "@/lib/logger";
 
 export const dynamic = "force-dynamic";
@@ -38,7 +34,7 @@ export const GET = createAdminRoute(async () => {
 
   const keys = rows.map((k) => ({
     ...k,
-    permissions: parsePermissions(k.permissions),
+    permissions: k.permissions,
   }));
 
   return NextResponse.json({ keys });
@@ -57,7 +53,7 @@ export const POST = createAdminRoute(
         keyPrefix: prefix,
         keyHash: hash,
         // SQLite column is String, Postgres column is String[] — helper picks per DATABASE_URL.
-        permissions: serializePermissions(permissions) as string[],
+        permissions: permissions,
         createdBy: session?.user?.email || "unknown",
         expiresAt: expiresAt ? new Date(expiresAt) : null,
       },

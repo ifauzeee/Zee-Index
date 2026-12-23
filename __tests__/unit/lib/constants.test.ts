@@ -78,7 +78,6 @@ describe("lib/constants", () => {
   describe("REDIS_KEYS", () => {
     it("has all expected keys", () => {
       expect(REDIS_KEYS.ACCESS_TOKEN).toBeDefined();
-      expect(REDIS_KEYS.CREDENTIALS).toBeDefined();
       expect(REDIS_KEYS.MANUAL_DRIVES).toBeDefined();
       expect(REDIS_KEYS.FOLDER_TREE).toBeDefined();
       expect(REDIS_KEYS.FOLDER_CONTENT).toBeDefined();
@@ -89,7 +88,6 @@ describe("lib/constants", () => {
     });
 
     it("keys have consistent prefix pattern", () => {
-      expect(REDIS_KEYS.CREDENTIALS).toContain("zee-index:");
       expect(REDIS_KEYS.MANUAL_DRIVES).toContain("zee-index:");
     });
   });

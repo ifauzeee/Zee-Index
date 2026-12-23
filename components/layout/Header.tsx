@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useEffect, Suspense, FC } from "react";
-import { useRouter, usePathname } from "next/navigation";
+import { useRouter } from "next/navigation";
 import { useSession, signOut, signIn } from "next-auth/react";
 import { useTheme } from "next-themes";
 import Image from "next/image";
@@ -170,7 +170,6 @@ const MobileNav: FC<MobileNavProps> = ({
 
 export default function Header() {
   const router = useRouter();
-  const pathname = usePathname();
   const { data: session, status } = useSession();
   const triggerRefresh = useAppStore((state) => state.triggerRefresh);
   const shareToken = useAppStore((state) => state.shareToken);
@@ -186,7 +185,6 @@ export default function Header() {
   const [isScrolled, setIsScrolled] = useState(false);
   const t = useTranslations("Header");
 
-  const isSharePage = pathname?.startsWith("/share");
   const unreadCount = notifications.filter((n) => !n.read).length;
 
   useEffect(() => {
@@ -309,7 +307,7 @@ export default function Header() {
       >
         <div className="container max-w-full px-4 h-16 flex items-center gap-3">
           <div className="flex items-center gap-3 shrink-0">
-            {!isSharePage && !shareToken && (
+            {!shareToken && (
               <button
                 id="header-sidebar-toggle"
                 onClick={toggleSidebar}

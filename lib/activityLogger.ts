@@ -150,7 +150,7 @@ const activityMetadataSchemas = {
   }),
 } as const;
 
-export type ActivityMetadataByType = {
+type ActivityMetadataByType = {
   [K in keyof typeof activityMetadataSchemas]: z.infer<
     (typeof activityMetadataSchemas)[K]
   >;

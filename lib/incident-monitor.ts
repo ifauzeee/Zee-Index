@@ -43,13 +43,13 @@ const incidentRecordSchema = z.object({
 
 export type IncidentRecord = z.infer<typeof incidentRecordSchema>;
 
-export interface ListIncidentsOptions {
+interface ListIncidentsOptions {
   limit?: number;
   offset?: number;
   status?: IncidentStatus | "all";
 }
 
-export interface EvaluateIncidentResult {
+interface EvaluateIncidentResult {
   since: number;
   until: number;
   processedEvents: number;

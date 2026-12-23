@@ -47,6 +47,5 @@ export interface KVClient {
   lrange<T>(key: string, start: number, stop: number): Promise<T[]>;
   llen(key: string): Promise<number>;
   ltrim(key: string, start: number, stop: number): Promise<string>;
-  flushall(): Promise<string>;
   pipeline(): KVPipeline;
 }
