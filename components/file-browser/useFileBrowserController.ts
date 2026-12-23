@@ -20,7 +20,7 @@ import type {
   BrowserFile,
   FileBrowserActionEvent,
 } from "@/components/file-browser/views/types";
-import type { ShareTokenPayload } from "@/lib/store";
+import { useShareExpiryRedirect } from "@/hooks/useShareExpiryRedirect";
 import { logger } from "@/lib/logger";
 
 export interface FileBrowserProps {
@@ -189,53 +189,7 @@ export function useFileBrowserController({
     setShareToken(currentShareToken || null);
   }, [searchParams, setShareToken]);
 
-  useEffect(() => {
-    if (!shareToken) return;
-
-    try {
-      const [, payloadBase64] = shareToken.split(".");
-      if (!payloadBase64) return;
-
-      const base64 = payloadBase64.replace(/-/g, "+").replace(/_/g, "/");
-      const jsonPayload = decodeURIComponent(
-        atob(base64)
-          .split("")
-          .map((char) => {
-            return "%" + ("00" + char.charCodeAt(0).toString(16)).slice(-2);
-          })
-          .join(""),
-      );
-      const payload = JSON.parse(jsonPayload) as ShareTokenPayload;
-
-      if (!payload.exp) {
-        return;
-      }
-
-      const expireTime = payload.exp * 1000;
-      const currentTime = Date.now();
-      const timeLeft = expireTime - currentTime;
-
-      const handleRedirect = () => {
-        const currentUrl = new URL(window.location.href);
-        currentUrl.searchParams.delete("share_token");
-        router.push(
-          `/login?error=ShareLinkExpired&callbackUrl=${encodeURIComponent(
-            currentUrl.pathname + currentUrl.search,
-          )}`,
-        );
-      };
-
-      if (timeLeft <= 0) {
-        handleRedirect();
-        return;
-      }
-
-      const timeoutId = setTimeout(handleRedirect, timeLeft + 500);
-      return () => clearTimeout(timeoutId);
-    } catch (error) {
-      logger.error({ err: error }, "[FileBrowser] Auto-redirect timer error");
-    }
-  }, [shareToken, router]);
+  useShareExpiryRedirect(shareToken);
 
   useEffect(() => {
     if (authModalInfo) {
