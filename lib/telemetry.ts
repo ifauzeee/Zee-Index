@@ -59,6 +59,8 @@ const fileMoveEventPayloadSchema = z.object({
   fileId: z.string().optional(),
   sourceParentId: z.string().optional(),
   destinationParentId: z.string().optional(),
+  itemName: z.string().optional(),
+  previousName: z.string().optional(),
 });
 
 const shareCreateEventPayloadSchema = z.object({

@@ -308,18 +308,20 @@ export function cleanMediaTitle(filename: string): {
   const year = yearMatch ? yearMatch[1] : undefined;
 
   const noise = [
-    /\d{3,4}p/gi,
-    /hdr(\d+)?/gi,
-    /bluray|web-?dl|webrip|brrip|dvdrip/gi,
-    /x264|x265|h264|h265|hevc/gi,
-    /dts|aac|ac3|truehd|atmos/gi,
-    /dual[- ]?audio/gi,
-    /multi/gi,
-    /sub(bed|s)?/gi,
+    // Separators first: `_` counts as a letter for the word boundaries below.
+    /[._]/g,
+    /\b\d{3,4}p\b/gi,
+    /\bhdr(\d+)?\b/gi,
+    /\b(bluray|web[- ]?dl|webrip|brrip|dvdrip)\b/gi,
+    /\b(x264|x265|h264|h265|hevc)\b/gi,
+    /\b(dts|aac|ac3|truehd|atmos)\d*\b/gi,
+    /\bdual[- ]?audio\b/gi,
+    /\bmulti\b/gi,
+    /\bsub(bed|s)?\b/gi,
     /\[.*?\]/g,
     /\(.*?\)/g,
     /\{.*?\}/g,
-    /[._-]/g,
+    /-/g,
   ];
 
   let cleaned = name;

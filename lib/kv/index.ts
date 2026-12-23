@@ -1,4 +1,3 @@
-import { memoryCache } from "../memory-cache";
 import { logger } from "../logger";
 import { RedisKV } from "./redis-kv";
 import { InMemoryKV } from "./memory-kv";
@@ -43,6 +42,5 @@ function createKVClient(): KVClient {
 
 export const kv: KVClient = createKVClient();
 
-export function getKvCacheStats() {
-  return memoryCache.getStats();
-}
+/** The store in use, which is memory when Redis could not be set up. */
+export const kvBackend = kv instanceof RedisKV ? "redis" : "memory";

@@ -439,6 +439,14 @@ describe("lib/utils", () => {
   });
 
   describe("cleanMediaTitle", () => {
+    it("removes noise words only when they stand alone", () => {
+      const title = (name: string) => cleanMediaTitle(name).title;
+      expect(title("Yellow.Submarine.1968.mkv")).toBe("Yellow Submarine");
+      expect(title("Multiplicity.720p.mkv")).toBe("Multiplicity");
+      expect(title("Isaac_MULTI_SUBS_1080p_x265.mkv")).toBe("Isaac");
+      expect(title("Film.WEB-DL.AAC2.mkv")).toBe("Film");
+    });
+
     it("extracts title and year from filename", () => {
       const result = cleanMediaTitle("The.Matrix.1999.1080p.BluRay.x264.mkv");
       expect(result.title).toBe("The Matrix");

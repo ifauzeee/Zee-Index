@@ -1,5 +1,5 @@
 import { db } from "@/lib/db";
-import { kv } from "@/lib/kv";
+import { kv, kvBackend } from "@/lib/kv";
 import { getAccessToken } from "@/lib/drive";
 import { GOOGLE_DRIVE_API_BASE_URL } from "@/lib/constants";
 import { getRootFolderId } from "@/lib/config";
@@ -74,7 +74,6 @@ export async function checkDatabaseHealth(): Promise<HealthCheckResult> {
 
 export async function checkCacheHealth(): Promise<CacheHealthCheckResult> {
   const startedAt = performance.now();
-  const backend = process.env.REDIS_URL ? "redis" : "memory";
 
   try {
     const testKey = `health:${Date.now()}`;
@@ -90,14 +89,14 @@ export async function checkCacheHealth(): Promise<CacheHealthCheckResult> {
       status: "healthy",
       latency: Math.round(performance.now() - startedAt),
       checkedAt: createCheckedAt(),
-      backend,
+      backend: kvBackend,
     };
   } catch (error: unknown) {
     return {
       status: "unhealthy",
       latency: Math.round(performance.now() - startedAt),
       checkedAt: createCheckedAt(),
-      backend,
+      backend: kvBackend,
       error: getErrorMessage(error),
     };
   }

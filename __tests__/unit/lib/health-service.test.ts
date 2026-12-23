@@ -16,6 +16,7 @@ vi.mock("@/lib/db", () => ({
 }));
 
 vi.mock("@/lib/kv", () => ({
+  kvBackend: "memory",
   kv: {
     set: mockKvSet,
     get: mockKvGet,
@@ -60,12 +61,14 @@ describe("lib/services/health-service", () => {
     expect(result.checkedAt).toMatch(/T/);
   });
 
-  it("reports cache backend and latency", async () => {
+  it("reports the store in use, not the configured one", async () => {
+    vi.stubEnv("REDIS_URL", "redis://localhost:6379");
     const result = await checkCacheHealth();
 
     expect(result.status).toBe("healthy");
-    expect(result.backend).toBe(process.env.REDIS_URL ? "redis" : "memory");
+    expect(result.backend).toBe("memory");
     expect(mockKvDel).toHaveBeenCalledTimes(1);
+    vi.unstubAllEnvs();
   });
 
   it("asks Google once for repeated public checks", async () => {
