@@ -2,15 +2,13 @@ import NextAuth from "next-auth";
 import Google from "next-auth/providers/google";
 import Credentials from "next-auth/providers/credentials";
 import { PrismaAdapter } from "@auth/prisma-adapter";
-import bcrypt from "bcryptjs";
 import { db } from "@/lib/db";
 import { logger } from "@/lib/logger";
 import { authLimiter } from "@/lib/ratelimit";
 import { kv } from "@/lib/kv";
-import { REDIS_KEYS } from "@/lib/constants";
 import { getPublicAppConfig } from "@/lib/app-config";
-import { constantTimeEqual } from "@/lib/security";
-import { getPasswordHash, getTwoFactorState } from "@/lib/credentials";
+import { getTwoFactorState } from "@/lib/credentials";
+import { resolveRole, verifyUserPassword } from "@/lib/user-management";
 import { getSessionVersion } from "@/lib/session-version";
 import { getClientIp } from "@/lib/client-ip";
 
@@ -41,43 +39,6 @@ function generateGuestId(): string {
   return `guest_${Date.now()}_${crypto.randomUUID().replace(/-/g, "").substring(0, 12)}`;
 }
 
-function normalizeAdminEmails(): string[] {
-  const envAdminsRaw = process.env.ADMIN_EMAILS || "";
-  return envAdminsRaw.split(",").map((e) =>
-    e
-      .trim()
-      .toLowerCase()
-      .replace(/^["']|["']$/g, ""),
-  );
-}
-
-async function resolveRole(
-  email: string,
-): Promise<"ADMIN" | "EDITOR" | "USER"> {
-  const normalizedEmail = email.toLowerCase().trim();
-  const normalizedEnvAdmins = normalizeAdminEmails();
-
-  const dbUser = await db.user.findUnique({
-    where: { email: normalizedEmail },
-  });
-
-  const [isRedisAdmin, isRedisEditor] = await Promise.all([
-    kv.sismember(REDIS_KEYS.ADMIN_USERS, normalizedEmail),
-    kv.sismember(REDIS_KEYS.ADMIN_EDITORS, normalizedEmail),
-  ]);
-
-  const isAdmin =
-    dbUser?.role === "ADMIN" ||
-    normalizedEnvAdmins.includes(normalizedEmail) ||
-    isRedisAdmin === 1;
-
-  const isEditor = dbUser?.role === "EDITOR" || isRedisEditor === 1;
-
-  if (isAdmin) return "ADMIN";
-  if (isEditor) return "EDITOR";
-  return "USER";
-}
-
 type AuthAuditType = "LOGIN_SUCCESS" | "LOGIN_FAILURE" | "RATE_LIMITED";
 
 function emitAuthActivity<T extends AuthAuditType>(
@@ -90,6 +51,8 @@ function emitAuthActivity<T extends AuthAuditType>(
       logger.error({ err: error, type }, "[Auth] Failed to record auth event");
     });
 }
+
+const KNOWN_IP_TTL_S = 30 * 24 * 60 * 60;
 
 /** Exported for unit tests of the callbacks and the credentials provider. */
 export const authConfig: NextAuthConfig = {
@@ -155,8 +118,14 @@ export const authConfig: NextAuthConfig = {
 
         // Per-account budget, so attempts spread over many IPs still stop.
         const normalizedLoginEmail = email.toLowerCase().trim();
+        // An address that signed in before gets its own budget; otherwise
+        // anyone who knows the email could keep its owner locked out.
+        const knownIpKey = `login:known-ip:${normalizedLoginEmail}:${ip}`;
+        const isKnownIp = await kv.get(knownIpKey).catch(() => null);
         const accountLimit = await authLimiter.check(
-          `login:${normalizedLoginEmail}`,
+          isKnownIp
+            ? `login:${normalizedLoginEmail}:${ip}`
+            : `login:${normalizedLoginEmail}`,
         );
         if (!accountLimit.success) {
           emitAuthActivity("RATE_LIMITED", {
@@ -182,106 +151,28 @@ export const authConfig: NextAuthConfig = {
             where: { email: normalizedInputEmail },
           });
 
-          const normalizedEnvAdmins = normalizeAdminEmails();
-
-          const isAdminEnv = normalizedEnvAdmins.includes(normalizedInputEmail);
-          const isAdminDb = dbUser?.role === "ADMIN";
-          const isRedisAdmin = await kv.sismember(
-            REDIS_KEYS.ADMIN_USERS,
+          const role = await resolveRole(normalizedInputEmail);
+          const isPassValid = await verifyUserPassword(
             normalizedInputEmail,
-          );
-          const isAdmin = isAdminDb || isAdminEnv || isRedisAdmin === 1;
-
-          const envPass = (process.env.ADMIN_PASSWORD || "")
-            .trim()
-            .replace(/^["']|["']$/g, "");
-          const envPassHash = (process.env.ADMIN_PASSWORD_HASH || "")
-            .trim()
-            .replace(/^["']|["']$/g, "");
-
-          // The shared env password only belongs to the env-listed admins.
-          // Admins added in the panel sign in with their own password, so
-          // the env password cannot be used to act as any admin (Z2-16).
-          let isPassValid = false;
-          if (isAdminEnv) {
-            if (envPassHash) {
-              isPassValid = await bcrypt.compare(password, envPassHash);
-            } else if (envPass) {
-              // Legacy plaintext ADMIN_PASSWORD (prefer ADMIN_PASSWORD_HASH).
-              isPassValid = constantTimeEqual(password, envPass);
-            }
-          }
-
-          if (!isPassValid) {
-            const storedUserPassword =
-              await getPasswordHash(normalizedInputEmail);
-            if (
-              typeof storedUserPassword === "string" &&
-              storedUserPassword.length > 0
-            ) {
-              isPassValid = await bcrypt.compare(password, storedUserPassword);
-            }
-          }
-
-          logger.info(
-            {
-              inputEmail: normalizedInputEmail,
-              isAdminDb,
-              isAdminEnv,
-              isAdmin,
-              passwordValid: isPassValid,
-            },
-            "[Auth] Login attempt",
+            password,
           );
 
-          if (isAdmin && isPassValid) {
-            emitAuthActivity("LOGIN_SUCCESS", {
-              userEmail: normalizedInputEmail,
-              userRole: "ADMIN",
-              status: "success",
-            });
-            logger.info(
-              { email: normalizedInputEmail },
-              "[Auth] Success: Credentials match",
-            );
-
-            let currentUser = dbUser;
-            if (!currentUser) {
-              logger.info(
-                { email: normalizedInputEmail },
-                "[Auth] Creating missing admin user in DB",
-              );
-              currentUser = await db.user.create({
-                data: {
-                  email: normalizedInputEmail,
-                  role: "ADMIN",
-                  name: normalizedInputEmail.split("@")[0],
-                },
-              });
-            }
-
-            return {
-              id: currentUser.id,
-              name: currentUser.name || normalizedInputEmail.split("@")[0],
-              email: normalizedInputEmail,
-              role: "ADMIN",
-              isGuest: false,
-            };
-          }
-
-          if (!isAdmin && isPassValid) {
-            const role = await resolveRole(normalizedInputEmail);
-            let currentUser = dbUser;
-            if (!currentUser) {
-              currentUser = await db.user.create({
+          if (isPassValid) {
+            const currentUser =
+              dbUser ??
+              (await db.user.create({
                 data: {
                   email: normalizedInputEmail,
                   role,
                   name: normalizedInputEmail.split("@")[0],
                 },
-              });
-            }
+              }));
 
+            await kv
+              .set(knownIpKey, true, { ex: KNOWN_IP_TTL_S })
+              .catch((err: unknown) =>
+                logger.warn({ err }, "[Auth] Failed to remember login address"),
+              );
             emitAuthActivity("LOGIN_SUCCESS", {
               userEmail: normalizedInputEmail,
               userRole: role,
@@ -289,7 +180,7 @@ export const authConfig: NextAuthConfig = {
             });
             logger.info(
               { email: normalizedInputEmail, role },
-              "[Auth] Success: User password match",
+              "[Auth] Success: Credentials match",
             );
 
             return {
@@ -303,8 +194,7 @@ export const authConfig: NextAuthConfig = {
 
           logger.warn(
             {
-              isAdmin,
-              passwordValid: isPassValid,
+              role,
               email: normalizedInputEmail,
             },
             "[Auth] Failed: Invalid credentials",
@@ -313,9 +203,10 @@ export const authConfig: NextAuthConfig = {
             userEmail: normalizedInputEmail,
             status: "failure",
             metadata: {
-              reason: isAdmin
-                ? "invalid_password"
-                : "not_admin_or_invalid_credentials",
+              reason:
+                role === "ADMIN"
+                  ? "invalid_password"
+                  : "not_admin_or_invalid_credentials",
             },
           });
           return null;

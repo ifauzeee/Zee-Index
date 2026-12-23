@@ -6,7 +6,7 @@ import { createAdminRoute } from "@/lib/api-middleware";
 import { REDIS_KEYS } from "@/lib/constants";
 import { z } from "zod";
 import { revokeSessions } from "@/lib/session-version";
-import { normalizeAdminEmails } from "@/lib/user-management";
+import { resolveRole } from "@/lib/user-management";
 
 const emailSchema = z.object({
   email: z
@@ -16,19 +16,7 @@ const emailSchema = z.object({
 });
 
 async function isExistingAdmin(email: string): Promise<boolean> {
-  const [redisAdmin, dbUser] = await Promise.all([
-    kv.sismember(REDIS_KEYS.ADMIN_USERS, email),
-    db.user.findUnique({
-      where: { email },
-      select: { role: true },
-    }),
-  ]);
-
-  return (
-    normalizeAdminEmails().includes(email) ||
-    redisAdmin === 1 ||
-    dbUser?.role === "ADMIN"
-  );
+  return (await resolveRole(email)) === "ADMIN";
 }
 
 async function upsertUserRole(

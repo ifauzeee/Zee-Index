@@ -8,6 +8,7 @@ const mocks = vi.hoisted(() => ({
   create: vi.fn(),
   update: vi.fn(),
   sismember: vi.fn(),
+  kvGet: vi.fn(),
   getPasswordHash: vi.fn(),
   getTwoFactorState: vi.fn(),
 }));
@@ -37,7 +38,12 @@ vi.mock("@/lib/db", () => ({
   },
 }));
 vi.mock("@/lib/kv", () => ({
-  kv: { sismember: mocks.sismember, get: vi.fn(), del: vi.fn() },
+  kv: {
+    sismember: mocks.sismember,
+    get: mocks.kvGet,
+    set: vi.fn().mockResolvedValue("OK"),
+    del: vi.fn(),
+  },
 }));
 vi.mock("@/lib/ratelimit", () => ({
   authLimiter: { check: mocks.authLimiterCheck },
@@ -135,6 +141,7 @@ describe("credentials authorize (Z2-16)", () => {
     mocks.authLimiterCheck.mockResolvedValue({ success: true });
     mocks.sismember.mockResolvedValue(0);
     mocks.getPasswordHash.mockResolvedValue(null);
+    mocks.kvGet.mockResolvedValue(null);
     mocks.getTwoFactorState.mockResolvedValue({ enabled: false, secret: null });
   });
 
@@ -185,6 +192,27 @@ describe("credentials authorize (Z2-16)", () => {
     expect(mocks.authLimiterCheck).toHaveBeenCalledWith(
       "login:owner@example.com",
     );
+  });
+
+  it("does not lock out an address that signed in before", async () => {
+    // Someone else used up the account's shared budget.
+    mocks.authLimiterCheck.mockImplementation(async (id: string) => ({
+      success: id !== "login:owner@example.com",
+    }));
+    mocks.kvGet.mockResolvedValue(true);
+    mocks.findUnique.mockResolvedValue({
+      id: "u1",
+      email: "owner@example.com",
+      role: "ADMIN",
+      name: "owner",
+    });
+
+    await expect(
+      credentialsProvider.authorize(
+        { email: "owner@example.com", password: "env-admin-password" },
+        loginRequest(),
+      ),
+    ).resolves.toMatchObject({ role: "ADMIN" });
   });
 });
 
