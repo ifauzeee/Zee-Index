@@ -26,9 +26,7 @@ export default function AdminUsersTab() {
   const t = useTranslations("AdminPage");
 
   const [newAdminEmail, setNewAdminEmail] = useState("");
-  const [isSubmittingAdmin, setIsSubmittingAdmin] = useState(false);
   const [newEditorEmail, setNewEditorEmail] = useState("");
-  const [isSubmittingEditor, setIsSubmittingEditor] = useState(false);
 
   const [inviteEmail, setInviteEmail] = useState("");
   const [inviteRole, setInviteRole] = useState<"ADMIN" | "EDITOR" | "USER">(
@@ -41,16 +39,13 @@ export default function AdminUsersTab() {
     text: string;
   } | null>(null);
 
-  const handleAddAdmin = async (e: React.FormEvent) => {
+  const handleAddAdmin = (e: React.FormEvent) => {
     e.preventDefault();
     if (!newAdminEmail.trim()) return;
-    setIsSubmittingAdmin(true);
-    await adminMutation.mutateAsync({
-      email: newAdminEmail,
-      action: "add",
-    });
-    setNewAdminEmail("");
-    setIsSubmittingAdmin(false);
+    adminMutation.mutate(
+      { email: newAdminEmail, action: "add" },
+      { onSuccess: () => setNewAdminEmail("") },
+    );
   };
 
   const handleRemoveAdmin = async (email: string) => {
@@ -60,33 +55,27 @@ export default function AdminUsersTab() {
         variant: "destructive",
       })
     ) {
-      await adminMutation.mutateAsync({ email, action: "remove" });
+      adminMutation.mutate({ email, action: "remove" });
     }
   };
 
-  const handleAddEditor = async (e: React.FormEvent) => {
+  const handleAddEditor = (e: React.FormEvent) => {
     e.preventDefault();
     if (!newEditorEmail.trim()) return;
-    setIsSubmittingEditor(true);
-    await editorMutation.mutateAsync({
-      email: newEditorEmail,
-      action: "add",
-    });
-    setNewEditorEmail("");
-    setIsSubmittingEditor(false);
+    editorMutation.mutate(
+      { email: newEditorEmail, action: "add" },
+      { onSuccess: () => setNewEditorEmail("") },
+    );
   };
 
   const handleRemoveEditor = async (email: string) => {
     if (
-      await confirm(
-        t("removeEditorConfirm", { email }) || `Remove ${email} from Editors?`,
-        {
-          title: t("removeEditorTitle"),
-          variant: "destructive",
-        },
-      )
+      await confirm(t("removeEditorConfirm", { email }), {
+        title: t("removeEditorTitle"),
+        variant: "destructive",
+      })
     ) {
-      await editorMutation.mutateAsync({ email, action: "remove" });
+      editorMutation.mutate({ email, action: "remove" });
     }
   };
 
@@ -141,16 +130,17 @@ export default function AdminUsersTab() {
               value={newAdminEmail}
               onChange={(e) => setNewAdminEmail(e.target.value)}
               placeholder={t("emailPlaceholder")}
+              aria-label={t("addAdmin")}
               required
               className="w-full pl-10 pr-4 py-2.5 rounded-lg border bg-background focus:ring-2 focus:ring-primary focus:outline-none"
             />
           </div>
           <button
             type="submit"
-            disabled={isSubmittingAdmin}
+            disabled={adminMutation.isPending}
             className="w-full sm:w-auto px-6 py-2.5 bg-primary text-primary-foreground rounded-lg hover:bg-primary/90 font-medium disabled:opacity-50 flex items-center justify-center gap-2"
           >
-            {isSubmittingAdmin ? (
+            {adminMutation.isPending ? (
               <Loader2 className="animate-spin" size={18} />
             ) : (
               <UserPlus size={18} />
@@ -178,6 +168,7 @@ export default function AdminUsersTab() {
                 </span>
                 <button
                   onClick={() => handleRemoveAdmin(email)}
+                  aria-label={`${t("removeAdminTitle")}: ${email}`}
                   disabled={
                     session?.user?.email === email && adminEmails.length === 1
                   }
@@ -204,16 +195,17 @@ export default function AdminUsersTab() {
               value={newEditorEmail}
               onChange={(e) => setNewEditorEmail(e.target.value)}
               placeholder={t("editorEmailPlaceholder")}
+              aria-label={t("editorEmailPlaceholder")}
               required
               className="w-full pl-10 pr-4 py-2.5 rounded-lg border bg-background focus:ring-2 focus:ring-primary focus:outline-none"
             />
           </div>
           <button
             type="submit"
-            disabled={isSubmittingEditor}
+            disabled={editorMutation.isPending}
             className="w-full sm:w-auto px-6 py-2.5 bg-primary text-primary-foreground rounded-lg hover:bg-primary/90 font-medium disabled:opacity-50 flex items-center justify-center gap-2"
           >
-            {isSubmittingEditor ? (
+            {editorMutation.isPending ? (
               <Loader2 className="animate-spin" size={18} />
             ) : (
               <UserPlus size={18} />
@@ -244,6 +236,7 @@ export default function AdminUsersTab() {
                   </span>
                   <button
                     onClick={() => handleRemoveEditor(email)}
+                    aria-label={`${t("removeEditorTitle")}: ${email}`}
                     className="p-2 text-red-500 hover:bg-red-50 dark:hover:bg-red-900/20 rounded-lg transition-colors"
                   >
                     <Trash2 size={18} />
@@ -267,6 +260,7 @@ export default function AdminUsersTab() {
                 value={inviteEmail}
                 onChange={(e) => setInviteEmail(e.target.value)}
                 placeholder={t("inviteEmailPlaceholder")}
+                aria-label={t("inviteEmailPlaceholder")}
                 required
                 className="w-full pl-10 pr-4 py-2.5 rounded-lg border bg-background focus:ring-2 focus:ring-primary focus:outline-none"
               />
@@ -289,6 +283,7 @@ export default function AdminUsersTab() {
             value={invitePassword}
             onChange={(e) => setInvitePassword(e.target.value)}
             placeholder={t("invitePasswordPlaceholder")}
+            aria-label={t("invitePasswordPlaceholder")}
             className="w-full px-4 py-2.5 rounded-lg border bg-background focus:ring-2 focus:ring-primary focus:outline-none"
           />
           {inviteMessage && (

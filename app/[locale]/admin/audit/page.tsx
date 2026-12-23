@@ -26,6 +26,7 @@ import {
   CalendarDays,
 } from "lucide-react";
 import { useAppStore } from "@/lib/store";
+import { useConfirm } from "@/components/providers/ModalProvider";
 import { useTranslations } from "next-intl";
 import { motion, type Variants } from "framer-motion";
 import { useSession } from "next-auth/react";
@@ -101,6 +102,7 @@ export default function AuditDashboard() {
   const { status } = useSession();
   const { addToast } = useAppStore();
   const t = useTranslations("AuditDashboard");
+  const { confirm } = useConfirm();
   const [logs, setLogs] = useState<AuditLog[]>([]);
   const [stats, setStats] = useState<ActivityStats | null>(null);
   const [loading, setLoading] = useState(true);
@@ -108,37 +110,47 @@ export default function AuditDashboard() {
   const [searchQuery, setSearchQuery] = useState("");
   const [currentPage, setCurrentPage] = useState(1);
 
-  const fetchLogs = useCallback(async (isBackground = false) => {
-    if (isBackground) setIsRefetching(true);
-    else setLoading(true);
-    try {
-      const res = await fetch("/api/admin/audit");
-      if (res.ok) {
+  const fetchLogs = useCallback(
+    async (isBackground = false) => {
+      if (isBackground) setIsRefetching(true);
+      else setLoading(true);
+      try {
+        const res = await fetch("/api/admin/audit");
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
         const data = await res.json();
         setLogs(data.logs ?? data);
         setStats(data.stats ?? null);
+      } catch (error) {
+        logger.error({ err: error }, "[AuditPage] Failed to load audit logs");
+        addToast({ message: t("loadFailed"), type: "error" });
+      } finally {
+        if (isBackground) setIsRefetching(false);
+        else setLoading(false);
       }
-    } catch (error) {
-      logger.error({ err: error }, "[AuditPage] Failed to load audit logs");
-    } finally {
-      if (isBackground) setIsRefetching(false);
-      else setLoading(false);
-    }
-  }, []);
+    },
+    [addToast, t],
+  );
 
   const clearLogs = useCallback(async () => {
-    if (!confirm(t("clearConfirm"))) return;
+    const confirmed = await confirm(t("clearConfirm"), {
+      title: t("clearLogs"),
+      confirmText: t("clearLogs"),
+      variant: "destructive",
+    });
+    if (!confirmed) return;
     try {
       const res = await fetch("/api/admin/audit", { method: "DELETE" });
-      if (res.ok) {
-        setLogs([]);
-        setCurrentPage(1);
-        addToast({ message: t("cleared"), type: "success" });
-      }
-    } catch {
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    } catch (error) {
+      logger.error({ err: error }, "[AuditPage] Failed to clear audit logs");
       addToast({ message: t("clearFailed"), type: "error" });
+      return;
     }
-  }, [addToast, t]);
+    addToast({ message: t("cleared"), type: "success" });
+    setCurrentPage(1);
+    // The last 7 days are kept, so show what is left.
+    await fetchLogs(true);
+  }, [addToast, confirm, fetchLogs, t]);
 
   useEffect(() => {
     if (status === "authenticated") fetchLogs();
@@ -213,7 +225,7 @@ export default function AuditDashboard() {
               <div className="flex items-center gap-2 text-muted-foreground mb-1">
                 <Activity size={14} />
                 <span className="text-xs font-medium uppercase tracking-wider">
-                  Total Logs
+                  {t("totalLogs")}
                 </span>
               </div>
               <p className="text-2xl font-bold tabular-nums">
@@ -224,7 +236,7 @@ export default function AuditDashboard() {
               <div className="flex items-center gap-2 text-muted-foreground mb-1">
                 <CalendarDays size={14} />
                 <span className="text-xs font-medium uppercase tracking-wider">
-                  Last 24h
+                  {t("last24h")}
                 </span>
               </div>
               <p className="text-2xl font-bold tabular-nums">
@@ -235,7 +247,7 @@ export default function AuditDashboard() {
               <div className="flex items-center gap-2 text-muted-foreground mb-1">
                 <Clock size={14} />
                 <span className="text-xs font-medium uppercase tracking-wider">
-                  Last 7 Days
+                  {t("last7Days")}
                 </span>
               </div>
               <p className="text-2xl font-bold tabular-nums">
@@ -246,7 +258,7 @@ export default function AuditDashboard() {
               <div className="flex items-center gap-2 text-muted-foreground mb-1">
                 <AlertTriangle size={14} />
                 <span className="text-xs font-medium uppercase tracking-wider">
-                  Errors
+                  {t("errors")}
                 </span>
               </div>
               <p className="text-2xl font-bold tabular-nums text-red-600 dark:text-red-400">
@@ -262,7 +274,7 @@ export default function AuditDashboard() {
       {stats && Object.keys(stats.byType).length > 0 && (
         <motion.div variants={item}>
           <div className="bg-card border rounded-2xl p-5 shadow-sm">
-            <h3 className="text-sm font-semibold mb-4">Activity Breakdown</h3>
+            <h3 className="text-sm font-semibold mb-4">{t("breakdown")}</h3>
             <div className="space-y-2.5">
               {Object.entries(stats.byType)
                 .sort((a, b) => b[1] - a[1])
@@ -314,6 +326,7 @@ export default function AuditDashboard() {
               <input
                 type="text"
                 placeholder={t("searchPlaceholder")}
+                aria-label={t("searchPlaceholder")}
                 value={searchQuery}
                 onChange={handleSearchChange}
                 className="w-full pl-10 pr-4 py-2.5 rounded-xl border bg-background/50 focus:bg-background focus:ring-2 focus:ring-primary/20 focus:border-primary outline-none transition-all text-sm placeholder:text-muted-foreground/30"
@@ -343,8 +356,11 @@ export default function AuditDashboard() {
           {filteredLogs.length > 0 && (
             <p className="text-[11px] text-muted-foreground/60 mt-3 ml-1">
               {filteredLogs.length === logs.length
-                ? `${logs.length} log entries`
-                : `${filteredLogs.length} of ${logs.length} log entries`}
+                ? t("entryCount", { count: logs.length })
+                : t("entryCountFiltered", {
+                    filtered: filteredLogs.length,
+                    count: logs.length,
+                  })}
             </p>
           )}
         </div>

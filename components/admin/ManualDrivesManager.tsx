@@ -13,15 +13,15 @@ import {
   Search,
   FolderSymlink,
   User,
-  X,
   KeyRound,
   FolderInput,
 } from "lucide-react";
-import { motion, AnimatePresence } from "framer-motion";
+import { AnimatePresence } from "framer-motion";
 import { useTranslations } from "next-intl";
 import { getErrorMessage } from "@/lib/errors";
 import { parseManualDrivesFromEnv } from "@/lib/manual-drives";
 import { logger } from "@/lib/logger";
+import ModalShell from "@/components/ui/ModalShell";
 
 interface ManualDrive {
   id: string;
@@ -75,20 +75,16 @@ export default function ManualDrivesManager() {
   const fetchDrives = useCallback(async () => {
     try {
       const res = await fetch("/api/admin/manual-drives");
-      if (res.ok) {
-        const data: ManualDrive[] = await res.json();
-        const taggedData = data.map((drive) => ({
-          ...drive,
-          source: "db" as const,
-        }));
-        setDbDrives(taggedData);
-      }
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const data: ManualDrive[] = await res.json();
+      setDbDrives(data.map((drive) => ({ ...drive, source: "db" as const })));
     } catch (e) {
       logger.error({ err: e }, "[ManualDrives] Failed to load drives");
+      addToast({ message: t("loadFailed"), type: "error" });
     } finally {
       setIsLoading(false);
     }
-  }, []);
+  }, [addToast, t]);
 
   useEffect(() => {
     fetchDrives();
@@ -102,20 +98,27 @@ export default function ManualDrivesManager() {
 
   const handleSubmitManual = async (e: React.FormEvent) => {
     e.preventDefault();
-    await addDrive(formData.id, formData.name, formData.password);
-    setFormData({ id: "", name: "", password: "" });
+    if (await addDrive(formData.id, formData.name, formData.password)) {
+      setFormData({ id: "", name: "", password: "" });
+    }
   };
 
   const handleConfigureSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!driveToConfigure) return;
-    await addDrive(driveToConfigure.id, configName, configPassword);
-    setDriveToConfigure(null);
-    setConfigName("");
-    setConfigPassword("");
+    if (await addDrive(driveToConfigure.id, configName, configPassword)) {
+      setDriveToConfigure(null);
+      setConfigName("");
+      setConfigPassword("");
+    }
   };
 
-  const addDrive = async (id: string, name: string, password?: string) => {
+  /** Whether the drive was saved; the form keeps its values otherwise. */
+  const addDrive = async (
+    id: string,
+    name: string,
+    password?: string,
+  ): Promise<boolean> => {
     if (envDrives.some((d) => d.id === id)) {
       if (
         !(await confirm(t("confirmOverwrite"), {
@@ -124,7 +127,7 @@ export default function ManualDrivesManager() {
           cancelText: t("cancel"),
         }))
       ) {
-        return;
+        return false;
       }
     }
 
@@ -145,8 +148,10 @@ export default function ManualDrivesManager() {
         source: "db" as const,
       }));
       setDbDrives(newDbDrives);
+      return true;
     } catch (error: unknown) {
       addToast({ message: getErrorMessage(error), type: "error" });
+      return false;
     } finally {
       setIsSubmitting(false);
     }
@@ -167,15 +172,12 @@ export default function ManualDrivesManager() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ id }),
       });
-      if (res.ok) {
-        const data: ManualDriveResponse = await res.json();
-        const newDbDrives = data.drives.map((drive) => ({
-          ...drive,
-          source: "db" as const,
-        }));
-        setDbDrives(newDbDrives);
-        addToast({ message: t("deleted"), type: "success" });
-      }
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const data: ManualDriveResponse = await res.json();
+      setDbDrives(
+        data.drives.map((drive) => ({ ...drive, source: "db" as const })),
+      );
+      addToast({ message: t("deleted"), type: "success" });
     } catch (e) {
       logger.error({ err: e }, "[ManualDrives] Delete error");
       addToast({ message: t("deleteFailed"), type: "error" });
@@ -223,10 +225,14 @@ export default function ManualDrivesManager() {
             className="grid gap-4 md:grid-cols-2 lg:grid-cols-4 items-end"
           >
             <div>
-              <label className="text-xs font-semibold text-muted-foreground uppercase">
+              <label
+                htmlFor="drive-id"
+                className="text-xs font-semibold text-muted-foreground uppercase"
+              >
                 {t("folderId")}
               </label>
               <input
+                id="drive-id"
                 required
                 placeholder={t("folderIdPlaceholder")}
                 value={formData.id}
@@ -237,10 +243,14 @@ export default function ManualDrivesManager() {
               />
             </div>
             <div>
-              <label className="text-xs font-semibold text-muted-foreground uppercase">
+              <label
+                htmlFor="drive-name"
+                className="text-xs font-semibold text-muted-foreground uppercase"
+              >
                 {t("displayName")}
               </label>
               <input
+                id="drive-name"
                 required
                 placeholder={t("displayNamePlaceholder")}
                 value={formData.name}
@@ -251,10 +261,14 @@ export default function ManualDrivesManager() {
               />
             </div>
             <div>
-              <label className="text-xs font-semibold text-muted-foreground uppercase">
+              <label
+                htmlFor="drive-password"
+                className="text-xs font-semibold text-muted-foreground uppercase"
+              >
                 {t("passwordOptional")}
               </label>
               <input
+                id="drive-password"
                 type="password"
                 placeholder={t("passwordPlaceholder")}
                 value={formData.password}
@@ -421,102 +435,89 @@ export default function ManualDrivesManager() {
 
       <AnimatePresence>
         {driveToConfigure && (
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4"
-            onClick={() => setDriveToConfigure(null)}
+          <ModalShell
+            onClose={() => setDriveToConfigure(null)}
+            variant="slideUp"
+            className="bg-card border"
+            title={t("configureDrive")}
           >
-            <motion.div
-              initial={{ scale: 0.95, opacity: 0, y: 20 }}
-              animate={{ scale: 1, opacity: 1, y: 0 }}
-              exit={{ scale: 0.95, opacity: 0, y: 20 }}
-              className="bg-card border rounded-xl shadow-2xl p-6 w-full max-w-md"
-              onClick={(e) => e.stopPropagation()}
-            >
-              <div className="flex justify-between items-start mb-4">
-                <div>
-                  <h3 className="text-lg font-bold">{t("configureDrive")}</h3>
-                  <p className="text-sm text-muted-foreground">
-                    {t("configureDesc")}
-                  </p>
-                </div>
-                <button
-                  onClick={() => setDriveToConfigure(null)}
-                  className="text-muted-foreground hover:text-foreground"
+            <p className="-mt-3 mb-4 text-sm text-muted-foreground">
+              {t("configureDesc")}
+            </p>
+            <div className="bg-muted/50 p-3 rounded-lg mb-4 text-sm border border-border/50">
+              <p className="font-semibold text-foreground flex items-center gap-2">
+                <HardDrive size={14} /> {driveToConfigure.name}
+              </p>
+              <p className="font-mono text-xs text-muted-foreground mt-1">
+                {driveToConfigure.id}
+              </p>
+            </div>
+
+            <form onSubmit={handleConfigureSubmit} className="space-y-4">
+              <div>
+                <label
+                  htmlFor="config-name"
+                  className="text-xs font-semibold text-muted-foreground uppercase mb-1.5 block"
                 >
-                  <X size={20} />
+                  {t("displayName")}
+                </label>
+                <div className="relative">
+                  <FolderInput className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                  <input
+                    id="config-name"
+                    required
+                    value={configName}
+                    onChange={(e) => setConfigName(e.target.value)}
+                    className="w-full pl-9 pr-4 py-2.5 bg-background border rounded-lg focus:ring-2 focus:ring-primary outline-none"
+                    placeholder={t("folderNamePlaceholder")}
+                  />
+                </div>
+              </div>
+              <div>
+                <label
+                  htmlFor="config-password"
+                  className="text-xs font-semibold text-muted-foreground uppercase mb-1.5 block"
+                >
+                  {t("passwordOptional")}
+                </label>
+                <div className="relative">
+                  <KeyRound className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                  <input
+                    id="config-password"
+                    type="password"
+                    value={configPassword}
+                    onChange={(e) => setConfigPassword(e.target.value)}
+                    className="w-full pl-9 pr-4 py-2.5 bg-background border rounded-lg focus:ring-2 focus:ring-primary outline-none"
+                    placeholder={t("publicAccessPlaceholder")}
+                  />
+                </div>
+                <p className="text-[10px] text-muted-foreground mt-1.5">
+                  {t("passwordDesc")}
+                </p>
+              </div>
+
+              <div className="flex gap-3 mt-6">
+                <button
+                  type="button"
+                  onClick={() => setDriveToConfigure(null)}
+                  className="flex-1 py-2.5 border rounded-lg hover:bg-accent font-medium text-sm transition-colors"
+                >
+                  {t("cancel")}
+                </button>
+                <button
+                  type="submit"
+                  disabled={isSubmitting}
+                  className="flex-1 py-2.5 bg-primary text-primary-foreground rounded-lg hover:bg-primary/90 font-medium text-sm transition-colors flex items-center justify-center gap-2 disabled:opacity-50"
+                >
+                  {isSubmitting ? (
+                    <Loader2 className="animate-spin" size={16} />
+                  ) : (
+                    t("saveAdd")
+                  )}
                 </button>
               </div>
-
-              <div className="bg-muted/50 p-3 rounded-lg mb-4 text-sm border border-border/50">
-                <p className="font-semibold text-foreground flex items-center gap-2">
-                  <HardDrive size={14} /> {driveToConfigure.name}
-                </p>
-                <p className="font-mono text-xs text-muted-foreground mt-1">
-                  {driveToConfigure.id}
-                </p>
-              </div>
-
-              <form onSubmit={handleConfigureSubmit} className="space-y-4">
-                <div>
-                  <label className="text-xs font-semibold text-muted-foreground uppercase mb-1.5 block">
-                    {t("displayName")}
-                  </label>
-                  <div className="relative">
-                    <FolderInput className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-                    <input
-                      required
-                      value={configName}
-                      onChange={(e) => setConfigName(e.target.value)}
-                      className="w-full pl-9 pr-4 py-2.5 bg-background border rounded-lg focus:ring-2 focus:ring-primary outline-none"
-                      placeholder={t("folderNamePlaceholder")}
-                    />
-                  </div>
-                </div>
-                <div>
-                  <label className="text-xs font-semibold text-muted-foreground uppercase mb-1.5 block">
-                    {t("passwordOptional")}
-                  </label>
-                  <div className="relative">
-                    <KeyRound className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-                    <input
-                      type="password"
-                      value={configPassword}
-                      onChange={(e) => setConfigPassword(e.target.value)}
-                      className="w-full pl-9 pr-4 py-2.5 bg-background border rounded-lg focus:ring-2 focus:ring-primary outline-none"
-                      placeholder={t("publicAccessPlaceholder")}
-                    />
-                  </div>
-                  <p className="text-[10px] text-muted-foreground mt-1.5">
-                    {t("passwordDesc")}
-                  </p>
-                </div>
-
-                <div className="flex gap-3 mt-6">
-                  <button
-                    type="button"
-                    onClick={() => setDriveToConfigure(null)}
-                    className="flex-1 py-2.5 border rounded-lg hover:bg-accent font-medium text-sm transition-colors"
-                  >
-                    {t("cancel")}
-                  </button>
-                  <button
-                    type="submit"
-                    disabled={isSubmitting}
-                    className="flex-1 py-2.5 bg-primary text-primary-foreground rounded-lg hover:bg-primary/90 font-medium text-sm transition-colors flex items-center justify-center gap-2 disabled:opacity-50"
-                  >
-                    {isSubmitting ? (
-                      <Loader2 className="animate-spin" size={16} />
-                    ) : (
-                      t("saveAdd")
-                    )}
-                  </button>
-                </div>
-              </form>
-            </motion.div>
-          </motion.div>
+            </form>
+          </ModalShell>
         )}
       </AnimatePresence>
     </>

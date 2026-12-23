@@ -18,10 +18,8 @@ import {
   Clock,
   ShieldCheck,
 } from "lucide-react";
-import { format } from "date-fns";
-import { id as localeId } from "date-fns/locale";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { useTranslations } from "next-intl";
+import { useFormatter, useTranslations } from "next-intl";
 import { getErrorMessage } from "@/lib/errors";
 
 interface FolderAccess {
@@ -40,6 +38,7 @@ interface AccessRequest {
 export default function UserFolderAccessManager() {
   const { addToast } = useAppStore();
   const t = useTranslations("UserFolderAccessManager");
+  const format = useFormatter();
   const { confirm } = useConfirm();
   const [permissions, setPermissions] = useState<Record<string, string[]>>({});
   const [requests, setRequests] = useState<AccessRequest[]>([]);
@@ -58,8 +57,11 @@ export default function UserFolderAccessManager() {
         fetch("/api/admin/access-requests"),
       ]);
 
+      // Each list still shows when only the other one failed.
       if (permRes.ok) setPermissions(await permRes.json());
       if (reqRes.ok) setRequests(await reqRes.json());
+      const failed = [permRes, reqRes].find((res) => !res.ok);
+      if (failed) throw new Error(`HTTP ${failed.status}`);
     } catch (error: unknown) {
       addToast({
         message: `${t("loadError")}${getErrorMessage(error)}`,
@@ -167,6 +169,7 @@ export default function UserFolderAccessManager() {
           onClick={fetchData}
           disabled={isLoading}
           className="p-2 hover:bg-accent rounded-full transition-colors"
+          aria-label={t("refresh")}
         >
           <RefreshCw size={18} className={isLoading ? "animate-spin" : ""} />
         </button>
@@ -218,8 +221,9 @@ export default function UserFolderAccessManager() {
                           </h4>
                           <p className="text-xs text-muted-foreground flex items-center gap-1 mt-0.5">
                             <Clock size={12} />{" "}
-                            {format(req.timestamp, "dd MMM yyyy, HH:mm", {
-                              locale: localeId,
+                            {format.dateTime(req.timestamp, {
+                              dateStyle: "medium",
+                              timeStyle: "short",
                             })}
                           </p>
                         </div>
@@ -286,6 +290,7 @@ export default function UserFolderAccessManager() {
                   value={newAccess.folderId}
                   onChange={handleInputChange}
                   placeholder={t("folderIdPlaceholder")}
+                  aria-label={t("folderIdPlaceholder")}
                   required
                   className="w-full pl-9 pr-4 py-2.5 rounded-lg border bg-background text-sm focus:ring-2 focus:ring-primary outline-none transition-shadow"
                 />
@@ -298,6 +303,7 @@ export default function UserFolderAccessManager() {
                   value={newAccess.email}
                   onChange={handleInputChange}
                   placeholder={t("emailPlaceholder")}
+                  aria-label={t("emailPlaceholder")}
                   required
                   className="w-full pl-9 pr-4 py-2.5 rounded-lg border bg-background text-sm focus:ring-2 focus:ring-primary outline-none transition-shadow"
                 />
