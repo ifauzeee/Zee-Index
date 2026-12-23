@@ -69,7 +69,6 @@ describe("app/api/file-request/[token] route", () => {
       title: "Upload Files",
       folderName: "Shared Folder",
       expiresAt: future,
-      folderId: "folder1",
     });
   });
 

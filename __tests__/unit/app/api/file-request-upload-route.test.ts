@@ -8,12 +8,22 @@ vi.mock("@/lib/drive", () => ({
   getAccessToken: vi.fn(),
 }));
 
-vi.mock("@/lib/kv", () => ({
-  kv: {
-    hget: vi.fn(),
-    del: vi.fn(),
-  },
-}));
+vi.mock("@/lib/kv", () => {
+  const names = new Set<unknown>();
+  return {
+    kv: {
+      hget: vi.fn(),
+      del: vi.fn(),
+      expire: vi.fn(),
+      sadd: vi.fn(async (_key: string, name: unknown) => names.add(name)),
+      srem: vi.fn(async (_key: string, name: unknown) => names.delete(name)),
+      scard: vi.fn(async () => names.size),
+      sismember: vi.fn(async (_key: string, name: unknown) =>
+        names.has(name) ? 1 : 0,
+      ),
+    },
+  };
+});
 
 vi.mock("@/lib/activityLogger", () => ({
   logActivity: vi.fn(),
@@ -23,7 +33,9 @@ import {
   escapeHtml,
   isAllowedResumableUploadUrl,
   isAllowedUploadSubfolder,
+  isRegisteredTarget,
   isUploadTargetWithinRequest,
+  registerSubfolder,
 } from "@/app/api/file-request/upload/route";
 
 describe("app/api/file-request/upload route", () => {
@@ -92,6 +104,29 @@ describe("app/api/file-request/upload route", () => {
         "local-storage:public",
       ),
     ).toBe(true);
+  });
+
+  it("limits subfolders and only accepts registered ones", async () => {
+    const link = {
+      token: "t",
+      folderId: "local-storage:public",
+      folderName: "Public",
+      title: "Files",
+      createdAt: Date.now(),
+      expiresAt: Date.now() + 60_000,
+      type: "file-request" as const,
+    };
+    for (let i = 0; i < 50; i++) {
+      expect(await registerSubfolder(link, `f${i}`)).toBe(true);
+    }
+    expect(await registerSubfolder(link, "f0")).toBe(true);
+    expect(await registerSubfolder(link, "one-more")).toBe(false);
+
+    const target = (path: string) => isRegisteredTarget(link, path);
+    expect(await target("local-storage:public")).toBe(true);
+    expect(await target("local-storage:public/f1")).toBe(true);
+    expect(await target("local-storage:public/one-more")).toBe(false);
+    expect(await target("local-storage:public/f1/deeper")).toBe(false);
   });
 
   it("rejects an uploadUrl that escapes the root entirely", () => {

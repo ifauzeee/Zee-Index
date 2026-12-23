@@ -10,12 +10,20 @@ import {
   fileRequestDeleteSchema,
   parseFileRequestLink,
   serializeFileRequestLink,
+  type FileRequestLink,
 } from "@/lib/link-payloads";
 
 export const POST = createAdminRoute(
   async ({ body, session }) => {
     try {
       const { folderId, folderName, title, expiresIn } = body;
+      if (folderId.includes(":") && !folderId.startsWith("local-storage:")) {
+        return NextResponse.json(
+          { error: "File requests work with Google Drive and local folders." },
+          { status: 400 },
+        );
+      }
+
       const token = crypto.randomBytes(16).toString("hex");
       const expiresAt = Date.now() + expiresIn * 60 * 60 * 1000;
 
@@ -54,13 +62,15 @@ export const GET = createAdminRoute(async () => {
       REDIS_KEYS.FILE_REQUESTS,
     );
     const now = Date.now();
-    const activeRequests = Object.values(requests || {})
-      .map((value) => parseFileRequestLink(value))
-      .filter(
-        (requestData): requestData is NonNullable<typeof requestData> =>
-          requestData !== null &&
-          (!requestData.expiresAt || requestData.expiresAt > now),
-      );
+    const activeRequests: FileRequestLink[] = [];
+    for (const [token, value] of Object.entries(requests || {})) {
+      const requestData = parseFileRequestLink(value);
+      if (requestData && requestData.expiresAt > now) {
+        activeRequests.push(requestData);
+      } else if (requestData) {
+        await kv.hdel(REDIS_KEYS.FILE_REQUESTS, token);
+      }
+    }
 
     return NextResponse.json(activeRequests);
   } catch (error) {

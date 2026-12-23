@@ -75,6 +75,20 @@ const sharedItemSchema = z.object({
 
 const shareCollectionItemsSchema = z.array(sharedItemSchema);
 
+export const shareMaxUsesSchema = z.number().int().min(1).max(100_000);
+
+export const MAX_SHARE_SECONDS = 365 * 24 * 60 * 60;
+const SECONDS_PER_UNIT = { s: 1, m: 60, h: 3600, d: 86400, w: 604800 };
+
+/** Seconds in `1h`, `7d`, ..., or null when malformed, zero or over a year. */
+export function parseShareDuration(value: string): number | null {
+  const match = value.match(/^(\d+)([smhdw])$/);
+  if (!match) return null;
+  const unit = match[2] as keyof typeof SECONDS_PER_UNIT;
+  const seconds = Number(match[1]) * SECONDS_PER_UNIT[unit];
+  return seconds > 0 && seconds <= MAX_SHARE_SECONDS ? seconds : null;
+}
+
 export const shareCreateRequestSchema = z
   .object({
     path: z.string().min(1).optional(),
@@ -83,7 +97,7 @@ export const shareCreateRequestSchema = z
     expiresIn: z.string().min(1),
     loginRequired: z.boolean().optional(),
     items: shareCollectionItemsSchema.optional(),
-    maxUses: z.number().int().positive().nullable().optional(),
+    maxUses: shareMaxUsesSchema.nullable().optional(),
     preventDownload: z.boolean().optional(),
     directDownload: z.boolean().optional(),
     hasWatermark: z.boolean().optional(),
@@ -107,19 +121,21 @@ export const shareTokenRequestSchema = z.object({
 export const shareDeleteRequestSchema = z.object({
   id: z.string().min(1),
   jti: z.string().min(1),
-  expiresAt: z.string().min(1),
 });
 
 export const shareRevokeRequestSchema = z.object({
   jti: z.string().min(1),
-  expiresAt: z.string().min(1),
 });
 
 export const fileRequestCreateSchema = z.object({
   folderId: z.string().min(1),
   folderName: z.string().min(1),
   title: z.string().min(1),
-  expiresIn: z.number().int().min(1),
+  expiresIn: z
+    .number()
+    .int()
+    .min(1)
+    .max(MAX_SHARE_SECONDS / 3600),
 });
 
 const fileRequestLinkSchema = z.object({

@@ -111,7 +111,6 @@ registry.registerPath({
             title: z.string(),
             folderName: z.string(),
             expiresAt: z.number(),
-            folderId: z.string(),
           }),
         },
       },

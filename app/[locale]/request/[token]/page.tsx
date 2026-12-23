@@ -9,7 +9,6 @@ import {
   CheckCircle,
   AlertCircle,
   Loader2,
-  ExternalLink,
   FolderOpen,
 } from "lucide-react";
 import { formatBytes } from "@/lib/utils";
@@ -19,7 +18,6 @@ import { logger } from "@/lib/logger";
 interface RequestInfo {
   title: string;
   folderName: string;
-  folderId: string;
 }
 
 export default function PublicUploadPage() {
@@ -194,24 +192,16 @@ export default function PublicUploadPage() {
                     <p className="text-xs font-medium text-muted-foreground mb-3 uppercase tracking-wider">
                       {t("savedTo")}
                     </p>
-                    <a
-                      href={`${window.location.origin}/folder/${requestInfo.folderId}`}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="group flex items-center gap-4 p-2 -mx-2 rounded-lg hover:bg-muted/50 transition-colors"
-                    >
-                      <div className="p-2.5 bg-primary/10 text-primary rounded-lg group-hover:scale-105 transition-transform">
+                    <div className="flex items-center gap-4">
+                      <div className="p-2.5 bg-primary/10 text-primary rounded-lg">
                         <FolderOpen size={20} />
                       </div>
                       <div className="flex-1 min-w-0">
                         <h4 className="font-semibold text-foreground truncate text-sm">
                           {requestInfo.folderName}
                         </h4>
-                        <p className="text-xs text-muted-foreground flex items-center gap-1">
-                          {t("openFolder")} <ExternalLink size={10} />
-                        </p>
                       </div>
-                    </a>
+                    </div>
                   </div>
                 )}
 
