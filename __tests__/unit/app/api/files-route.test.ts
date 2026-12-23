@@ -9,7 +9,9 @@ const {
   mockValidateShareToken,
   mockCheckLocalStorageAccess,
   mockSession,
+  mockLogActivity,
 } = vi.hoisted(() => ({
+  mockLogActivity: vi.fn(),
   mockListAllFiles: vi.fn(),
   mockIsPrivateFolder: vi.fn(),
   mockIsAccessRestricted: vi.fn(),
@@ -34,6 +36,8 @@ vi.mock("@/lib/api-middleware", () => ({
       handler({ request, session: mockSession.current });
   },
 }));
+
+vi.mock("@/lib/activityLogger", () => ({ logActivity: mockLogActivity }));
 
 vi.mock("next/headers", () => ({
   headers: vi.fn().mockResolvedValue(new Headers()),
@@ -105,6 +109,27 @@ describe("app/api/files route", () => {
     });
     expect(data.files[0]).toHaveProperty("isFolder", false);
     expect(data.files[1]).toHaveProperty("isFolder", true);
+  });
+
+  it("logs a share visit, not normal browsing, prefetches or more pages", async () => {
+    mockValidateShareToken.mockResolvedValue(true);
+    const open = async (query: string, headers?: HeadersInit) => {
+      const response = await GET(
+        new NextRequest(`http://localhost:3000/api/files?folderId=f${query}`, {
+          headers,
+        }),
+      );
+      expect(response.status).toBe(200);
+      await new Promise((resolve) => setTimeout(resolve));
+    };
+
+    await open("");
+    await open("&share_token=t", { "X-Prefetch": "1" });
+    await open("&share_token=t&pageToken=2");
+    expect(mockLogActivity).not.toHaveBeenCalled();
+
+    await open("&share_token=t");
+    expect(mockLogActivity).toHaveBeenCalledOnce();
   });
 
   it("uses root folder ID when folderId is not provided", async () => {
