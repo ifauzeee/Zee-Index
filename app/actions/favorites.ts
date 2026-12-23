@@ -6,6 +6,7 @@ import { db } from "@/lib/db";
 import { DriveFile, getFileDetailsFromDrive } from "@/lib/drive";
 import { revalidateTag } from "next/cache";
 import { getTranslations } from "next-intl/server";
+import { getViewerRestriction } from "@/lib/viewer-access";
 
 const FAVORITES_MAX_ITEMS = 200;
 const FAVORITES_BATCH_SIZE = 10;
@@ -46,14 +47,17 @@ export async function getFavorites() {
     validFavoriteIds.length = FAVORITES_MAX_ITEMS;
   }
 
+  const isRestricted = await getViewerRestriction(session);
   const [results, allProtectedFolders, isPrivFolder] = await Promise.all([
     // Fetch file details in concurrent batches to avoid rate-limit spikes
     batchDriveFetch(validFavoriteIds, FAVORITES_BATCH_SIZE, async (id) => {
       const detail = await getFileDetailsFromDrive(id);
       if (!detail) {
         await kv.srem(userFavoritesKey, id);
+        return null;
       }
-      return detail;
+      // Access can be lost after the file was added.
+      return (await isRestricted(id)) ? null : detail;
     }),
     db.protectedFolder
       .findMany({ select: { folderId: true } })
@@ -99,6 +103,10 @@ export async function addFavorite(fileId: string) {
   // Same cap as the read path: without it the set grows forever.
   if ((await kv.scard(userFavoritesKey)) >= FAVORITES_MAX_ITEMS) {
     throw new Error(t("favoritesLimit"));
+  }
+  const isRestricted = await getViewerRestriction(session);
+  if (await isRestricted(fileId)) {
+    throw new Error(t("accessDenied"));
   }
   await kv.sadd(userFavoritesKey, fileId);
   revalidateTag(`favorites`, "max");

@@ -68,6 +68,18 @@ describe("lib/app-config", () => {
     });
   });
 
+  it.each(["{not json", '"text"', '{"disableGuestLogin":"yes"}'])(
+    "keeps guests out when the stored config is unreadable: %s",
+    async (value) => {
+      mockFindUnique.mockResolvedValueOnce({ value });
+
+      const result = await getAppConfig();
+
+      expect(result.disableGuestLogin).toBe(true);
+      expect(result.localStorageAuthEnabled).toBe(true);
+    },
+  );
+
   it("falls back to the database when the KV store is down", async () => {
     mockKvGet.mockRejectedValueOnce(new Error("Connection is closed."));
     mockKvSet.mockRejectedValueOnce(new Error("Connection is closed."));

@@ -14,7 +14,6 @@ import type { ApiKeyData } from "@/lib/api-key";
 import {
   validateShareToken,
   validateFolderToken,
-  handleFindPath,
   validateDownloadTokenSignature,
 } from "@/lib/middleware-helpers";
 import {
@@ -484,10 +483,6 @@ export default async function proxy(request: NextRequest) {
       intlMiddleware,
     );
     if (folderRes) return applyCsp(request, folderRes);
-  }
-
-  if (pathname.startsWith("/findpath")) {
-    return applyCsp(request, await handleFindPath(request));
   }
 
   return applyCsp(
