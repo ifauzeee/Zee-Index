@@ -106,6 +106,7 @@ export default function FileBrowserContent(props: FileBrowserContentProps) {
 
   const isGoogleAuthHealthy = useAppStore((state) => state.isGoogleAuthHealthy);
   const googleAuthError = useAppStore((state) => state.googleAuthError);
+  const googleAuthErrorCode = useAppStore((state) => state.googleAuthErrorCode);
 
   const t = useTranslations("FileBrowser");
   const tList = useTranslations("FileList");
@@ -147,7 +148,9 @@ export default function FileBrowserContent(props: FileBrowserContentProps) {
     return (
       <SetupRequired
         message={googleAuthError || undefined}
-        type={googleAuthError?.includes("kadaluarsa") ? "expired" : "config"}
+        type={
+          googleAuthErrorCode === "DRIVE_SESSION_EXPIRED" ? "expired" : "config"
+        }
       />
     );
   }
@@ -184,15 +187,11 @@ export default function FileBrowserContent(props: FileBrowserContentProps) {
   }
 
   if (error && !isLocked && !error.isProtected) {
-    const isCriticalAuthError =
-      error.message.includes("Google Drive session expired") ||
-      error.message.includes("Application is not configured");
-
-    if (isCriticalAuthError) {
+    if (error.code) {
       return (
         <SetupRequired
           message={error.message}
-          type={error.message.includes("expired") ? "expired" : "config"}
+          type={error.code === "DRIVE_SESSION_EXPIRED" ? "expired" : "config"}
         />
       );
     }

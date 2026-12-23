@@ -445,10 +445,7 @@ export function useFileBrowserController({
     router.push(folderUrl);
   };
 
-  const isCriticalAuthError = !!(
-    error?.message.includes("Sesi Google Drive kadaluarsa") ||
-    error?.message.includes("Aplikasi belum dikonfigurasi")
-  );
+  const isCriticalAuthError = !!error?.code;
 
   const isLockedImmediate =
     !!authModalInfo || authTarget.isLocked || isCriticalAuthError;

@@ -54,6 +54,7 @@ function createRequestError(
 ): RequestError {
   return new RequestError(payload.error || fallbackMessage, {
     status,
+    code: payload.code,
     isProtected: payload.protected ?? false,
     isLocalAuthNeeded: payload.isLocalAuthNeeded ?? false,
     folderId: payload.folderId || folderId,
@@ -292,6 +293,7 @@ export function useFileFetching({
         requestError instanceof ProtectedError ||
         requestError.isProtected ||
         requestError.isLocalAuthNeeded ||
+        requestError.code ||
         requestError.status === 401
       ) {
         return false;
@@ -320,10 +322,6 @@ export function useFileFetching({
         message: getErrorMessage(error, tErr("loadData")),
         type: "error",
       });
-
-      if (error.message.includes("Sesi Anda telah berakhir")) {
-        router.push("/login?error=SessionExpired");
-      }
 
       if (error.message === "ShareLinkExpired") {
         const currentUrl = new URL(window.location.href);

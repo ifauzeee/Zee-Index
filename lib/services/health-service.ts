@@ -3,7 +3,11 @@ import { kv } from "@/lib/kv";
 import { getAccessToken } from "@/lib/drive";
 import { GOOGLE_DRIVE_API_BASE_URL } from "@/lib/constants";
 import { getRootFolderId } from "@/lib/config";
-import { getErrorMessage } from "@/lib/errors";
+import {
+  getErrorMessage,
+  RequestError,
+  type DriveErrorCode,
+} from "@/lib/errors";
 import { memoryCache } from "@/lib/memory-cache";
 
 type HealthStatus = "healthy" | "unhealthy" | "not_configured";
@@ -26,6 +30,7 @@ interface GoogleDriveQuota {
 
 export interface GoogleDriveHealthCheckResult extends HealthCheckResult {
   quota?: GoogleDriveQuota | null;
+  code?: DriveErrorCode;
 }
 
 export interface HealthServicesSnapshot {
@@ -108,7 +113,9 @@ export async function checkGoogleDriveHealth(options?: {
     const rootId = await getRootFolderId();
 
     if (!rootId) {
-      throw new Error("Root Folder ID not configured");
+      throw new RequestError("Root Folder ID not configured", {
+        code: "DRIVE_NOT_CONFIGURED",
+      });
     }
 
     const rootResponse = await fetch(
@@ -161,18 +168,14 @@ export async function checkGoogleDriveHealth(options?: {
       quota,
     };
   } catch (error: unknown) {
-    const errorMessage = getErrorMessage(error);
-    const status =
-      errorMessage.includes("Application is not configured") ||
-      errorMessage.includes("Root Folder ID")
-        ? "not_configured"
-        : "unhealthy";
+    const code = error instanceof RequestError ? error.code : undefined;
 
     return {
-      status,
+      status: code === "DRIVE_NOT_CONFIGURED" ? "not_configured" : "unhealthy",
+      code,
       latency: Math.round(performance.now() - startedAt),
       checkedAt: createCheckedAt(),
-      error: errorMessage,
+      error: getErrorMessage(error),
       quota: null,
     };
   }

@@ -1,4 +1,5 @@
 import type { DriveFile } from "@/lib/drive";
+import type { DriveErrorCode } from "@/lib/errors";
 import type {
   FileRequestLink as PersistedFileRequestLink,
   ShareTokenPayload as ParsedShareTokenPayload,
@@ -105,7 +106,12 @@ export interface AuthSlice {
   checkLocalStorageAuth: () => void;
   isGoogleAuthHealthy: boolean;
   googleAuthError: string | null;
-  setGoogleAuthHealth: (isHealthy: boolean, error?: string | null) => void;
+  googleAuthErrorCode: DriveErrorCode | null;
+  setGoogleAuthHealth: (
+    isHealthy: boolean,
+    error?: string | null,
+    code?: DriveErrorCode | null,
+  ) => void;
 }
 
 export interface FileSlice {

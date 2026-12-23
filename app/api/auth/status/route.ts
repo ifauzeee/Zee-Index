@@ -13,6 +13,7 @@ export const GET = createPublicRoute(
       return NextResponse.json({
         status: driveHealth.status,
         error: driveHealth.error,
+        code: driveHealth.code,
       });
     } catch (error) {
       logger.error({ err: error }, "[Auth Status API] Error");

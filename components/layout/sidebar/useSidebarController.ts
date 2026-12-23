@@ -110,7 +110,11 @@ export function useSidebarController() {
         const authData = await authRes.json();
 
         if (authData.status !== "healthy") {
-          setAuthHealth(false, authData.error || t("googleAuthError"));
+          setAuthHealth(
+            false,
+            authData.error || t("googleAuthError"),
+            authData.code,
+          );
           setDbDrives([]);
 
           if (

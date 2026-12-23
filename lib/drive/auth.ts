@@ -6,6 +6,7 @@ import {
   ERROR_MESSAGES,
   GOOGLE_OAUTH_TOKEN_URL,
 } from "@/lib/constants";
+import { RequestError } from "@/lib/errors";
 import { logger } from "@/lib/logger";
 
 export async function invalidateAccessToken() {
@@ -40,7 +41,10 @@ const refreshes = new Map<string, Promise<string>>();
 export async function getAccessToken(): Promise<string> {
   const creds = await getAppCredentials();
   if (!creds) {
-    throw new Error(ERROR_MESSAGES.APP_NOT_CONFIGURED);
+    throw new RequestError(ERROR_MESSAGES.APP_NOT_CONFIGURED, {
+      status: 503,
+      code: "DRIVE_NOT_CONFIGURED",
+    });
   }
 
   const dynamicCacheKey = `${REDIS_KEYS.ACCESS_TOKEN}:${creds.refreshToken.substring(0, 10)}`;
@@ -93,7 +97,10 @@ async function refreshAccessToken(
 
     if (errorData.error === ERROR_MESSAGES.INVALID_GRANT) {
       await kv.del(dynamicCacheKey);
-      throw new Error(ERROR_MESSAGES.SESSION_EXPIRED);
+      throw new RequestError(ERROR_MESSAGES.SESSION_EXPIRED, {
+        status: 503,
+        code: "DRIVE_SESSION_EXPIRED",
+      });
     }
 
     throw new Error(errorData.error_description || ERROR_MESSAGES.AUTH_FAILED);

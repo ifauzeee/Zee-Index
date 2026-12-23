@@ -44,7 +44,12 @@ export const createAuthSlice: StateCreator<AppState, [], [], AuthSlice> = (
   },
   isGoogleAuthHealthy: true,
   googleAuthError: null,
-  setGoogleAuthHealth: (isHealthy: boolean, error: string | null = null) => {
-    set({ isGoogleAuthHealthy: isHealthy, googleAuthError: error });
+  googleAuthErrorCode: null,
+  setGoogleAuthHealth: (isHealthy, error = null, code = null) => {
+    set({
+      isGoogleAuthHealthy: isHealthy,
+      googleAuthError: error,
+      googleAuthErrorCode: code,
+    });
   },
 });
