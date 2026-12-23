@@ -45,7 +45,7 @@ export const GET = createCronRoute(async () => {
     const message = getErrorMessage(error, "Unknown error");
     logger.error({ err: message }, "Scheduled content indexing failed");
     return NextResponse.json(
-      { error: "Content indexing failed.", details: message },
+      { error: "Content indexing failed." },
       { status: 500 },
     );
   }

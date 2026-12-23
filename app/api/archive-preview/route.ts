@@ -1,5 +1,6 @@
 import { logger } from "@/lib/logger";
 import { NextResponse } from "next/server";
+import { apiError } from "@/lib/api-error";
 import { createUserRoute } from "@/lib/api-middleware";
 import { getAccessToken, getFileDetailsFromDrive } from "@/lib/drive";
 import JSZip, { JSZipObject } from "jszip";
@@ -21,7 +22,7 @@ export const GET = createUserRoute(async ({ request, session }) => {
 
   if (!fileId) {
     return NextResponse.json(
-      { error: "Parameter fileId tidak ditemukan." },
+      { error: "Missing fileId parameter." },
       { status: 400 },
     );
   }
@@ -35,22 +36,16 @@ export const GET = createUserRoute(async ({ request, session }) => {
 
   const isRestricted = await isAccessRestricted(fileId, [], session.user.email);
   if (isRestricted) {
-    return NextResponse.json({ error: "Access Denied" }, { status: 403 });
+    return apiError("ACCESS_DENIED", 403);
   }
 
   const fileDetails = await getFileDetailsFromDrive(fileId);
   if (!fileDetails) {
-    return NextResponse.json(
-      { error: "File tidak ditemukan." },
-      { status: 404 },
-    );
+    return apiError("FILE_NOT_FOUND", 404);
   }
 
   if (Number(fileDetails.size) > ARCHIVE_PREVIEW_MAX_BYTES) {
-    return NextResponse.json(
-      { error: "Archive too large to preview." },
-      { status: 413 },
-    );
+    return apiError("ARCHIVE_TOO_LARGE", 413);
   }
 
   try {
@@ -62,7 +57,7 @@ export const GET = createUserRoute(async ({ request, session }) => {
 
     if (!fileResponse.ok) {
       return NextResponse.json(
-        { error: "Gagal mengunduh file dari Google Drive." },
+        { error: "Failed to download the file from Google Drive." },
         { status: fileResponse.status },
       );
     }
@@ -78,13 +73,10 @@ export const GET = createUserRoute(async ({ request, session }) => {
 
     return NextResponse.json(content);
   } catch (error: unknown) {
-    const errorMessage = getErrorMessage(
-      error,
-      "Terjadi kesalahan tidak dikenal.",
-    );
+    const errorMessage = getErrorMessage(error, "Unknown error");
     logger.error({ err: errorMessage }, "Archive Preview API Error");
     return NextResponse.json(
-      { error: "Gagal memproses file arsip." },
+      { error: "Failed to read the archive." },
       { status: 500 },
     );
   }

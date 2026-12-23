@@ -151,7 +151,7 @@ describe("app/api/files/upload route", () => {
 
     expect(response.status).toBe(400);
     const data = await response.json();
-    expect(data.error).toContain("tidak valid");
+    expect(data.error).toContain("Invalid");
   });
 
   it("handles local-storage upload init", async () => {
@@ -207,14 +207,14 @@ describe("app/api/files/upload route", () => {
 
   it("returns 400 when a local chunk request is rejected", async () => {
     mockSaveLocalChunk.mockRejectedValue(
-      new LocalChunkRequestError("Content-Range tidak valid"),
+      new LocalChunkRequestError("Invalid Content-Range"),
     );
 
     const response = await POST(makeLocalChunkRequest("abc", "bytes 0-2/3"));
 
     expect(response.status).toBe(400);
     await expect(response.json()).resolves.toEqual({
-      error: "Content-Range tidak valid",
+      error: "Invalid Content-Range",
     });
   });
 

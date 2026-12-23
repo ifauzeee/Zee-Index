@@ -68,7 +68,7 @@ describe("app/api/auth/2fa/disable route", () => {
 
     expect(response.status).toBe(400);
     const data = await response.json();
-    expect(data.error).toBe("Kode verifikasi tidak valid.");
+    expect(data.error).toBe("The verification code is not valid.");
   });
 
   it("returns 400 when 2FA is not configured", async () => {

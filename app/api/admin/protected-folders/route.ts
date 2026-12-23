@@ -10,19 +10,19 @@ import { invalidateProtectedFolderCache } from "@/lib/securityUtils";
 const folderSchema = z.object({
   folderId: z
     .string()
-    .min(5, "Folder ID tidak valid.")
+    .min(5, "Invalid folder ID.")
     .transform((val) => stripHtmlTags(val).trim()),
   id: z
     .string()
     .optional()
     .transform((val) => (val ? stripHtmlTags(val) : "admin")),
-  password: z.string().min(1, "Password tidak boleh kosong."),
+  password: z.string().min(1, "Password is required."),
 });
 
 const folderDeleteSchema = z.object({
   folderId: z
     .string()
-    .min(1, "Folder ID diperlukan.")
+    .min(1, "Folder ID is required.")
     .transform((v) => v.trim()),
 });
 
@@ -46,7 +46,7 @@ export const GET = createAdminRoute(async () => {
     return NextResponse.json(sanitizedFolders);
   } catch {
     return NextResponse.json(
-      { error: "Gagal mengambil data." },
+      { error: "Failed to fetch data." },
       { status: 500 },
     );
   }
@@ -78,12 +78,12 @@ export const POST = createAdminRoute(
 
       return NextResponse.json({
         success: true,
-        message: `Folder ${folderId} berhasil dilindungi.`,
+        message: `Folder ${folderId} is now protected.`,
       });
     } catch (error) {
-      logger.error({ err: error }, "Gagal menambah folder terproteksi");
+      logger.error({ err: error }, "Failed to protect folder");
       return NextResponse.json(
-        { error: "Gagal memproses permintaan." },
+        { error: "Failed to process the request." },
         { status: 500 },
       );
     }
@@ -105,12 +105,12 @@ export const DELETE = createAdminRoute(
 
       return NextResponse.json({
         success: true,
-        message: `Perlindungan untuk folder ${folderId} telah dihapus.`,
+        message: `Folder ${folderId} is no longer protected.`,
       });
     } catch (error) {
-      logger.error({ err: error }, "Gagal menghapus folder terproteksi");
+      logger.error({ err: error }, "Failed to remove folder protection");
       return NextResponse.json(
-        { error: "Gagal memproses permintaan." },
+        { error: "Failed to process the request." },
         { status: 500 },
       );
     }

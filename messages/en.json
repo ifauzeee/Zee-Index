@@ -10,6 +10,7 @@
     "largerText": "Larger text"
   },
   "FileActions": {
+    "copyOf": "Copy of {name}",
     "copying": "Copying \"{name}\"...",
     "copied": "File copied.",
     "copyFailed": "Failed to copy the file.",
@@ -226,6 +227,7 @@
     "current": "Current"
   },
   "FileRequestModal": {
+    "createFailed": "Failed to create the link.",
     "uploadTo": "Upload to {folderName}",
     "receiveFiles": "Receive Files",
     "createLinkDesc": "Create public upload link for this folder",
@@ -855,6 +857,7 @@
     "processFailed": "Failed to process"
   },
   "ManualDrivesManager": {
+    "addFailed": "Failed to save the drive.",
     "loadFailed": "Failed to load the drive list.",
     "title": "Shared Drives Management",
     "addShortcut": "Add Manual Shortcut",
@@ -953,6 +956,15 @@
     "moreOptions": "More options"
   },
   "StoragePage": {
+    "types": {
+      "image": "Images",
+      "video": "Videos",
+      "audio": "Audio",
+      "pdf": "PDF",
+      "archive": "Archives",
+      "document": "Documents",
+      "other": "Other"
+    },
     "title": "Storage Analysis",
     "subtitle": "Details of your Google Drive storage usage.",
     "usageSummary": "Usage Summary",
@@ -977,6 +989,10 @@
     "gridView": "Grid view"
   },
   "ProtectedFoldersManager": {
+    "removeFailed": "Failed to remove the protection.",
+    "saveFailed": "Failed to protect the folder.",
+    "removed": "Folder {folderId} is no longer protected.",
+    "saved": "Folder {folderId} is now protected.",
     "title": "Protected Folder Management",
     "addOrUpdate": "Add or Update Folder",
     "folderIdPlaceholder": "Google Drive Folder ID",
@@ -1113,12 +1129,9 @@
   },
   "Api": {
     "Share": {
-      "securityPolicySensitive": "Security Policy: Document detected containing sensitive data. You must enable 'Login Required' to share this link.",
-      "invalidExpire": "Invalid duration. Use a format like 1h, 7d or 30d, up to 365d.",
-      "createFail": "Failed to create share link.",
       "emailSubject": "[Zee Index] New {type} Link Created",
       "emailHello": "Hello Admin",
-      "emailBody": "A new {type} link has been created by <b>{email}</b>.",
+      "emailBody": "A new {type} link has been created by {email}.",
       "collection": "Collection",
       "share": "Share",
       "item": "Item",
@@ -1459,5 +1472,25 @@
     "uploadFiles": "Upload files",
     "uploadFolder": "Upload folder",
     "cancel": "Cancel"
+  },
+  "ApiErrors": {
+    "RATE_LIMITED": "Too many requests. Please try again later.",
+    "ACCESS_DENIED": "Access denied.",
+    "REGISTERED_USERS_ONLY": "This feature is for registered users only.",
+    "INVALID_CREDENTIALS": "Invalid ID or password.",
+    "CURRENT_PASSWORD_INCORRECT": "Current password is incorrect.",
+    "TWO_FACTOR_INVALID_CODE": "The verification code is not valid.",
+    "TWO_FACTOR_NOT_CONFIGURED": "2FA is not set up for this account.",
+    "TWO_FACTOR_ALREADY_ENABLED": "2FA is already on. Disable it first to replace it.",
+    "TWO_FACTOR_SETUP_EXPIRED": "The 2FA setup has expired. Start again.",
+    "TWO_FACTOR_NOT_REQUIRED": "This session does not need a 2FA code.",
+    "MANUAL_DRIVE_EXISTS": "This folder ID is already in the list.",
+    "INCIDENT_NOT_FOUND": "Incident not found.",
+    "FILE_NOT_FOUND": "File not found.",
+    "ARCHIVE_TOO_LARGE": "Archive too large to preview.",
+    "FOLDER_CREATE_UNSUPPORTED": "The active storage does not support creating folders.",
+    "SHARE_NOT_FOUND": "Share link not found.",
+    "SHARE_LOGIN_REQUIRED": "Security Policy: Document detected containing sensitive data. You must enable 'Login Required' to share this link.",
+    "SHARE_INVALID_EXPIRY": "Invalid duration. Use a format like 1h, 7d or 30d, up to 365d."
   }
 }

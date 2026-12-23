@@ -2,27 +2,24 @@ import { logger } from "@/lib/logger";
 export const dynamic = "force-dynamic";
 
 import { NextResponse } from "next/server";
+import { apiError } from "@/lib/api-error";
 import { createUserRoute } from "@/lib/api-middleware";
 import { kv } from "@/lib/kv";
 import { checkRateLimit } from "@/lib/ratelimit";
-import { ERROR_MESSAGES } from "@/lib/constants";
 import { getTwoFactorState } from "@/lib/credentials";
 import { verifySecondFactor } from "@/lib/totp";
 import { z } from "zod";
 import { getToken } from "next-auth/jwt";
 
 const verifyLoginSchema = z.object({
-  token: z.string().min(1, "Kode verifikasi tidak valid."),
+  token: z.string().min(1, "The verification code is required."),
 });
 
 export const POST = createUserRoute(
   async ({ request, session, body }) => {
     const { success } = await checkRateLimit(request, "AUTH");
     if (!success) {
-      return NextResponse.json(
-        { error: ERROR_MESSAGES.RATE_LIMIT_EXCEEDED },
-        { status: 429 },
-      );
+      return apiError("RATE_LIMITED", 429);
     }
 
     try {
@@ -38,10 +35,7 @@ export const POST = createUserRoute(
         `2fa:${userEmail}`,
       );
       if (!perAccount.success) {
-        return NextResponse.json(
-          { error: ERROR_MESSAGES.RATE_LIMIT_EXCEEDED },
-          { status: 429 },
-        );
+        return apiError("RATE_LIMITED", 429);
       }
 
       const nextAuthToken = await getToken({
@@ -60,38 +54,29 @@ export const POST = createUserRoute(
         !nextAuthToken.twoFactorRequired ||
         !nextAuthToken.sessionId
       ) {
-        return NextResponse.json(
-          { error: "2FA tidak diperlukan untuk sesi ini." },
-          { status: 400 },
-        );
+        return apiError("TWO_FACTOR_NOT_REQUIRED", 400);
       }
 
       const { secret } = await getTwoFactorState(userEmail);
       if (!secret) {
-        return NextResponse.json(
-          { error: "Konfigurasi 2FA tidak ditemukan." },
-          { status: 400 },
-        );
+        return apiError("TWO_FACTOR_NOT_CONFIGURED", 400);
       }
 
       const isValid = await verifySecondFactor(userEmail, token, secret);
       if (!isValid) {
-        return NextResponse.json(
-          { error: "Kode verifikasi tidak valid." },
-          { status: 400 },
-        );
+        return apiError("TWO_FACTOR_INVALID_CODE", 400);
       }
 
       await kv.set(`2fa_passed:${nextAuthToken.sessionId}`, true, { ex: 300 });
 
       return NextResponse.json({
         success: true,
-        message: "2FA berhasil diverifikasi.",
+        message: "2FA code verified.",
       });
     } catch (error) {
       logger.error({ err: error }, "2FA Login Verify Error");
       return NextResponse.json(
-        { error: "Gagal memverifikasi kode 2FA." },
+        { error: "Failed to verify the 2FA code." },
         { status: 500 },
       );
     }

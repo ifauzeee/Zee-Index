@@ -10,6 +10,7 @@
     "largerText": "Perbesar teks"
   },
   "FileActions": {
+    "copyOf": "Salinan dari {name}",
     "copying": "Menyalin \"{name}\"...",
     "copied": "File berhasil disalin.",
     "copyFailed": "Gagal menyalin file.",
@@ -226,6 +227,7 @@
     "current": "Saat Ini"
   },
   "FileRequestModal": {
+    "createFailed": "Gagal membuat tautan.",
     "uploadTo": "Unggah ke {folderName}",
     "receiveFiles": "Terima File",
     "createLinkDesc": "Buat tautan unggah publik untuk folder ini",
@@ -855,6 +857,7 @@
     "processFailed": "Gagal memproses"
   },
   "ManualDrivesManager": {
+    "addFailed": "Gagal menyimpan drive.",
     "loadFailed": "Gagal memuat daftar drive.",
     "title": "Manajemen Drive Bersama",
     "addShortcut": "Tambah Shortcut Manual",
@@ -953,6 +956,15 @@
     "moreOptions": "Opsi lainnya"
   },
   "StoragePage": {
+    "types": {
+      "image": "Gambar",
+      "video": "Video",
+      "audio": "Audio",
+      "pdf": "PDF",
+      "archive": "Arsip",
+      "document": "Dokumen",
+      "other": "Lainnya"
+    },
     "title": "Analisis Penyimpanan",
     "subtitle": "Detail penggunaan ruang penyimpanan Google Drive Anda.",
     "usageSummary": "Ringkasan Penggunaan",
@@ -977,6 +989,10 @@
     "gridView": "Tampilan kisi"
   },
   "ProtectedFoldersManager": {
+    "removeFailed": "Gagal menghapus perlindungan.",
+    "saveFailed": "Gagal melindungi folder.",
+    "removed": "Perlindungan folder {folderId} sudah dihapus.",
+    "saved": "Folder {folderId} sudah dilindungi.",
     "title": "Manajemen Folder Terproteksi",
     "addOrUpdate": "Tambah atau Perbarui Folder",
     "folderIdPlaceholder": "ID Folder Google Drive atau path lokal",
@@ -1113,12 +1129,9 @@
   },
   "Api": {
     "Share": {
-      "securityPolicySensitive": "Kebijakan Keamanan: Berkas terdeteksi memuat data sensitif. Anda diwajibkan mengaktifkan opsi 'Wajib Login' untuk berbaginya.",
-      "invalidExpire": "Durasi tidak valid. Gunakan format seperti 1h, 7d, 30d, paling lama 365d.",
-      "createFail": "Gagal membuat tautan berbagi.",
       "emailSubject": "[Zee Index] Tautan {type} Baru Dibuat",
       "emailHello": "Halo Admin",
-      "emailBody": "Tautan {type} baru telah dibuat oleh <b>{email}</b>.",
+      "emailBody": "Tautan {type} baru telah dibuat oleh {email}.",
       "collection": "Koleksi",
       "share": "Berbagi",
       "item": "Item",
@@ -1459,5 +1472,25 @@
     "uploadFiles": "Unggah file",
     "uploadFolder": "Unggah folder",
     "cancel": "Batal"
+  },
+  "ApiErrors": {
+    "RATE_LIMITED": "Terlalu banyak permintaan. Coba lagi nanti.",
+    "ACCESS_DENIED": "Akses ditolak.",
+    "REGISTERED_USERS_ONLY": "Fitur ini hanya untuk pengguna terdaftar.",
+    "INVALID_CREDENTIALS": "ID atau kata sandi salah.",
+    "CURRENT_PASSWORD_INCORRECT": "Kata sandi saat ini salah.",
+    "TWO_FACTOR_INVALID_CODE": "Kode verifikasi tidak valid.",
+    "TWO_FACTOR_NOT_CONFIGURED": "2FA belum diatur untuk akun ini.",
+    "TWO_FACTOR_ALREADY_ENABLED": "2FA sudah aktif. Nonaktifkan dulu untuk menggantinya.",
+    "TWO_FACTOR_SETUP_EXPIRED": "Sesi pembuatan 2FA telah kedaluwarsa. Mulai lagi.",
+    "TWO_FACTOR_NOT_REQUIRED": "Sesi ini tidak memerlukan kode 2FA.",
+    "MANUAL_DRIVE_EXISTS": "Folder ID ini sudah ada dalam daftar.",
+    "INCIDENT_NOT_FOUND": "Insiden tidak ditemukan.",
+    "FILE_NOT_FOUND": "File tidak ditemukan.",
+    "ARCHIVE_TOO_LARGE": "Arsip terlalu besar untuk dipratinjau.",
+    "FOLDER_CREATE_UNSUPPORTED": "Penyimpanan aktif tidak mendukung pembuatan folder.",
+    "SHARE_NOT_FOUND": "Tautan berbagi tidak ditemukan.",
+    "SHARE_LOGIN_REQUIRED": "Kebijakan Keamanan: Berkas terdeteksi memuat data sensitif. Anda diwajibkan mengaktifkan opsi 'Wajib Login' untuk berbaginya.",
+    "SHARE_INVALID_EXPIRY": "Durasi tidak valid. Gunakan format seperti 1h, 7d, 30d, paling lama 365d."
   }
 }

@@ -289,7 +289,10 @@ export function createRouteHandler<
 
       if (!isAuthorized(role, session)) {
         return withRequestId(
-          NextResponse.json({ error: "Access denied." }, { status: 403 }),
+          NextResponse.json(
+            { error: "Access denied.", code: "ACCESS_DENIED" },
+            { status: 403 },
+          ),
           requestId,
         );
       }
@@ -313,7 +316,10 @@ export function createRouteHandler<
         if (!ratelimitResult.success) {
           return withRequestId(
             NextResponse.json(
-              { error: ERROR_MESSAGES.RATE_LIMIT_EXCEEDED },
+              {
+                error: ERROR_MESSAGES.RATE_LIMIT_EXCEEDED,
+                code: "RATE_LIMITED",
+              },
               {
                 status: 429,
                 headers: createRateLimitResponse(ratelimitResult).headers,

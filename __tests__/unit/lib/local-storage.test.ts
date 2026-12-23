@@ -98,7 +98,7 @@ describe("lib/storage/local", () => {
     it("rejects a chunk that leaves a gap", () => {
       // 60 bytes are expected but only 20 are on disk yet
       expect(() => assertValidLocalChunkRange(60, 79, 100, 20, 20)).toThrow(
-        "Content-Range tidak valid",
+        "Invalid Content-Range",
       );
     });
 
@@ -140,7 +140,7 @@ describe("lib/storage/local", () => {
           new TextEncoder().encode("xxxxx").buffer,
           "bytes 5-9/15",
         ),
-      ).rejects.toThrow("Content-Range tidak valid");
+      ).rejects.toThrow("Invalid Content-Range");
 
       // ...while an identical retry of the same range stays allowed.
       const result = await storage.saveLocalChunk(
@@ -157,24 +157,24 @@ describe("lib/storage/local", () => {
     it("rejects total larger than the file-request cap", () => {
       expect(() =>
         assertValidLocalChunkRange(0, 99, FILE_REQUEST_MAX_BYTES + 1, 0, 100),
-      ).toThrow("Content-Range tidak valid");
+      ).toThrow("Invalid Content-Range");
     });
 
     it("rejects body length that does not match the range", () => {
       expect(() => assertValidLocalChunkRange(0, 19, 100, 0, 10)).toThrow(
-        "Content-Range tidak valid",
+        "Invalid Content-Range",
       );
     });
 
     it("rejects an inverted range", () => {
       expect(() => assertValidLocalChunkRange(50, 40, 100, 50, 0)).toThrow(
-        "Content-Range tidak valid",
+        "Invalid Content-Range",
       );
     });
 
     it("rejects an end offset past the total", () => {
       expect(() => assertValidLocalChunkRange(0, 100, 100, 0, 101)).toThrow(
-        "Content-Range tidak valid",
+        "Invalid Content-Range",
       );
     });
   });

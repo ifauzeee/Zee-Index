@@ -1,5 +1,6 @@
 import { logger } from "@/lib/logger";
 import { NextResponse } from "next/server";
+import { apiError } from "@/lib/api-error";
 import { createPublicRoute } from "@/lib/api-middleware";
 import { getAnyFileDetails } from "@/lib/storage";
 import { validateShareToken } from "@/lib/auth";
@@ -27,7 +28,7 @@ export const GET = createPublicRoute(
     const fileId = searchParams.get("fileId");
     if (!fileId) {
       return NextResponse.json(
-        { error: "Parameter fileId tidak ditemukan." },
+        { error: "Missing fileId parameter." },
         { status: 400 },
       );
     }
@@ -55,7 +56,7 @@ export const GET = createPublicRoute(
       if (!hasAccess) {
         return NextResponse.json(
           {
-            error: "Autentikasi Local Storage diperlukan",
+            error: "Local Storage authentication required.",
             isLocalAuthNeeded: true,
           },
           { status: 401 },
@@ -77,7 +78,7 @@ export const GET = createPublicRoute(
         session?.user?.email,
       );
       if (isRestricted) {
-        return NextResponse.json({ error: "Access Denied" }, { status: 403 });
+        return apiError("ACCESS_DENIED", 403);
       }
     }
 
@@ -92,13 +93,10 @@ export const GET = createPublicRoute(
         },
       });
     } catch (error: unknown) {
-      const errorMessage = getErrorMessage(
-        error,
-        "Terjadi kesalahan tidak dikenal.",
-      );
+      const errorMessage = getErrorMessage(error, "Unknown error");
       logger.error({ err: errorMessage }, "File Details API Error");
       return NextResponse.json(
-        { error: "Gagal mengambil detail file." },
+        { error: "Failed to fetch file details." },
         { status: 500 },
       );
     }

@@ -234,10 +234,7 @@ export const GET = createPublicRoute(
 
       return NextResponse.json({ files: merged });
     } catch (error: unknown) {
-      const errorMessage = getErrorMessage(
-        error,
-        "Terjadi kesalahan tidak dikenal.",
-      );
+      const errorMessage = getErrorMessage(error, "Unknown error");
       logger.error({ err: errorMessage }, "Global Search API Error");
       return NextResponse.json(
         { error: "Failed to perform global search." },

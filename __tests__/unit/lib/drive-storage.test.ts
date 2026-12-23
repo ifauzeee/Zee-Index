@@ -75,8 +75,8 @@ describe("getStorageDetails", () => {
     expect(details.largestFiles.map((file) => file.id)).toEqual(["one", "two"]);
     expect(details.breakdown).toEqual(
       expect.arrayContaining([
-        { type: "Video", count: 1, size: 100 },
-        { type: "Gambar", count: 1, size: 23 },
+        { type: "video", count: 1, size: 100 },
+        { type: "image", count: 1, size: 23 },
       ]),
     );
 
@@ -123,6 +123,6 @@ describe("getStorageDetails", () => {
 
     expect(details.usage).toBe(0);
     expect(details.limit).toBe(0);
-    expect(details.breakdown).toEqual([{ type: "Lainnya", count: 1, size: 0 }]);
+    expect(details.breakdown).toEqual([{ type: "other", count: 1, size: 0 }]);
   });
 });

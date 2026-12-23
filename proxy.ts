@@ -288,7 +288,10 @@ export default async function proxy(request: NextRequest) {
         return applyCsp(
           request,
           NextResponse.json(
-            { error: ERROR_MESSAGES.RATE_LIMIT_EXCEEDED },
+            {
+              error: ERROR_MESSAGES.RATE_LIMIT_EXCEEDED,
+              code: "RATE_LIMITED",
+            },
             {
               status: 429,
               headers: createRateLimitResponse(ratelimitResult).headers,
@@ -307,7 +310,10 @@ export default async function proxy(request: NextRequest) {
         return applyCsp(
           request,
           NextResponse.json(
-            { error: ERROR_MESSAGES.RATE_LIMIT_EXCEEDED },
+            {
+              error: ERROR_MESSAGES.RATE_LIMIT_EXCEEDED,
+              code: "RATE_LIMITED",
+            },
             {
               status: 429,
               headers: createRateLimitResponse(ratelimitResult).headers,

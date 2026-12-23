@@ -66,7 +66,7 @@ describe("app/api/files/bulk-move route", () => {
     expect(response.status).toBe(200);
     const data = await response.json();
     expect(data.success).toBe(true);
-    expect(data.message).toContain("2 item berhasil dipindahkan");
+    expect(data.message).toContain("Moved 2 item(s)");
     expect(mockInvalidateFolderCache).toHaveBeenCalledWith("old-folder-id");
     expect(mockInvalidateFolderCache).toHaveBeenCalledWith("new-folder-id");
   });
@@ -82,7 +82,7 @@ describe("app/api/files/bulk-move route", () => {
     expect(response.status).toBe(207);
     const data = await response.json();
     expect(data.success).toBe(false);
-    expect(data.message).toContain("1 item berhasil dipindahkan, 1 gagal");
+    expect(data.message).toContain("Moved 1 item(s), 1 failed");
   });
 
   it("returns 500 on unexpected error", async () => {

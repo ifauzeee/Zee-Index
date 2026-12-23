@@ -143,6 +143,7 @@ describe("app/api/archive-preview route", () => {
     expect(response.status).toBe(413);
     await expect(response.json()).resolves.toEqual({
       error: "Archive too large to preview.",
+      code: "ARCHIVE_TOO_LARGE",
     });
     expect(global.fetch).not.toHaveBeenCalled();
   });
@@ -152,7 +153,7 @@ describe("app/api/archive-preview route", () => {
 
     expect(response.status).toBe(400);
     await expect(response.json()).resolves.toEqual({
-      error: "Parameter fileId tidak ditemukan.",
+      error: "Missing fileId parameter.",
     });
   });
 
@@ -171,7 +172,7 @@ describe("app/api/archive-preview route", () => {
 
     expect(response.status).toBe(500);
     await expect(response.json()).resolves.toEqual({
-      error: "Gagal memproses file arsip.",
+      error: "Failed to read the archive.",
     });
   });
 });

@@ -82,7 +82,7 @@ describe("app/api/cron/storage-check route", () => {
     expect(response.status).toBe(200);
     await expect(response.json()).resolves.toEqual({
       success: true,
-      message: "Kapasitas penyimpanan masih aman.",
+      message: "Storage usage is below the limit.",
     });
     expect(mockSendMail).not.toHaveBeenCalled();
   });
@@ -99,7 +99,7 @@ describe("app/api/cron/storage-check route", () => {
     );
     expect(response.status).toBe(200);
     await expect(response.json()).resolves.toEqual({
-      message: "Peringatan sudah dikirim baru-baru ini.",
+      message: "A warning was already sent recently.",
     });
     expect(mockSendMail).not.toHaveBeenCalled();
   });
@@ -117,7 +117,7 @@ describe("app/api/cron/storage-check route", () => {
       expect(response.status).toBe(200);
       await expect(response.json()).resolves.toEqual({
         success: true,
-        message: "Kapasitas penyimpanan masih aman.",
+        message: "Storage usage is below the limit.",
       });
       expect(mockSendMail).not.toHaveBeenCalled();
     },
@@ -131,7 +131,7 @@ describe("app/api/cron/storage-check route", () => {
     expect(response.status).toBe(200);
     await expect(response.json()).resolves.toEqual({
       success: true,
-      message: "Peringatan kapasitas terkirim.",
+      message: "Storage warning sent.",
     });
     expect(mockSendMail).toHaveBeenCalledTimes(1);
     expect(mockSendMail).toHaveBeenCalledWith(
@@ -164,7 +164,7 @@ describe("app/api/cron/storage-check route", () => {
     );
     expect(response.status).toBe(500);
     await expect(response.json()).resolves.toEqual({
-      error: "Gagal memproses pemeriksaan penyimpanan.",
+      error: "Storage check failed.",
     });
     expect(errorSpy).toHaveBeenCalled();
     errorSpy.mockRestore();
@@ -179,7 +179,7 @@ describe("app/api/cron/storage-check route", () => {
     await expect(response.json()).resolves.toEqual({
       success: true,
       skipped: true,
-      message: "Pemeriksaan penyimpanan sebelumnya masih berjalan.",
+      message: "Previous storage check still running.",
     });
     expect(mockGetStorageDetails).not.toHaveBeenCalled();
     expect(mockSendMail).not.toHaveBeenCalled();

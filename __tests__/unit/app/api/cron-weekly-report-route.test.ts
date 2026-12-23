@@ -78,7 +78,7 @@ describe("app/api/cron/weekly-report route", () => {
     );
     expect(response.status).toBe(200);
     await expect(response.json()).resolves.toEqual({
-      message: "Tidak ada admin untuk dikirimi laporan.",
+      message: "No admin to send the report to.",
     });
     expect(mockSendMail).not.toHaveBeenCalled();
   });
@@ -97,7 +97,7 @@ describe("app/api/cron/weekly-report route", () => {
     expect(response.status).toBe(200);
     await expect(response.json()).resolves.toEqual({
       success: true,
-      message: "Laporan mingguan berhasil dikirim.",
+      message: "Weekly report sent.",
     });
     expect(mockSendMail).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -127,7 +127,7 @@ describe("app/api/cron/weekly-report route", () => {
     );
     expect(response.status).toBe(500);
     await expect(response.json()).resolves.toEqual({
-      error: "Gagal memproses laporan.",
+      error: "Weekly report failed.",
     });
     expect(errorSpy).toHaveBeenCalled();
     errorSpy.mockRestore();
@@ -142,7 +142,7 @@ describe("app/api/cron/weekly-report route", () => {
     await expect(response.json()).resolves.toEqual({
       success: true,
       skipped: true,
-      message: "Laporan mingguan sebelumnya masih dibuat.",
+      message: "Previous weekly report still running.",
     });
     expect(mockCount).not.toHaveBeenCalled();
     expect(mockSendMail).not.toHaveBeenCalled();
