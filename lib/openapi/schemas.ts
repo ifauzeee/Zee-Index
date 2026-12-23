@@ -4,6 +4,7 @@ import {
 } from "@asteasolutions/zod-to-openapi";
 import { z } from "zod";
 import { appConfigSchema } from "@/lib/app-config.shared";
+import { driveIdSchema } from "@/lib/drive/ids";
 
 extendZodWithOpenApi(z);
 
@@ -28,7 +29,7 @@ export const ZeeFileSchema = z.object({
   modifiedTime: z.string(),
   createdTime: z.string().optional(),
   isFolder: z.boolean(),
-  source: z.enum(["google-drive", "local", "s3", "webdav"]),
+  source: z.enum(["google-drive", "local", "s3", "webdav", "dropbox"]),
   thumbnailLink: z.string().optional(),
   hasThumbnail: z.boolean(),
   webViewLink: z.string().optional(),
@@ -56,6 +57,7 @@ export const ZeeFileSchema = z.object({
     })
     .optional(),
   md5Checksum: z.string().optional(),
+  sharedWithMeTime: z.string().optional(),
   shortcutDetails: z
     .object({ targetId: z.string(), targetMimeType: z.string() })
     .optional(),
@@ -90,7 +92,13 @@ export const HealthResponseSchema = z.object({
 
 export const ErrorResponseSchema = z.object({
   error: z.string(),
-  details: z.string().optional(),
+  code: z.string().optional().openapi({
+    description: "Stable identifier of the error, when it has one.",
+    example: "SHARE_NOT_FOUND",
+  }),
+  details: z.array(z.any()).optional().openapi({
+    description: "Zod issues of a request that failed validation.",
+  }),
 });
 
 export const PaginatedFilesSchema = z.object({
@@ -101,27 +109,16 @@ export const PaginatedFilesSchema = z.object({
 export const FilesQuerySchema = z.object({
   folderId: z.string().optional(),
   pageToken: z.string().optional(),
-  pageSize: z.coerce.number().optional(),
-  shareToken: z.string().optional(),
-});
-
-export const ShareCreateBodySchema = z.object({
-  path: z.string().min(1),
-  itemName: z.string().min(1),
-  type: z.enum(["timed", "session"]),
-  expiresIn: z.string().optional(),
-  loginRequired: z.boolean().optional(),
-  preventDownload: z.boolean().optional(),
-  directDownload: z.boolean().optional(),
-  hasWatermark: z.boolean().optional(),
-  watermarkText: z.string().optional(),
-  maxUses: z.number().optional(),
-  items: z.array(ZeeFileSchema).optional(),
+  share_token: z.string().optional(),
+  refresh: z.enum(["true"]).optional().openapi({
+    description: "Skip the cache. Editors and admins only.",
+  }),
 });
 
 export const ShareCreateResponseSchema = z.object({
   shareableUrl: z.string(),
   token: z.string(),
+  jti: z.string(),
   newShareLink: ShareLinkSchema,
 });
 
@@ -130,18 +127,20 @@ export const DeleteBodySchema = z.object({
 });
 
 export const RenameBodySchema = z.object({
-  fileId: z.string().min(1),
+  fileId: driveIdSchema,
   newName: z.string().min(1),
 });
 
 export const MoveBodySchema = z.object({
-  fileId: z.string().min(1),
-  targetFolderId: z.string().min(1),
+  fileId: driveIdSchema,
+  currentParentId: driveIdSchema,
+  newParentId: driveIdSchema,
 });
 
 export const CopyBodySchema = z.object({
-  fileId: z.string().min(1),
-  targetFolderId: z.string().min(1),
+  fileId: driveIdSchema,
+  destinationId: driveIdSchema.optional(),
+  newName: z.string().optional(),
 });
 
 export const TwoFactorGenerateResponseSchema = z.object({
@@ -155,12 +154,11 @@ export const TwoFactorVerifyBodySchema = z.object({
 });
 
 export const TwoFactorVerifyLoginBodySchema = z.object({
-  email: z.string().email(),
   token: z.string().min(1),
 });
 
 export const TwoFactorStatusResponseSchema = z.object({
-  enabled: z.boolean(),
+  isEnabled: z.boolean(),
 });
 
 export const TwoFactorDisableBodySchema = z.object({
@@ -182,19 +180,19 @@ export const FileUploadQuerySchema = z.object({
 });
 
 export const FileUpdateBodySchema = z.object({
-  fileId: z.string().min(1),
+  fileId: driveIdSchema,
   newContent: z.string(),
 });
 
 export const BulkDeleteBodySchema = z.object({
-  fileIds: z.array(z.string().min(1)),
+  fileIds: z.array(driveIdSchema).min(1),
   parentId: z.string().min(1),
 });
 
 export const BulkMoveBodySchema = z.object({
-  fileIds: z.array(z.string().min(1)),
-  currentParentId: z.string().min(1),
-  newParentId: z.string().min(1),
+  fileIds: z.array(driveIdSchema).min(1),
+  currentParentId: driveIdSchema,
+  newParentId: driveIdSchema,
 });
 
 export const CreateFolderBodySchema = z.object({

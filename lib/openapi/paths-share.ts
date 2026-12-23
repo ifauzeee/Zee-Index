@@ -1,8 +1,15 @@
 import { z } from "zod";
 import {
+  shareCreateRequestSchema,
+  shareDeleteRequestSchema,
+  shareMaxUsesSchema,
+  shareRevokeRequestSchema,
+  shareTokenRequestSchema,
+  watermarkTextSchema,
+} from "@/lib/link-payloads";
+import {
   registry,
   ErrorResponseSchema,
-  ShareCreateBodySchema,
   ShareCreateResponseSchema,
   ShareLinkListResponseSchema,
   ShareLinkSchema,
@@ -39,7 +46,7 @@ registry.registerPath({
     "Creates a new timed or session share link for a file or collection of files. Admin only.",
   request: {
     body: {
-      content: { "application/json": { schema: ShareCreateBodySchema } },
+      content: { "application/json": { schema: shareCreateRequestSchema } },
     },
   },
   responses: {
@@ -77,10 +84,10 @@ registry.registerPath({
         "application/json": {
           schema: z.object({
             loginRequired: z.boolean().optional(),
-            maxUses: z.number().nullable().optional(),
+            maxUses: shareMaxUsesSchema.nullable().optional(),
             preventDownload: z.boolean().optional(),
             hasWatermark: z.boolean().optional(),
-            watermarkText: z.string().nullable().optional(),
+            watermarkText: watermarkTextSchema.nullable().optional(),
             expiresAt: z.string().datetime().optional(),
           }),
         },
@@ -121,10 +128,7 @@ registry.registerPath({
     body: {
       content: {
         "application/json": {
-          schema: z.object({
-            id: z.string().min(1),
-            jti: z.string().min(1),
-          }),
+          schema: shareDeleteRequestSchema,
         },
       },
     },
@@ -155,9 +159,7 @@ registry.registerPath({
     body: {
       content: {
         "application/json": {
-          schema: z.object({
-            jti: z.string().min(1),
-          }),
+          schema: shareRevokeRequestSchema,
         },
       },
     },
@@ -189,7 +191,7 @@ registry.registerPath({
     body: {
       content: {
         "application/json": {
-          schema: z.object({ shareToken: z.string().min(1) }),
+          schema: shareTokenRequestSchema,
         },
       },
     },

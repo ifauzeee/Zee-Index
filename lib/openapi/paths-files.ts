@@ -25,7 +25,7 @@ registry.registerPath({
   tags: ["Files"],
   summary: "List files in a folder",
   description:
-    "Returns a paginated list of files and folders. Optionally accepts a shareToken for shared access.",
+    "Returns a paginated list of files and folders. `share_token` opens a shared folder.",
   request: {
     query: FilesQuerySchema,
   },
@@ -78,7 +78,8 @@ registry.registerPath({
   path: "/api/files/rename",
   tags: ["Files"],
   summary: "Rename a file",
-  description: "Renames a file or folder in the storage backend. Admin only.",
+  description:
+    "Renames a file or folder in the storage backend. Editor or Admin only.",
   request: {
     body: {
       content: { "application/json": { schema: RenameBodySchema } },
@@ -109,7 +110,7 @@ registry.registerPath({
   path: "/api/files/move",
   tags: ["Files"],
   summary: "Move a file",
-  description: "Moves a file to a different folder. Admin only.",
+  description: "Moves a file to a different folder. Editor or Admin only.",
   request: {
     body: {
       content: { "application/json": { schema: MoveBodySchema } },
@@ -175,9 +176,25 @@ registry.registerPath({
   tags: ["Files"],
   summary: "Upload a file",
   description:
-    "Uploads files via resumable upload (init + chunk phases). Editor or Admin only.",
+    "Two steps. `type=init` takes the JSON body below and returns `uploadUrl`. `type=chunk` takes that URL, a raw binary body and a `Content-Range` header, until the status is `completed`. Editor or Admin only.",
   request: {
     query: FileUploadQuerySchema,
+    body: {
+      required: false,
+      content: {
+        "application/json": {
+          schema: z.object({
+            name: z.string().min(1),
+            mimeType: z.string().min(1),
+            parentId: z.string().min(1),
+            size: z.number().nonnegative(),
+          }),
+        },
+        "application/octet-stream": {
+          schema: z.string().openapi({ format: "binary" }),
+        },
+      },
+    },
   },
   responses: {
     200: {
@@ -244,7 +261,19 @@ registry.registerPath({
   summary: "Update file media content",
   description:
     "Updates a file's binary content via multipart/form-data. Admin only.",
-  request: {},
+  request: {
+    body: {
+      content: {
+        "multipart/form-data": {
+          schema: z.object({
+            file: z.string().openapi({ format: "binary" }),
+            fileId: z.string(),
+            parentId: z.string().optional(),
+          }),
+        },
+      },
+    },
+  },
   responses: {
     200: {
       description: "Media updated successfully",
