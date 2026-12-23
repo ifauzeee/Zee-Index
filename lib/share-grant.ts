@@ -201,9 +201,10 @@ export async function recordShareView(
   viewerKey: string,
 ): Promise<ShareViewResult> {
   const dedupeKey = `share:viewed:${jti}:${viewerKey}`;
-  const seen = await kv.incr(dedupeKey);
-  if (seen !== 1) return "already_counted";
-  await kv.expire(dedupeKey, VIEW_DEDUPE_SECONDS);
+  // One atomic command, so the marker can never be left without a TTL.
+  if (!(await kv.acquireLock(dedupeKey, "1", VIEW_DEDUPE_SECONDS))) {
+    return "already_counted";
+  }
 
   const affected = await db.$executeRaw`
     UPDATE "ShareLink"

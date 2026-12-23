@@ -4,8 +4,7 @@ const mocks = vi.hoisted(() => ({
   jwtVerify: vi.fn(),
   kvGet: vi.fn(),
   kvSet: vi.fn(),
-  kvIncr: vi.fn(),
-  kvExpire: vi.fn(),
+  acquireLock: vi.fn(),
   findUnique: vi.fn(),
   update: vi.fn(),
   executeRaw: vi.fn(),
@@ -16,8 +15,7 @@ vi.mock("@/lib/kv", () => ({
   kv: {
     get: mocks.kvGet,
     set: mocks.kvSet,
-    incr: mocks.kvIncr,
-    expire: mocks.kvExpire,
+    acquireLock: mocks.acquireLock,
   },
 }));
 vi.mock("next/headers", () => ({ headers: async () => new Headers() }));
@@ -205,7 +203,7 @@ describe("recordShareView", () => {
   beforeEach(() => vi.clearAllMocks());
 
   it("counts a viewer once per window", async () => {
-    mocks.kvIncr.mockResolvedValueOnce(1).mockResolvedValueOnce(2);
+    mocks.acquireLock.mockResolvedValueOnce(true).mockResolvedValueOnce(false);
     mocks.executeRaw.mockResolvedValue(1);
 
     await recordShareView("jti-1", "203.0.113.9");
@@ -215,7 +213,7 @@ describe("recordShareView", () => {
   });
 
   it("refuses the view when the atomic increment finds the limit reached", async () => {
-    mocks.kvIncr.mockResolvedValue(1);
+    mocks.acquireLock.mockResolvedValue(true);
     mocks.executeRaw.mockResolvedValue(0);
 
     await expect(recordShareView("jti-1", "203.0.113.9")).resolves.toBe(
@@ -224,7 +222,7 @@ describe("recordShareView", () => {
   });
 
   it("does not touch the database for a viewer inside the dedupe window", async () => {
-    mocks.kvIncr.mockResolvedValue(2);
+    mocks.acquireLock.mockResolvedValue(false);
 
     await expect(recordShareView("jti-1", "203.0.113.9")).resolves.toBe(
       "already_counted",

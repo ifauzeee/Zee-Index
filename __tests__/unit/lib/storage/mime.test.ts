@@ -10,6 +10,9 @@ describe("storage mime helper", () => {
     expect(getMimeType("photo.JPG")).toBe("image/jpeg");
     expect(getMimeType("doc.pdf")).toBe("application/pdf");
     expect(getMimeType("movie.MP4")).toBe("video/mp4");
+    expect(getMimeType("movie.srt")).toBe("application/x-subrip");
+    expect(getMimeType("movie.vtt")).toBe("text/vtt");
+    expect(getMimeType("song.opus")).toBe("audio/ogg");
   });
 
   it("returns undefined for unknown extensions", async () => {
