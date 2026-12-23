@@ -20,6 +20,13 @@ export default function SearchResultsList() {
   const searchTerm = searchParams.get("q");
   const folderId = searchParams.get("folderId");
   const searchType = searchParams.get("searchType") || "name";
+  const filters = new URLSearchParams();
+  for (const name of ["mimeType", "modifiedTime", "minSize"]) {
+    const value = searchParams.get(name);
+    if (value && value !== "any") filters.set(name, value);
+  }
+  const filterQuery = filters.toString();
+  const hasCriteria = !!searchTerm || !!filterQuery;
   const { shareToken, addToast, currentFolderId } = useAppStore();
   const user = useUser();
   const t = useTranslations("SearchResultsList");
@@ -34,16 +41,16 @@ export default function SearchResultsList() {
       searchTerm,
       folderId,
       searchType,
+      filterQuery,
       shareToken,
     ],
     queryFn: async () => {
-      if (!searchTerm) return [];
-
       const isGlobalSearch = !folderId;
       const apiPath = isGlobalSearch ? "/api/search/global" : "/api/search";
 
       const url = new URL(apiPath, window.location.origin);
-      url.searchParams.append("q", searchTerm);
+      url.search = filterQuery;
+      if (searchTerm) url.searchParams.append("q", searchTerm);
       url.searchParams.append("searchType", searchType);
 
       if (!isGlobalSearch && folderId) {
@@ -62,7 +69,7 @@ export default function SearchResultsList() {
       }
       return data.files as DriveFile[];
     },
-    enabled: !!searchTerm,
+    enabled: hasCriteria,
     staleTime: 60 * 1000,
     retry: 1,
   });

@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React, { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useSession } from "next-auth/react";
 import Loading from "@/components/common/Loading";
@@ -20,24 +20,34 @@ interface LogEntry extends ActivityDetails {
 export default function ActivityLogPage() {
   const t = useTranslations("AdminActivityLogPage");
   const [logs, setLogs] = useState<LogEntry[]>([]);
+  const [hasMore, setHasMore] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
+  const [isLoadingMore, setIsLoadingMore] = useState(false);
+  const [hasError, setHasError] = useState(false);
   const { status, data: session } = useSession();
   const router = useRouter();
 
-  useEffect(() => {
-    if (status === "authenticated") {
-      fetch("/api/admin/logs")
-        .then((res) => res.json())
-        .then((data) => {
-          setLogs(data);
-          setIsLoading(false);
-        })
-        .catch((err) => {
-          logger.error({ err }, "[LogsPage] Failed to load logs");
-          setIsLoading(false);
-        });
+  const loadLogs = useCallback(async (offset: number) => {
+    setIsLoadingMore(true);
+    setHasError(false);
+    try {
+      const res = await fetch(`/api/admin/logs?offset=${offset}`);
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const data = (await res.json()) as { logs: LogEntry[]; hasMore: boolean };
+      setLogs((prev) => (offset === 0 ? data.logs : [...prev, ...data.logs]));
+      setHasMore(data.hasMore);
+    } catch (err) {
+      logger.error({ err }, "[LogsPage] Failed to load logs");
+      setHasError(true);
+    } finally {
+      setIsLoading(false);
+      setIsLoadingMore(false);
     }
-  }, [status]);
+  }, []);
+
+  useEffect(() => {
+    if (status === "authenticated") void loadLogs(0);
+  }, [status, loadLogs]);
 
   if (status === "loading" || isLoading) {
     return <Loading />;
@@ -125,7 +135,23 @@ export default function ActivityLogPage() {
             </tbody>
           </table>
         </div>
-        {logs.length === 0 && (
+        {hasError && (
+          <p role="alert" className="text-center py-6 text-red-500">
+            {t("loadError")}
+          </p>
+        )}
+        {(hasMore || hasError) && (
+          <div className="flex justify-center py-4">
+            <button
+              onClick={() => loadLogs(logs.length)}
+              disabled={isLoadingMore}
+              className="px-4 py-2 border rounded-lg text-sm font-medium hover:bg-accent transition-colors disabled:opacity-50"
+            >
+              {t("loadMore")}
+            </button>
+          </div>
+        )}
+        {logs.length === 0 && !hasError && (
           <p className="text-center py-12 text-muted-foreground">
             {t("empty")}
           </p>

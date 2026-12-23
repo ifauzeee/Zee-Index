@@ -10,6 +10,8 @@ import { notFound } from "next/navigation";
 import NextTopLoader from "nextjs-toploader";
 import { headers } from "next/headers";
 import { isLocale } from "@/lib/i18n-config";
+import { DEFAULT_APP_CONFIG, getPublicAppConfig } from "@/lib/app-config";
+import { logger } from "@/lib/logger";
 
 export const preferredRegion = "sin1";
 
@@ -21,7 +23,7 @@ export const viewport: Viewport = {
   userScalable: false,
 };
 
-export const metadata: Metadata = {
+const baseMetadata: Metadata = {
   metadataBase: new URL(process.env.NEXTAUTH_URL || "http://localhost:3000"),
   title: {
     default: "Zee Index - Google Drive Index",
@@ -76,6 +78,20 @@ export const metadata: Metadata = {
     telephone: false,
   },
 };
+
+export async function generateMetadata(): Promise<Metadata> {
+  try {
+    const { appName } = await getPublicAppConfig();
+    if (appName === DEFAULT_APP_CONFIG.appName) return baseMetadata;
+    return {
+      ...baseMetadata,
+      title: { default: appName, template: `%s | ${appName}` },
+    };
+  } catch (err) {
+    logger.warn({ err }, "[Layout] App name unavailable, using the default");
+    return baseMetadata;
+  }
+}
 
 export default async function RootLayout({
   children,

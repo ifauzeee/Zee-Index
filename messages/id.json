@@ -398,10 +398,6 @@
     "expired": "Kadaluwarsa",
     "totalAdmin": "Total Admin",
     "statistics": "Statistik",
-    "livePerformance": "Monitor Trafik Real-time",
-    "downloadSpeed": "Kecepatan Unduh",
-    "uploadSpeed": "Kecepatan Unggah",
-    "liveMonitoring": "Monitor Langsung",
     "failed": "Gagal memuat data.",
     "todaysDownloads": "Unduhan Hari Ini",
     "topUser": "Pengguna Teratas (90 Hari)",
@@ -1077,6 +1073,8 @@
     "item": "Item:",
     "target": "Target:",
     "systemPublicLink": "Sistem / Tautan Publik",
+    "loadError": "Gagal memuat log aktivitas.",
+    "loadMore": "Muat lagi",
     "empty": "Belum ada aktivitas yang tercatat."
   },
   "RealTimeOverview": {

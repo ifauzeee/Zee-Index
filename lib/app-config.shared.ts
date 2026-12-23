@@ -36,6 +36,10 @@ export const publicAppConfigSchema = appConfigSchema.pick({
   disableGuestLogin: true,
   hideAuthor: true,
   localStorageAuthEnabled: true,
+  appName: true,
+  logoUrl: true,
+  faviconUrl: true,
+  primaryColor: true,
 });
 
 export type AppConfig = z.infer<typeof appConfigSchema>;

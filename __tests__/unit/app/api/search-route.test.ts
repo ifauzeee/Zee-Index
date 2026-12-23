@@ -307,12 +307,24 @@ describe("app/api/search route", () => {
     expect(response.status).toBe(400);
   });
 
-  it("filters by minSize", async () => {
-    const mockFetch = vi.fn().mockResolvedValue(createDriveResponse([]));
+  it("filters by minSize on the results, not in the Drive query", async () => {
+    const file = { name: "f", mimeType: "video/mp4" };
+    const mockFetch = vi.fn().mockResolvedValue(
+      createDriveResponse([
+        { ...file, id: "small", size: String(9 * 1024 * 1024) },
+        { ...file, id: "large", size: String(10 * 1024 * 1024) },
+        { ...file, id: "no-size" },
+      ]),
+    );
     vi.stubGlobal("fetch", mockFetch);
 
     const response = await GET(createRequest({ q: "large", minSize: "10" }));
-    expect(response.status).toBe(200);
+
+    const { files } = await response.json();
+    expect(files.map((f: { id: string }) => f.id)).toEqual(["large"]);
+    // Drive rejects queries that use an unknown term such as size.
+    const query = new URL(mockFetch.mock.calls[0][0]).searchParams.get("q");
+    expect(query).not.toContain("size");
   });
 
   it("filters out restricted files for non-admin users", async () => {

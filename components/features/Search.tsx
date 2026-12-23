@@ -17,6 +17,7 @@ import {
 } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import { useTranslations } from "next-intl";
+import { stripLocaleFromPathname } from "@/lib/i18n-config";
 
 interface SearchProps {
   onSearchClose?: () => void;
@@ -25,7 +26,8 @@ interface SearchProps {
 export default function Search({ onSearchClose }: SearchProps) {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const pathname = usePathname();
+  const isSearchPage =
+    stripLocaleFromPathname(usePathname()).startsWith("/search");
   const { currentFolderId } = useAppStore();
   const t = useTranslations("Search");
 
@@ -33,6 +35,7 @@ export default function Search({ onSearchClose }: SearchProps) {
   const [searchType, setSearchType] = useState<"name" | "fullText">("name");
   const [isGlobalSearch, setIsGlobalSearch] = useState(!currentFolderId);
   const inputRef = useRef<HTMLInputElement>(null);
+  const lastPushedQuery = useRef<string | null>(null);
   const [advancedOpen, setAdvancedOpen] = useState(false);
 
   const [mimeType, setMimeType] = useState("any");
@@ -66,6 +69,12 @@ export default function Search({ onSearchClose }: SearchProps) {
     });
   }, []);
 
+  const basePath =
+    !currentFolderId ||
+    currentFolderId === process.env.NEXT_PUBLIC_ROOT_FOLDER_ID
+      ? "/"
+      : `/folder/${currentFolderId}`;
+
   const isPendingSearch =
     searchTerm.trim() !== "" &&
     searchTerm.trim() !== (searchParams.get("q") || "");
@@ -86,18 +95,22 @@ export default function Search({ onSearchClose }: SearchProps) {
         params.set("modifiedTime", modifiedTime);
         if (minSize) params.set("minSize", minSize);
 
-        if (!isGlobalSearch && currentFolderId) {
-          params.set("folderId", currentFolderId);
+        // After a reload the store has no folder yet, but the URL still does.
+        const folderId = currentFolderId || searchParams.get("folderId");
+        if (!isGlobalSearch && folderId) {
+          params.set("folderId", folderId);
         }
 
+        // The box was just filled from this URL; do not push it again.
+        if (isSearchPage && params.toString() === searchParams.toString()) {
+          return;
+        }
+
+        lastPushedQuery.current = params.toString();
         router.push(`/search?${params.toString()}`);
         onSearchClose?.();
       } else {
-        const basePath =
-          currentFolderId === process.env.NEXT_PUBLIC_ROOT_FOLDER_ID
-            ? "/"
-            : `/folder/${currentFolderId}`;
-        if (pathname.startsWith("/search")) {
+        if (isSearchPage) {
           router.push(basePath);
         }
       }
@@ -108,7 +121,9 @@ export default function Search({ onSearchClose }: SearchProps) {
       isGlobalSearch,
       currentFolderId,
       onSearchClose,
-      pathname,
+      basePath,
+      isSearchPage,
+      searchParams,
       mimeType,
       modifiedTime,
       minSize,
@@ -119,7 +134,7 @@ export default function Search({ onSearchClose }: SearchProps) {
   useEffect(() => {
     const debounceTimer = setTimeout(() => {
       if (
-        !pathname.startsWith("/search") &&
+        !isSearchPage &&
         searchTerm.trim() === "" &&
         mimeType === "any" &&
         modifiedTime === "any" &&
@@ -132,31 +147,48 @@ export default function Search({ onSearchClose }: SearchProps) {
     }, 500);
 
     return () => clearTimeout(debounceTimer);
-  }, [searchTerm, mimeType, modifiedTime, minSize, pathname, performSearch]);
+  }, [
+    searchTerm,
+    mimeType,
+    modifiedTime,
+    minSize,
+    isSearchPage,
+    performSearch,
+  ]);
 
   useEffect(() => {
+    // Our own navigation has landed; the user may have typed more since.
+    if (searchParams.toString() === lastPushedQuery.current) {
+      lastPushedQuery.current = null;
+      return;
+    }
     const query = searchParams.get("q");
-    if (pathname.startsWith("/search")) {
+    if (isSearchPage) {
       setSearchTerm(query || "");
       setMimeType(searchParams.get("mimeType") || "any");
       setModifiedTime(searchParams.get("modifiedTime") || "any");
       setMinSize(searchParams.get("minSize") || "");
+      setSearchType(
+        searchParams.get("searchType") === "fullText" ? "fullText" : "name",
+      );
+      setIsGlobalSearch(!searchParams.get("folderId"));
     }
-  }, [searchParams, pathname]);
+  }, [searchParams, isSearchPage]);
 
   useEffect(() => {
-    if (!pathname.startsWith("/search")) {
+    if (!isSearchPage) {
+      lastPushedQuery.current = null;
       setSearchTerm("");
       setMimeType("any");
       setModifiedTime("any");
       setMinSize("");
       setAdvancedOpen(false);
     }
-  }, [pathname]);
+  }, [isSearchPage]);
 
   useEffect(() => {
-    setIsGlobalSearch(!currentFolderId);
-  }, [currentFolderId]);
+    if (!isSearchPage) setIsGlobalSearch(!currentFolderId);
+  }, [currentFolderId, isSearchPage]);
 
   const handleFormSubmit = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -170,10 +202,6 @@ export default function Search({ onSearchClose }: SearchProps) {
     setMinSize("");
     setAdvancedOpen(false);
     inputRef.current?.focus();
-    const basePath =
-      currentFolderId === process.env.NEXT_PUBLIC_ROOT_FOLDER_ID
-        ? "/"
-        : `/folder/${currentFolderId}`;
     router.push(basePath);
   };
 

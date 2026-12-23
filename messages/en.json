@@ -398,10 +398,6 @@
     "expired": "Expired",
     "totalAdmin": "Total Admin",
     "statistics": "Statistics",
-    "livePerformance": "Real-time Traffic Monitor",
-    "downloadSpeed": "Download Speed",
-    "uploadSpeed": "Upload Speed",
-    "liveMonitoring": "Live Monitoring",
     "failed": "Failed to load data.",
     "todaysDownloads": "Today's Downloads",
     "topUser": "Top User (90 Days)",
@@ -1077,6 +1073,8 @@
     "item": "Item:",
     "target": "Target:",
     "systemPublicLink": "System / Public Link",
+    "loadError": "Failed to load the activity log.",
+    "loadMore": "Load more",
     "empty": "No activity has been recorded yet."
   },
   "RealTimeOverview": {

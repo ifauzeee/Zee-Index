@@ -1,34 +1,27 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useQuery } from "@tanstack/react-query";
 import { Activity } from "lucide-react";
-import { useAppStore, NotificationItem } from "@/lib/store";
+import type { AnalyticsData } from "@/lib/analyticsTracker";
+import { useAppStore } from "@/lib/store";
 import { format } from "date-fns";
 import { motion, AnimatePresence } from "framer-motion";
 import { useTranslations } from "next-intl";
 
 export default function RealTimeOverview() {
   const t = useTranslations("RealTimeOverview");
-  const [activeUsers, setActiveUsers] = useState(1);
-  const [recentEvents, setRecentEvents] = useState<NotificationItem[]>([]);
   const { notifications } = useAppStore();
-
-  useEffect(() => {
-    const interval = setInterval(() => {
-      setActiveUsers((prev) => {
-        const change = Math.floor(Math.random() * 3) - 1;
-        const next = prev + change;
-        return next > 0 ? next : 1;
-      });
-    }, 5000);
-
-    return () => clearInterval(interval);
-  }, []);
-
-  useEffect(() => {
-    setRecentEvents(notifications.slice(0, 5));
-    if (notifications.length > 0) setActiveUsers((prev) => prev + 1);
-  }, [notifications]);
+  const recentEvents = notifications.slice(0, 5);
+  const { data: activeUsers } = useQuery({
+    queryKey: ["activeVisitors"],
+    queryFn: async () => {
+      const response = await fetch("/api/admin/analytics");
+      if (!response.ok) throw new Error(`HTTP ${response.status}`);
+      const data = (await response.json()) as AnalyticsData;
+      return data.overview.activeNow;
+    },
+    refetchInterval: 60_000,
+  });
 
   return (
     <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
@@ -41,7 +34,7 @@ export default function RealTimeOverview() {
           </div>
         </div>
         <div>
-          <div className="text-3xl font-bold">{activeUsers}</div>
+          <div className="text-3xl font-bold">{activeUsers ?? "-"}</div>
           <p className="text-xs text-muted-foreground mt-1">
             {t("currentlyOnline")}
           </p>

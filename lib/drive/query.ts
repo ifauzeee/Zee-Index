@@ -9,3 +9,17 @@
 export function escapeDriveQueryValue(value: string): string {
   return value.replace(/\\/g, "\\\\").replace(/'/g, "\\'");
 }
+
+/**
+ * Builds the `minSize` (in MB) filter. Drive queries have no size term, so it
+ * has to run on the results. Returns null when the value is invalid.
+ */
+export function createMinSizeFilter(
+  minSize: string | null,
+): ((file: { size?: string | null }) => boolean) | null {
+  if (!minSize) return () => true;
+  const megabytes = Number(minSize);
+  if (!Number.isFinite(megabytes) || megabytes < 0) return null;
+  const bytes = megabytes * 1024 * 1024;
+  return (file) => Number(file.size ?? 0) >= bytes;
+}
