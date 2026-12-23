@@ -21,16 +21,14 @@ let total;
 try {
   total = sumJs(DIR);
 } catch {
-  console.error("❌ .next/static not found — run `pnpm build` first.");
+  console.error(".next/static not found — run `pnpm build` first.");
   process.exit(1);
 }
 
 const mb = total / 1024 / 1024;
-console.log(`📦 static JS total: ${mb.toFixed(2)} MB (budget ${BUDGET_MB} MB)`);
+console.log(`static JS total: ${mb.toFixed(2)} MB (budget ${BUDGET_MB} MB)`);
 if (mb > BUDGET_MB) {
-  console.error(
-    `❌ Bundle budget exceeded by ${(mb - BUDGET_MB).toFixed(2)} MB.`,
-  );
+  console.error(`Bundle budget exceeded by ${(mb - BUDGET_MB).toFixed(2)} MB.`);
   process.exit(1);
 }
-console.log("✅ Bundle budget OK");
+console.log("Bundle budget OK");

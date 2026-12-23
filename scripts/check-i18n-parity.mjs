@@ -47,12 +47,12 @@ for (const other of others) {
 }
 
 if (issues.length > 0) {
-  console.error(`❌ i18n key parity mismatch:\n  - ${issues.join("\n  - ")}`);
+  console.error(`i18n key parity mismatch:\n  - ${issues.join("\n  - ")}`);
   process.exit(1);
 }
 
 console.log(
-  `✅ i18n key parity: ${ref.locale}/${others
+  `i18n key parity: ${ref.locale}/${others
     .map((o) => o.locale)
     .join("/")} all match (${ref.keys.length} keys)`,
 );
