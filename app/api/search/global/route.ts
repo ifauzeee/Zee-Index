@@ -14,48 +14,15 @@ import { searchIndexedFiles } from "@/lib/search-index";
 
 import { getErrorMessage } from "@/lib/errors";
 import { stripHtmlTags } from "@/lib/sanitize";
-import { createMinSizeFilter } from "@/lib/drive/query";
+import {
+  createMinSizeFilter,
+  getDateQuery,
+  getMimeQuery,
+} from "@/lib/drive/query";
 import { getSearchCacheVersion } from "@/lib/cache";
 import { kv } from "@/lib/kv";
 
 const DRIVE_RESULTS_TTL_SECONDS = 60;
-const getMimeQuery = (mimeType?: string | null) => {
-  switch (mimeType) {
-    case "image":
-      return " and mimeType contains 'image/'";
-    case "video":
-      return " and mimeType contains 'video/'";
-    case "audio":
-      return " and mimeType contains 'audio/'";
-    case "pdf":
-      return " and mimeType = 'application/pdf'";
-    case "folder":
-      return " and mimeType = 'application/vnd.google-apps.folder'";
-    default:
-      return "";
-  }
-};
-
-const getDateQuery = (modifiedTime?: string | null) => {
-  const now = new Date();
-  let dateString = "";
-
-  if (modifiedTime === "today") {
-    dateString = new Date(now.setHours(0, 0, 0, 0)).toISOString();
-  } else if (modifiedTime === "week") {
-    const lastWeek = new Date(now.setDate(now.getDate() - 7));
-    dateString = new Date(lastWeek.setHours(0, 0, 0, 0)).toISOString();
-  } else if (modifiedTime === "month") {
-    const lastMonth = new Date(now.setMonth(now.getMonth() - 1));
-    dateString = new Date(lastMonth.setHours(0, 0, 0, 0)).toISOString();
-  }
-
-  if (dateString) {
-    return ` and modifiedTime > '${dateString}'`;
-  }
-  return "";
-};
-
 export const dynamic = "force-dynamic";
 
 export const GET = createPublicRoute(

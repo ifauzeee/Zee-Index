@@ -12,11 +12,14 @@ import {
 } from "recharts";
 import { useTranslations } from "next-intl";
 
-interface VisitorsTrendChartProps {
-  data: { date: string; views: number; visitors: number }[];
+interface VisitsChartProps {
+  data: { hour?: string; date?: string; views: number; visitors: number }[];
+  xKey: "hour" | "date";
+  /** Labels skipped between two shown on the x axis. */
+  labelGap: number;
 }
 
-interface VisitorsTrendTooltipPayload {
+interface VisitsTooltipPayload {
   value?: number;
 }
 
@@ -26,7 +29,7 @@ const CustomTooltip = ({
   label,
 }: {
   active?: boolean;
-  payload?: VisitorsTrendTooltipPayload[];
+  payload?: VisitsTooltipPayload[];
   label?: string;
 }) => {
   const t = useTranslations("Charts");
@@ -63,7 +66,7 @@ const CustomTooltip = ({
   return null;
 };
 
-const VisitorsTrendChart: React.FC<VisitorsTrendChartProps> = ({ data }) => {
+const VisitsChart: React.FC<VisitsChartProps> = ({ data, xKey, labelGap }) => {
   return (
     <ResponsiveContainer width="100%" height={300}>
       <AreaChart
@@ -71,17 +74,11 @@ const VisitorsTrendChart: React.FC<VisitorsTrendChartProps> = ({ data }) => {
         margin={{ top: 10, right: 10, left: -20, bottom: 0 }}
       >
         <defs>
-          <linearGradient id="trendViewsGradient" x1="0" y1="0" x2="0" y2="1">
+          <linearGradient id={`views-${xKey}`} x1="0" y1="0" x2="0" y2="1">
             <stop offset="5%" stopColor="var(--chart-1)" stopOpacity={0.3} />
             <stop offset="95%" stopColor="var(--chart-1)" stopOpacity={0} />
           </linearGradient>
-          <linearGradient
-            id="trendVisitorsGradient"
-            x1="0"
-            y1="0"
-            x2="0"
-            y2="1"
-          >
+          <linearGradient id={`visitors-${xKey}`} x1="0" y1="0" x2="0" y2="1">
             <stop offset="5%" stopColor="var(--chart-2)" stopOpacity={0.3} />
             <stop offset="95%" stopColor="var(--chart-2)" stopOpacity={0} />
           </linearGradient>
@@ -92,12 +89,12 @@ const VisitorsTrendChart: React.FC<VisitorsTrendChartProps> = ({ data }) => {
           vertical={false}
         />
         <XAxis
-          dataKey="date"
+          dataKey={xKey}
           stroke="hsl(var(--muted-foreground))"
-          fontSize={10}
+          fontSize={11}
           tickLine={false}
           axisLine={false}
-          interval={4}
+          interval={labelGap}
         />
         <YAxis
           stroke="hsl(var(--muted-foreground))"
@@ -111,14 +108,14 @@ const VisitorsTrendChart: React.FC<VisitorsTrendChartProps> = ({ data }) => {
           type="monotone"
           dataKey="views"
           stroke="var(--chart-1)"
-          fill="url(#trendViewsGradient)"
+          fill={`url(#views-${xKey})`}
           strokeWidth={2}
         />
         <Area
           type="monotone"
           dataKey="visitors"
           stroke="var(--chart-2)"
-          fill="url(#trendVisitorsGradient)"
+          fill={`url(#visitors-${xKey})`}
           strokeWidth={2}
         />
       </AreaChart>
@@ -126,4 +123,4 @@ const VisitorsTrendChart: React.FC<VisitorsTrendChartProps> = ({ data }) => {
   );
 };
 
-export default VisitorsTrendChart;
+export default VisitsChart;

@@ -1,5 +1,6 @@
 "use server";
 
+import { mapInBatches } from "@/lib/batch";
 import { getVerifiedSession } from "@/lib/verified-session";
 import { db } from "@/lib/db";
 import { durableDb } from "@/lib/durable-data";
@@ -11,21 +12,6 @@ import { getViewerRestriction } from "@/lib/viewer-access";
 const FAVORITES_MAX_ITEMS = 200;
 const FAVORITES_BATCH_SIZE = 10;
 const FILE_ID_RE = /^[A-Za-z0-9_-]{1,128}$/;
-
-/** Process items in sequential batches with concurrent execution per batch. */
-async function batchDriveFetch<T>(
-  items: string[],
-  batchSize: number,
-  fn: (id: string) => Promise<T>,
-): Promise<T[]> {
-  const results: T[] = [];
-  for (let i = 0; i < items.length; i += batchSize) {
-    const batch = items.slice(i, i + batchSize);
-    const batchResults = await Promise.all(batch.map(fn));
-    results.push(...batchResults);
-  }
-  return results;
-}
 
 export async function getFavorites() {
   const t = await getTranslations("ServerActions");
@@ -52,7 +38,7 @@ export async function getFavorites() {
   const isRestricted = await getViewerRestriction(session);
   const [results, allProtectedFolders, isPrivFolder] = await Promise.all([
     // Fetch file details in concurrent batches to avoid rate-limit spikes
-    batchDriveFetch(favoriteIds, FAVORITES_BATCH_SIZE, async (id) => {
+    mapInBatches(favoriteIds, FAVORITES_BATCH_SIZE, async (id) => {
       const detail = await getFileDetailsFromDrive(id);
       if (!detail) {
         await db.favorite.deleteMany({ where: { email, fileId: id } });

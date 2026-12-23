@@ -7,6 +7,7 @@ import { useAppStore } from "@/lib/store";
 import Loading from "@/components/common/Loading";
 import FileList from "@/components/file-browser/FileList";
 import type { DriveFile } from "@/lib/drive";
+import { getItemHref } from "@/lib/file-location";
 import { motion } from "framer-motion";
 import React from "react";
 import EmptyState from "@/components/file-browser/EmptyState";
@@ -78,27 +79,17 @@ export default function SearchResultsList() {
     retry: 1,
   });
 
-  const createSlug = (name: string) =>
-    encodeURIComponent(name.replace(/\s+/g, "-").toLowerCase());
-
   const isAdmin = user?.role === "ADMIN" && !user?.isGuest;
 
   const handleItemClick = useCallback(
     (file: DriveFile) => {
-      let destinationUrl = "";
-      const parentFolder = file.parents?.[0] || currentFolderId;
-
-      if (file.isFolder) {
-        destinationUrl = `/folder/${encodeURIComponent(file.id)}`;
-      } else if (parentFolder) {
-        destinationUrl = `/folder/${encodeURIComponent(parentFolder)}/file/${encodeURIComponent(file.id)}/${createSlug(
-          file.name,
-        )}`;
-      } else {
-        addToast({
-          message: t("locationError"),
-          type: "error",
-        });
+      let destinationUrl =
+        getItemHref(file) ??
+        (currentFolderId
+          ? getItemHref({ ...file, parents: [currentFolderId] })
+          : null);
+      if (!destinationUrl) {
+        addToast({ message: t("locationError"), type: "error" });
         return;
       }
 

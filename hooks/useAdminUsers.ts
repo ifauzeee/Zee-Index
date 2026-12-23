@@ -16,25 +16,27 @@ const fetchEmails = async (
   return [...emails].sort();
 };
 
-export function useAdminEmailsQuery() {
+type Role = "admin" | "editor";
+
+const ROLES = {
+  admin: { path: "/api/admin/users", queryKey: ["adminEmails"] },
+  editor: { path: "/api/admin/editors", queryKey: ["editorEmails"] },
+};
+
+function useRoleEmailsQuery(role: Role) {
+  const { path, queryKey } = ROLES[role];
   return useQuery<string[]>({
-    queryKey: ["adminEmails"],
-    queryFn: () =>
-      fetchEmails("/api/admin/users", "Failed to fetch admin list"),
+    queryKey,
+    queryFn: () => fetchEmails(path, `Failed to fetch ${role} list`),
     staleTime: 10_000,
   });
 }
 
-export function useEditorEmailsQuery() {
-  return useQuery<string[]>({
-    queryKey: ["editorEmails"],
-    queryFn: () =>
-      fetchEmails("/api/admin/editors", "Failed to fetch editor list"),
-    staleTime: 10_000,
-  });
-}
+export const useAdminEmailsQuery = () => useRoleEmailsQuery("admin");
+export const useEditorEmailsQuery = () => useRoleEmailsQuery("editor");
 
-export function useAdminEmailMutation() {
+function useRoleEmailMutation(role: Role) {
+  const { path, queryKey } = ROLES[role];
   const t = useTranslations("AdminPage");
   const apiError = useApiError();
   const queryClient = useQueryClient();
@@ -48,7 +50,7 @@ export function useAdminEmailMutation() {
       email: string;
       action: "add" | "remove";
     }) => {
-      const response = await fetch("/api/admin/users", {
+      const response = await fetch(path, {
         method: action === "add" ? "POST" : "DELETE",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ email }),
@@ -58,16 +60,16 @@ export function useAdminEmailMutation() {
         throw new Error(
           apiError(
             result,
-            action === "add" ? t("adminAddFailed") : t("adminRemoveFailed"),
+            action === "add" ? t(`${role}AddFailed`) : t(`${role}RemoveFailed`),
           ),
         );
-      queryClient.invalidateQueries({ queryKey: ["adminEmails"] });
+      queryClient.invalidateQueries({ queryKey });
       return result;
     },
     onMutate: async ({ email, action }) => {
-      await queryClient.cancelQueries({ queryKey: ["adminEmails"] });
-      const previous = queryClient.getQueryData<string[]>(["adminEmails"]);
-      queryClient.setQueryData<string[]>(["adminEmails"], (old = []) =>
+      await queryClient.cancelQueries({ queryKey });
+      const previous = queryClient.getQueryData<string[]>(queryKey);
+      queryClient.setQueryData<string[]>(queryKey, (old = []) =>
         action === "add"
           ? [...new Set([...old, email])].sort()
           : old.filter((e) => e !== email),
@@ -76,16 +78,16 @@ export function useAdminEmailMutation() {
     },
     onSuccess: (_result, { action }) => {
       addToast({
-        message: action === "add" ? t("adminAdded") : t("adminRemoved"),
+        message: action === "add" ? t(`${role}Added`) : t(`${role}Removed`),
         type: "success",
       });
     },
     onError: (error, { action }, context) => {
-      queryClient.setQueryData(["adminEmails"], context?.previous);
+      queryClient.setQueryData(queryKey, context?.previous);
       addToast({
         message: getErrorMessage(
           error,
-          action === "add" ? t("adminAddFailed") : t("adminRemoveFailed"),
+          action === "add" ? t(`${role}AddFailed`) : t(`${role}RemoveFailed`),
         ),
         type: "error",
       });
@@ -93,61 +95,5 @@ export function useAdminEmailMutation() {
   });
 }
 
-export function useEditorEmailMutation() {
-  const t = useTranslations("AdminPage");
-  const apiError = useApiError();
-  const queryClient = useQueryClient();
-  const addToast = useAppStore((state) => state.addToast);
-
-  return useMutation({
-    mutationFn: async ({
-      email,
-      action,
-    }: {
-      email: string;
-      action: "add" | "remove";
-    }) => {
-      const response = await fetch("/api/admin/editors", {
-        method: action === "add" ? "POST" : "DELETE",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email }),
-      });
-      const result = await response.json();
-      if (!response.ok)
-        throw new Error(
-          apiError(
-            result,
-            action === "add" ? t("editorAddFailed") : t("editorRemoveFailed"),
-          ),
-        );
-      queryClient.invalidateQueries({ queryKey: ["editorEmails"] });
-      return result;
-    },
-    onMutate: async ({ email, action }) => {
-      await queryClient.cancelQueries({ queryKey: ["editorEmails"] });
-      const previous = queryClient.getQueryData<string[]>(["editorEmails"]);
-      queryClient.setQueryData<string[]>(["editorEmails"], (old = []) =>
-        action === "add"
-          ? [...new Set([...old, email])].sort()
-          : old.filter((e) => e !== email),
-      );
-      return { previous };
-    },
-    onSuccess: (_result, { action }) => {
-      addToast({
-        message: action === "add" ? t("editorAdded") : t("editorRemoved"),
-        type: "success",
-      });
-    },
-    onError: (error, { action }, context) => {
-      queryClient.setQueryData(["editorEmails"], context?.previous);
-      addToast({
-        message: getErrorMessage(
-          error,
-          action === "add" ? t("editorAddFailed") : t("editorRemoveFailed"),
-        ),
-        type: "error",
-      });
-    },
-  });
-}
+export const useAdminEmailMutation = () => useRoleEmailMutation("admin");
+export const useEditorEmailMutation = () => useRoleEmailMutation("editor");

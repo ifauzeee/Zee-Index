@@ -24,16 +24,13 @@ import type {
 } from "@/components/file-browser/views/types";
 import { useShareExpiryRedirect } from "@/hooks/useShareExpiryRedirect";
 import { logger } from "@/lib/logger";
+import { getItemHref } from "@/lib/file-location";
 
 export interface FileBrowserProps {
   initialFolderId?: string;
   initialFolderPath?: { id: string; name: string }[];
   initialFiles?: DriveFile[];
   initialNextPageToken?: string | null;
-}
-
-function createSlug(name: string) {
-  return encodeURIComponent(name.replace(/\s+/g, "-").toLowerCase());
 }
 
 export function useFileBrowserController({
@@ -265,14 +262,7 @@ export function useFileBrowserController({
       return;
     }
 
-    let destinationUrl = "";
-    if (file.isFolder) {
-      destinationUrl = `/folder/${encodeURIComponent(file.id)}`;
-    } else {
-      destinationUrl = `/folder/${encodeURIComponent(currentFolderId!)}/file/${encodeURIComponent(file.id)}/${createSlug(
-        file.name,
-      )}`;
-    }
+    let destinationUrl = getItemHref({ ...file, parents: [currentFolderId!] })!;
 
     if (shareToken) {
       destinationUrl += `?share_token=${shareToken}`;
@@ -348,9 +338,10 @@ export function useFileBrowserController({
         return;
       }
 
-      let destinationUrl = `/folder/${encodeURIComponent(currentFolderId!)}/file/${encodeURIComponent(file.id)}/${createSlug(
-        file.name,
-      )}`;
+      let destinationUrl = getItemHref({
+        ...file,
+        parents: [currentFolderId!],
+      })!;
       if (shareToken) {
         destinationUrl += `?share_token=${shareToken}`;
       }
@@ -485,7 +476,7 @@ export function useFileBrowserController({
           hasThumbnail: false,
           webViewLink: "",
           trashed: false,
-          source: currentFolderId?.startsWith("local://")
+          source: currentFolderId?.startsWith("local-storage:")
             ? "local"
             : "google-drive",
         }),
