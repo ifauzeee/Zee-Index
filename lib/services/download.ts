@@ -15,6 +15,7 @@ import { isContinuationRange } from "@/lib/storage/byte-range";
 import { isDriveId } from "@/lib/drive/ids";
 import { checkRateLimit } from "@/lib/ratelimit";
 import { isAccessRestricted } from "@/lib/securityUtils";
+import { isStreamTokenFor } from "@/lib/unlock-tokens";
 import type { DriveFile } from "@/lib/drive";
 import {
   EXPORT_TYPE_MAP,
@@ -124,13 +125,17 @@ export async function validateDownloadRequest(request: NextRequest): Promise<{
       // (browsers send `Sec-Fetch-Dest` for <video>/<audio>/<img>/<object>),
       // but must deny every other consumer: curl/scripts (no header at all),
       // fetch()/XHR (`empty`), or a plain document navigation (`document`).
+      // The exception is our own PDF viewer, which can only fetch().
       const secFetchDest = request.headers.get("sec-fetch-dest");
       const inlinePlayback =
         secFetchDest === "video" ||
         secFetchDest === "audio" ||
         secFetchDest === "img" ||
         secFetchDest === "object" ||
-        secFetchDest === "embed";
+        secFetchDest === "embed" ||
+        (secFetchDest === "empty" &&
+          request.headers.get("sec-fetch-site") === "same-origin" &&
+          searchParams.get("preview") === "1");
       if (!inlinePlayback) {
         return {
           context: createEmptyDownloadContext(),
@@ -181,6 +186,15 @@ export async function validateDownloadRequest(request: NextRequest): Promise<{
       };
     }
     context.fileId = normalizedFileId;
+  }
+
+  const streamToken = searchParams.get("stream_token");
+  if (
+    streamToken &&
+    !shareRecord &&
+    (await isStreamTokenFor(streamToken, context.fileId))
+  ) {
+    return { context, session };
   }
 
   let localTokens: string[] = [];

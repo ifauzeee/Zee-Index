@@ -698,7 +698,8 @@
     "confirmSettings": "Confirm all settings before generating the public link.",
     "cancel": "Cancel",
     "creating": "Creating...",
-    "expiresIn": "Expires in"
+    "expiresIn": "Expires in",
+    "copyManually": "The link was created, but the browser would not copy it. Copy it here:"
   },
   "NotificationCenter": {
     "title": "Notifications",
@@ -846,7 +847,9 @@
     "officeUnavailableTitle": "Office preview unavailable",
     "officeUnavailableDesc": "Office files from a local or private URL cannot be opened by the external viewer.",
     "officeViewerTitle": "Office viewer",
-    "openFile": "Open file"
+    "openFile": "Open file",
+    "loadFailed": "This file could not be loaded.",
+    "truncated": "Only the first 2 MB are shown. Download the file to see all of it."
   },
   "FileCard": {
     "info": "Info",
@@ -980,7 +983,9 @@
     "lastPosition": "Last position: {time}",
     "reconnect": "Reconnect",
     "googleDrivePlayer": "Google Drive Player",
-    "confidentialView": "Confidential View"
+    "confidentialView": "Confidential View",
+    "streamUrlCopied": "Stream URL copied. It works for 6 hours.",
+    "streamLinkFailed": "Could not create or copy the stream link."
   },
   "AnalyticsDashboard": {
     "title": "Analytics Dashboard",
@@ -1037,7 +1042,9 @@
     "configTitle": "Setup Required",
     "defaultMessage": "The Google Drive connection was lost. Please configure it again to continue.",
     "openSetup": "Open Setup Page",
-    "tryAgain": "Try Again"
+    "tryAgain": "Try Again",
+    "visitorTitle": "Temporarily Unavailable",
+    "visitorMessage": "These files cannot be reached right now. Please try again later."
   },
   "MainError": {
     "title": "Failed to Load Content",
@@ -1247,7 +1254,8 @@
     "rotate": "Rotate",
     "download": "Download",
     "preparingDocument": "Preparing document...",
-    "resetZoom": "Reset Zoom"
+    "resetZoom": "Reset Zoom",
+    "loadFailed": "This PDF could not be opened."
   },
   "GlobalAudioPlayer": {
     "queue": "Play Queue ({count})",

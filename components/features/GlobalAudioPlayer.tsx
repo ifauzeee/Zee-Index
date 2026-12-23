@@ -45,15 +45,16 @@ export default function GlobalAudioPlayer() {
   }, []);
 
   useEffect(() => {
+    // The new `src` already resets the element: calling load() here as well
+    // would send the track back to 0:00 on every pause.
     if (!audioRef.current) return;
 
-    audioRef.current.load();
     if (isAudioPlaying) {
       audioRef.current.play().catch(() => {});
     } else {
       audioRef.current.pause();
     }
-  }, [activeAudioFile, isAudioPlaying]);
+  }, [activeAudioFile?.id, isAudioPlaying]);
 
   const handleTimeUpdate = () => {
     if (audioRef.current) {

@@ -45,6 +45,41 @@ registry.registerPath({
 });
 
 registry.registerPath({
+  method: "get",
+  path: "/api/download/link",
+  tags: ["Download"],
+  summary: "Create a stream link",
+  description:
+    "Returns a link to one file that works without cookies for 6 hours, for external players.",
+  request: {
+    query: z.object({
+      fileId: z.string(),
+      access_token: z.string().optional(),
+    }),
+  },
+  responses: {
+    200: {
+      description: "Stream link",
+      content: {
+        "application/json": { schema: z.object({ url: z.string() }) },
+      },
+    },
+    400: {
+      description: "Missing or invalid fileId, or a token that cannot be used",
+      content: { "application/json": { schema: ErrorResponseSchema } },
+    },
+    401: {
+      description: "Local storage password required",
+      content: { "application/json": { schema: ErrorResponseSchema } },
+    },
+    403: {
+      description: "Access denied",
+      content: { "application/json": { schema: ErrorResponseSchema } },
+    },
+  },
+});
+
+registry.registerPath({
   method: "head",
   path: "/api/download",
   tags: ["Download"],

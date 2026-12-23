@@ -13,13 +13,16 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { useTranslations } from "next-intl";
 
+/** Opens the video in another app; the callback builds that app's URL. */
+export type OpenExternal = (toPlayerUrl: (url: string) => string) => void;
+
 interface ExternalPlayerMenuProps {
-  getAbsoluteSrc: () => string;
+  onOpenExternal: OpenExternal;
   onCopyUrl: () => void;
 }
 
 export function ExternalPlayerMenu({
-  getAbsoluteSrc,
+  onOpenExternal,
   onCopyUrl,
 }: ExternalPlayerMenuProps) {
   const t = useTranslations("VideoPlayer");
@@ -50,7 +53,7 @@ export function ExternalPlayerMenu({
 
         <DropdownMenuItem
           className="cursor-pointer hover:bg-white/10 focus:bg-white/10 focus:text-white"
-          onClick={() => (window.location.href = `vlc://${getAbsoluteSrc()}`)}
+          onClick={() => onOpenExternal((url) => `vlc://${url}`)}
         >
           <Play className="mr-2 h-4 w-4" /> {t("openInVlcPc")}
         </DropdownMenuItem>
@@ -58,7 +61,10 @@ export function ExternalPlayerMenu({
         <DropdownMenuItem
           className="cursor-pointer hover:bg-white/10 focus:bg-white/10 focus:text-white"
           onClick={() =>
-            (window.location.href = `intent:${getAbsoluteSrc()}#Intent;package=org.videolan.vlc;type=video/*;scheme=https;end`)
+            onOpenExternal(
+              (url) =>
+                `intent:${url}#Intent;package=org.videolan.vlc;type=video/*;scheme=https;end`,
+            )
           }
         >
           <Play className="mr-2 h-4 w-4" /> VLC (Android)
@@ -67,7 +73,10 @@ export function ExternalPlayerMenu({
         <DropdownMenuItem
           className="cursor-pointer hover:bg-white/10 focus:bg-white/10 focus:text-white"
           onClick={() =>
-            (window.location.href = `intent:${getAbsoluteSrc()}#Intent;package=com.mxtech.videoplayer.ad;type=video/*;scheme=https;end`)
+            onOpenExternal(
+              (url) =>
+                `intent:${url}#Intent;package=com.mxtech.videoplayer.ad;type=video/*;scheme=https;end`,
+            )
           }
         >
           <Play className="mr-2 h-4 w-4" /> MX Player (Free)
@@ -76,7 +85,10 @@ export function ExternalPlayerMenu({
         <DropdownMenuItem
           className="cursor-pointer hover:bg-white/10 focus:bg-white/10 focus:text-white"
           onClick={() =>
-            (window.location.href = `intent:${getAbsoluteSrc()}#Intent;package=com.mxtech.videoplayer.pro;type=video/*;scheme=https;end`)
+            onOpenExternal(
+              (url) =>
+                `intent:${url}#Intent;package=com.mxtech.videoplayer.pro;type=video/*;scheme=https;end`,
+            )
           }
         >
           <Play className="mr-2 h-4 w-4" /> MX Player (Pro)
@@ -85,9 +97,10 @@ export function ExternalPlayerMenu({
         <DropdownMenuItem
           className="cursor-pointer hover:bg-white/10 focus:bg-white/10 focus:text-white"
           onClick={() =>
-            (window.location.href = `infuse://x-callback-url/play?url=${encodeURIComponent(
-              getAbsoluteSrc(),
-            )}`)
+            onOpenExternal(
+              (url) =>
+                `infuse://x-callback-url/play?url=${encodeURIComponent(url)}`,
+            )
           }
         >
           <Play className="mr-2 h-4 w-4" /> Infuse (iOS/Mac)
@@ -103,7 +116,7 @@ interface VideoControlsOverlayProps {
   isTheaterMode: boolean;
   webViewLink?: string;
   preventDownload?: boolean;
-  getAbsoluteSrc: () => string;
+  onOpenExternal: OpenExternal;
   onCopyUrl: () => void;
   onToggleTheater: () => void;
 }
@@ -114,7 +127,7 @@ export function VideoControlsOverlay({
   isTheaterMode,
   webViewLink,
   preventDownload,
-  getAbsoluteSrc,
+  onOpenExternal,
   onCopyUrl,
   onToggleTheater,
 }: VideoControlsOverlayProps) {
@@ -129,12 +142,12 @@ export function VideoControlsOverlay({
     >
       {!preventDownload && (
         <ExternalPlayerMenu
-          getAbsoluteSrc={getAbsoluteSrc}
+          onOpenExternal={onOpenExternal}
           onCopyUrl={onCopyUrl}
         />
       )}
 
-      {webViewLink && !isMobile && (
+      {webViewLink && !isMobile && !preventDownload && (
         <a
           href={webViewLink}
           target="_blank"

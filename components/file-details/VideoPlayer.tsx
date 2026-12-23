@@ -180,6 +180,8 @@ export default function VideoPlayer({
     }
     setNetworkError(false);
     setFormatError(false);
+    // The reloaded source starts at 0:00, so it has to be resumed again.
+    setHasResumed(false);
     const separator = src.includes("?") ? "&" : "?";
     const retrySrc = `${src}${separator}retry=${Date.now()}`;
     setCurrentSrc(retrySrc);
@@ -279,11 +281,29 @@ export default function VideoPlayer({
     }
   };
 
-  const getAbsoluteSrc = () => {
-    if (typeof window === "undefined") return currentSrc;
-    if (currentSrc.startsWith("http")) return currentSrc;
-    return `${window.location.origin}${currentSrc}`;
+  // External players do not have our cookies. A share link carries its own
+  // token; any other file needs a link made for it.
+  const withExternalUrl = async (action: (url: string) => unknown) => {
+    try {
+      let url = src;
+      if (!src.includes("share_token=")) {
+        const response = await fetch(
+          src.replace("/api/download?", "/api/download/link?"),
+        );
+        if (!response.ok) throw new Error(`HTTP ${response.status}`);
+        url = ((await response.json()) as { url: string }).url;
+      }
+      await action(new URL(url, window.location.origin).toString());
+    } catch (err) {
+      logger.warn({ err }, "[VideoPlayer] Failed to create a stream link");
+      addToast({ message: tPlayer("streamLinkFailed"), type: "error" });
+    }
   };
+
+  const openExternal = (toPlayerUrl: (url: string) => string) =>
+    void withExternalUrl((url) => {
+      window.location.href = toPlayerUrl(url);
+    });
 
   const uniqueTracks = useMemo(() => {
     const seenLabels = new Set<string>();
@@ -376,11 +396,16 @@ export default function VideoPlayer({
             isTheaterMode={isTheaterMode}
             webViewLink={webViewLink}
             preventDownload={sharePolicy?.preventDownload}
-            getAbsoluteSrc={getAbsoluteSrc}
-            onCopyUrl={() => {
-              navigator.clipboard.writeText(getAbsoluteSrc());
-              addToast({ message: "URL Stream disalin!", type: "success" });
-            }}
+            onOpenExternal={openExternal}
+            onCopyUrl={() =>
+              void withExternalUrl(async (url) => {
+                await navigator.clipboard.writeText(url);
+                addToast({
+                  message: tPlayer("streamUrlCopied"),
+                  type: "success",
+                });
+              })
+            }
             onToggleTheater={toggleTheaterMode}
           />
         )}
@@ -418,7 +443,8 @@ export default function VideoPlayer({
         {formatError && (
           <FormatErrorOverlay
             currentSrc={currentSrc}
-            getAbsoluteSrc={getAbsoluteSrc}
+            onOpenExternal={openExternal}
+            preventDownload={sharePolicy?.preventDownload}
             tPlayer={tPlayer}
             webViewLink={webViewLink}
           />
