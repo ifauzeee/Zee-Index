@@ -244,7 +244,7 @@ export default function Header() {
   };
 
   const handleLoginClick = () => {
-    signIn("google", { callbackUrl: window.location.href });
+    signIn(undefined, { callbackUrl: window.location.href });
   };
 
   useEffect(() => {
