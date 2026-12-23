@@ -36,7 +36,7 @@ vi.mock("@/lib/kv", () => ({
 }));
 
 vi.mock("@/lib/db", () => ({
-  db: { shareLink: { delete: mockShareLinkDelete } },
+  db: { shareLink: { deleteMany: mockShareLinkDelete } },
 }));
 
 import { POST } from "@/app/api/share/delete/route";
@@ -55,6 +55,20 @@ describe("app/api/share/delete route", () => {
     mockKvSet.mockResolvedValue("OK");
     mockKvDel.mockResolvedValue(1);
     mockShareLinkDelete.mockResolvedValue({ id: "share-id" });
+  });
+
+  it("reports a database failure instead of success", async () => {
+    mockShareLinkDelete.mockRejectedValue(new Error("db down"));
+
+    const response = await POST(
+      makeRequest({
+        id: "share-id",
+        jti: "jti-1",
+        expiresAt: new Date(Date.now() + 60_000).toISOString(),
+      }),
+    );
+
+    expect(response.status).toBe(500);
   });
 
   it("deletes a share link", async () => {

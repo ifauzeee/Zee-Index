@@ -2,6 +2,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import type { Session } from "next-auth";
 import type { z } from "zod";
 import { ERROR_MESSAGES } from "@/lib/constants";
+import type { ApiKeyData } from "@/lib/api-key";
 import type { RateLimitType } from "@/lib/ratelimit";
 import { constantTimeEqual } from "@/lib/security";
 import { isPending2FA } from "@/lib/verified-session";
@@ -59,8 +60,9 @@ interface CreateRouteOptions<
   querySchema?: TQuerySchema;
   paramsSchema?: TParamsSchema;
   internalErrorMessage?: string;
-  /** Required API key permission (e.g. "admin:write", "files:read").
-   *  Only enforced when the request uses API key auth. */
+  /** Permission an API key needs for this route (e.g. "files:write"). On
+   *  editor and admin routes such a key replaces the session. Without this
+   *  option a route that needs a session does not accept API keys. */
   permission?: string;
   /** Allow a session that has not completed 2FA yet (used by the 2FA
    *  verification routes themselves). Any other route rejects such a session. */
@@ -74,6 +76,30 @@ type SessionForRole<TRole extends ApiRole> = TRole extends "public"
 async function loadAuth() {
   const authModule = await import("@/auth");
   return authModule.auth;
+}
+
+/**
+ * The API key behind this request, or null. The key itself is checked again
+ * here, so a forged x-auth-method header can never grant access.
+ */
+async function loadApiKey(request: NextRequest): Promise<ApiKeyData | null> {
+  if (request.headers.get("x-auth-method") !== "api-key") return null;
+  const { validateApiKey } = await import("@/lib/api-key");
+  return validateApiKey(
+    request.headers.get("Authorization")?.replace(/^Bearer /, "") ?? "",
+  );
+}
+
+/** Session for a key: the role its route needs, and no email. */
+function apiKeySession(apiKey: ApiKeyData, role: "editor" | "admin"): Session {
+  return {
+    user: {
+      name: apiKey.name,
+      role: role === "admin" ? "ADMIN" : "EDITOR",
+      isGuest: false,
+    },
+    expires: new Date(Date.now() + 60_000).toISOString(),
+  };
 }
 
 async function loadLogger() {
@@ -215,12 +241,28 @@ export function createRouteHandler<
       request.headers.get("x-request-id")?.trim() || crypto.randomUUID();
 
     try {
-      let session: Session | null =
-        role !== "public" || options.includeSession
-          ? await (
-              await loadAuth()
-            )()
-          : null;
+      const apiKey = options.permission ? await loadApiKey(request) : null;
+      if (
+        apiKey &&
+        options.permission &&
+        !apiKey.permissions.includes("*") &&
+        !apiKey.permissions.includes(options.permission)
+      ) {
+        return withRequestId(
+          NextResponse.json(
+            { error: "API key does not have the required permission." },
+            { status: 403 },
+          ),
+          requestId,
+        );
+      }
+
+      let session: Session | null = null;
+      if (apiKey && (role === "editor" || role === "admin")) {
+        session = apiKeySession(apiKey, role);
+      } else if (role !== "public" || options.includeSession) {
+        session = await (await loadAuth())();
+      }
 
       // A session that has not passed 2FA yet must not reach app data. Public
       // routes simply treat it as anonymous; the rest get a hard 403.
@@ -250,25 +292,6 @@ export function createRouteHandler<
           NextResponse.json({ error: "Access denied." }, { status: 403 }),
           requestId,
         );
-      }
-
-      // API key permission enforcement — only applies to API key requests.
-      // Session-based requests use role-based auth above.
-      if (options.permission) {
-        const authMethod = request.headers.get("x-auth-method");
-        if (authMethod === "api-key") {
-          const perms =
-            request.headers.get("x-api-key-permissions")?.split(",") || [];
-          if (!perms.includes("*") && !perms.includes(options.permission)) {
-            return withRequestId(
-              NextResponse.json(
-                { error: "API key does not have the required permission." },
-                { status: 403 },
-              ),
-              requestId,
-            );
-          }
-        }
       }
 
       if (options.requireEmail && !session?.user?.email) {

@@ -21,12 +21,12 @@ Zee-Index exposes a JSON API under `/api`. The browser app uses the same API, so
 | Session cookie `authjs.session-token` | Signed-in users. Obtained through NextAuth (`/api/auth/*`), i.e. the login page              |
 | `share_token` query parameter      | Opening shared items (`/api/files`, `/api/download`, `/api/filedetails`, `/api/share/items/*`) |
 | `access_token` query parameter, or the `folder_token_<id>` cookie | Protected folders unlocked with `POST /api/auth/folder`                     |
-| `Authorization: Bearer <api key>`  | Programmatic access to public endpoints (see below)                                          |
+| `Authorization: Bearer <api key>`  | Programmatic access (see below)                                                              |
 | `Authorization: Bearer $CRON_SECRET` | `/api/cron/*`                                                                              |
 
-**API keys** are 64 hex characters, created in **Admin → API keys**. A key stands in for a session on **public** endpoints, with its own rate limit (1000/min). `/api/download` requires the `files:read` permission. A key sees what an anonymous visitor sees: protected folders still need a token or share link. Endpoints that require a signed-in role (user, editor, admin) still need a session. See [Security → API keys](../security.md#api-keys).
+**API keys** are 64 hex characters, created in **Admin → API keys**. Requests with a key have their own rate limit (1000/min). `/api/download` requires the `files:read` permission. A key sees what an anonymous visitor sees: protected folders still need a token or share link. Editor endpoints accept a key with `files:write`, admin endpoints a key with `*`. Endpoints for a signed-in user need a session. See [Security → API keys](../security.md#api-keys).
 
-All mutating endpoints need the session cookie, so call them from a browser session or pass the cookie explicitly.
+Without an API key, mutating endpoints need the session cookie, so call them from a browser session or pass the cookie explicitly.
 
 ## Access levels
 

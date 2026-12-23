@@ -14,7 +14,11 @@ export async function validateDownloadTokenSignature(
   const { searchParams } = request.nextUrl;
   const shareToken = searchParams.get("share_token");
   const accessTokenParam = searchParams.get("access_token");
-  const authHeader = request.headers.get("Authorization");
+  // An API key is not a folder token; it was already checked in proxy.ts.
+  const authHeader =
+    request.headers.get("x-auth-method") === "api-key"
+      ? null
+      : request.headers.get("Authorization");
   const token = authHeader?.split(" ")[1] || accessTokenParam;
 
   const shareSecretKey = process.env.SHARE_SECRET_KEY;

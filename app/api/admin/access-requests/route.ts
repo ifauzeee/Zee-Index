@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { createAdminRoute } from "@/lib/api-middleware";
 import { invalidateSearchCache } from "@/lib/cache";
+import { db } from "@/lib/db";
 import { kv } from "@/lib/kv";
 import { memoryCache } from "@/lib/memory-cache";
 import { logActivity } from "@/lib/activityLogger";
@@ -61,6 +62,11 @@ export const POST = createAdminRoute(
       if (action === "approve") {
         const folderId = requestData.folderId.trim();
         const email = requestData.email.toLowerCase().trim();
+        await db.folderAccess.upsert({
+          where: { folderId_email: { folderId, email } },
+          create: { folderId, email },
+          update: {},
+        });
         await kv.sadd("zee-index:user-access:folders", folderId);
         await kv.sadd(`folder:access:${folderId}`, email);
         memoryCache.delete(`auth:access:${folderId}:${email}`);

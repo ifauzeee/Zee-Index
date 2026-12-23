@@ -168,7 +168,7 @@ export const POST = createEditorRoute(
 | `createPublicRoute` | Everyone. `session` is `null` for anonymous and pending-2FA users. Add `includeSession: true` to read it |
 | `createUserRoute`   | Signed-in, non-guest users                                                                               |
 | `createEditorRoute` | `EDITOR` and `ADMIN` (API keys need `files:write`)                                                       |
-| `createAdminRoute`  | `ADMIN` only                                                                                             |
+| `createAdminRoute`  | `ADMIN` only (API keys need `*` or `admin:write`)                                                        |
 | `createCronRoute`   | `Authorization: Bearer $CRON_SECRET`                                                                     |
 
 Options: `bodySchema`, `querySchema`, `paramsSchema`, `rateLimit` (`"API" | "AUTH" | "ADMIN" | "DOWNLOAD" | false`), `includeSession`, `requireEmail`, `allowPending2FA`, `permission`, `internalErrorMessage`.

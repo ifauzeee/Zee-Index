@@ -62,7 +62,7 @@ vi.mock("@/lib/db", () => ({
   db: {
     protectedFolder: {
       upsert: mockDbProtectedFolderUpsert,
-      delete: mockDbProtectedFolderDelete,
+      deleteMany: mockDbProtectedFolderDelete,
     },
   },
 }));

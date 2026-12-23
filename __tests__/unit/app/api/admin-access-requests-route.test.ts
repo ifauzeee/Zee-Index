@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { NextRequest, NextResponse } from "next/server";
 
 const {
+  mockFolderAccessUpsert,
   mockKvSmembers,
   mockKvSadd,
   mockKvSrem,
@@ -9,6 +10,7 @@ const {
   mockInvalidateSearchCache,
   mockMemoryCacheDelete,
 } = vi.hoisted(() => ({
+  mockFolderAccessUpsert: vi.fn(),
   mockKvSmembers: vi.fn(),
   mockKvSadd: vi.fn(),
   mockKvSrem: vi.fn(),
@@ -66,6 +68,10 @@ vi.mock("@/lib/kv", () => ({
     sadd: mockKvSadd,
     srem: mockKvSrem,
   },
+}));
+
+vi.mock("@/lib/db", () => ({
+  db: { folderAccess: { upsert: mockFolderAccessUpsert } },
 }));
 
 vi.mock("@/lib/activityLogger", () => ({
@@ -203,6 +209,12 @@ describe("app/api/admin/access-requests POST", () => {
       }),
     );
     expect(response.status).toBe(200);
+    // Postgres is what the panel lists and revokes from.
+    expect(mockFolderAccessUpsert).toHaveBeenCalledWith(
+      expect.objectContaining({
+        create: { folderId: "f1", email: "user@example.com" },
+      }),
+    );
     expect(mockKvSadd).toHaveBeenCalledWith(
       "folder:access:f1",
       "user@example.com",
@@ -225,6 +237,7 @@ describe("app/api/admin/access-requests POST", () => {
       }),
     );
     expect(response.status).toBe(200);
+    expect(mockFolderAccessUpsert).not.toHaveBeenCalled();
     expect(mockKvSadd).not.toHaveBeenCalled();
     expect(mockKvSrem).toHaveBeenCalled();
     expect(mockMemoryCacheDelete).not.toHaveBeenCalled();

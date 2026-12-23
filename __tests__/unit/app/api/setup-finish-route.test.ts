@@ -254,6 +254,42 @@ describe("app/api/setup/finish route", () => {
     );
   });
 
+  it.each([
+    ["operator-setup-token-123", 200],
+    ["wrong-token", 403],
+  ])(
+    "only returns the values to copy with a valid setup token (%s)",
+    async (setupToken, status) => {
+      mockWriteFileSync.mockImplementation(() => {
+        throw new Error("EACCES");
+      });
+
+      const response = await POST(
+        new NextRequest("http://localhost:3000/api/setup/finish", {
+          method: "POST",
+          headers: {
+            origin: "http://localhost:3000",
+            "content-type": "application/json",
+          },
+          body: JSON.stringify({
+            clientId: "client-id",
+            clientSecret: "client-secret",
+            authCode: "auth-code",
+            redirectUri: "http://localhost:3000/setup",
+            rootFolderId: "root-folder",
+            setupToken,
+          }),
+        }),
+      );
+
+      expect(response.status).toBe(status);
+      const { manualConfigData } = await response.json();
+      expect(manualConfigData?.GOOGLE_REFRESH_TOKEN).toBe(
+        status === 200 ? "refresh-token-value" : undefined,
+      );
+    },
+  );
+
   describe("values already in the environment", () => {
     const ENV_KEYS = [
       "GOOGLE_CLIENT_ID",
