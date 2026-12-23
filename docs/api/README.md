@@ -182,7 +182,7 @@ A `429` response carries `X-RateLimit-Limit`, `X-RateLimit-Remaining` and `X-Rat
 | ------ | ---------------------------- | ---------------------------------------------- |
 | GET    | `/api/cron/incident-monitor` | Evaluate alert rules and notify                |
 | GET    | `/api/cron/storage-check`    | Warn when storage passes the threshold         |
-| GET    | `/api/cron/activity-cleanup` | Delete old activity entries                    |
+| GET    | `/api/cron/activity-cleanup` | Delete old activity entries and share links expired over 30 days ago                  |
 | GET    | `/api/cron/weekly-report`    | Email the weekly report                        |
 | GET    | `/api/cron/content-index`    | Index pending documents for full-text search   |
 

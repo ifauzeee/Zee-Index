@@ -180,7 +180,7 @@ docker compose exec redis sh -c "redis-cli --scan --pattern 'zee-index:folder-*'
 docker compose restart zee-index
 ```
 
-Do **not** run `FLUSHALL`. Redis also stores admin and editor lists, manual drives, file requests and revoked share links.
+Do **not** run `FLUSHALL`. Redis also stores admin and editor lists, manual drives and file requests.
 
 ### Video cannot be seeked
 
