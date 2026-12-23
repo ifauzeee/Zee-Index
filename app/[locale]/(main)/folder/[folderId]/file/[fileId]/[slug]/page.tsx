@@ -12,6 +12,9 @@ import { getContainingFolderIds } from "@/lib/file-location";
 import { buildDownloadUrl } from "@/lib/utils";
 import type { SubtitleTrack } from "@/lib/subtitles";
 import { logger } from "@/lib/logger";
+import { messagesFor } from "@/lib/messages";
+import type { Metadata } from "next";
+import type { ZeeFile } from "@/types/storage";
 
 const FileError = ({
   message,
@@ -47,6 +50,57 @@ function decodeParam(value: string): string {
   } catch {
     return value;
   }
+}
+
+export async function generateMetadata(props: {
+  params: Promise<{ folderId: string; fileId: string; locale: string }>;
+}): Promise<Metadata> {
+  const { locale, ...params } = await props.params;
+  const fileId = decodeParam(params.fileId);
+  const messages = messagesFor(locale).FilePage;
+
+  // Anyone can read the metadata, so name only what an anonymous visitor
+  // could open, as the folder page does (Z2-11).
+  let file: ZeeFile | null = null;
+  try {
+    if (!(await isAccessRestricted(fileId))) {
+      file = await getAnyFileDetails(fileId);
+    }
+  } catch (err) {
+    logger.warn({ err, fileId }, "[FilePage] Could not load the metadata");
+  }
+
+  const name = file?.name || messages.untitled;
+  const description = messages.description
+    .replace("{fileName}", () => name)
+    .replace(
+      "{appName}",
+      () => process.env.NEXT_PUBLIC_APP_NAME || "Zee Index",
+    );
+  const image = `/api/og?title=${encodeURIComponent(name)}&locale=${locale}`;
+
+  return {
+    title: name,
+    description,
+    alternates: file
+      ? {
+          canonical: `/${locale}/folder/${encodeURIComponent(
+            file.parents?.[0] ?? decodeParam(params.folderId),
+          )}/file/${encodeURIComponent(file.id)}/${createSlug(file.name)}`,
+        }
+      : undefined,
+    openGraph: {
+      title: name,
+      description,
+      images: [{ url: image, width: 1200, height: 630 }],
+    },
+    twitter: {
+      card: "summary_large_image",
+      title: name,
+      description,
+      images: [image],
+    },
+  };
 }
 
 export default async function FilePage(props: {

@@ -912,6 +912,8 @@
     "emptyHint": "Semat folder dari menu konteks untuk akses cepat."
   },
   "FilePage": {
+    "untitled": "File",
+    "description": "Lihat atau unduh {fileName} di {appName}.",
     "errorTitle": "Gagal Memuat",
     "retry": "Coba Muat Ulang",
     "notFoundTitle": "File Tidak Ditemukan",

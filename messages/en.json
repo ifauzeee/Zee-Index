@@ -912,6 +912,8 @@
     "emptyHint": "Pin folders from the context menu for quick access."
   },
   "FilePage": {
+    "untitled": "File",
+    "description": "View or download {fileName} on {appName}.",
     "errorTitle": "Failed to Load",
     "retry": "Try Again",
     "notFoundTitle": "File Not Found",

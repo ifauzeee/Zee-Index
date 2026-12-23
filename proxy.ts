@@ -220,6 +220,7 @@ export default async function proxy(request: NextRequest) {
   if (
     pathname.startsWith("/_next") ||
     pathname.startsWith("/static") ||
+    pathname === "/robots.txt" ||
     pathname === "/sw.js" ||
     pathname === "/manifest.webmanifest"
   ) {

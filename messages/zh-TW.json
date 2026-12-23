@@ -912,6 +912,8 @@
     "emptyHint": "從右鍵選單釘選資料夾以快速存取。"
   },
   "FilePage": {
+    "untitled": "檔案",
+    "description": "在 {appName} 上檢視或下載 {fileName}。",
     "errorTitle": "載入失敗",
     "retry": "再試一次",
     "notFoundTitle": "找不到檔案",
