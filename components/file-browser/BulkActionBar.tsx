@@ -15,6 +15,7 @@ import { getErrorMessage } from "@/lib/errors";
 export function BulkActionBar() {
   const {
     selectedFiles,
+    setSelectedFiles,
     clearSelection,
     addToast,
     triggerRefresh,
@@ -75,22 +76,32 @@ export function BulkActionBar() {
     addToast({ message: t("deleting"), type: "info" });
     setIsProcessing(true);
 
-    try {
-      for (const file of selectedFiles) {
-        await fetch("/api/files/delete", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ fileId: file.id }),
-        });
-      }
-      clearSelection();
-      triggerRefresh();
-      addToast({ message: t("itemsDeleted"), type: "success" });
-    } catch {
-      addToast({ message: t("deleteFailed"), type: "error" });
-    } finally {
-      setIsProcessing(false);
+    const failedFiles: typeof selectedFiles = [];
+    for (const file of selectedFiles) {
+      const deleted = await fetch("/api/files/delete", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ fileId: file.id }),
+      }).then(
+        (response) => response.ok,
+        () => false,
+      );
+      if (!deleted) failedFiles.push(file);
     }
+
+    if (failedFiles.length === 0) {
+      clearSelection();
+      addToast({ message: t("itemsDeleted"), type: "success" });
+    } else {
+      // Keep the failed items selected so they can be retried.
+      setSelectedFiles(failedFiles);
+      addToast({
+        message: `${t("deleteFailed")} (${failedFiles.length}/${selectedFiles.length})`,
+        type: "error",
+      });
+    }
+    triggerRefresh();
+    setIsProcessing(false);
   };
 
   const handleCopy = async () => {
