@@ -22,6 +22,8 @@ export function BulkActionBar() {
     isSidebarOpen,
     currentFolderId,
     sharePolicy,
+    shareToken,
+    folderTokens,
   } = useAppStore();
   const user = useUser();
   const t = useTranslations("BulkActionBar");
@@ -51,7 +53,10 @@ export function BulkActionBar() {
 
     for (const file of filesToDownload) {
       const a = document.createElement("a");
-      a.href = buildDownloadUrl(file.id);
+      a.href = buildDownloadUrl(file.id, {
+        shareToken,
+        accessToken: folderTokens[file.parents?.[0] ?? currentFolderId ?? ""],
+      });
       a.download = file.name || "download";
       document.body.appendChild(a);
       a.click();

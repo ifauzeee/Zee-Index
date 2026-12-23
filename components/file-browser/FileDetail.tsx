@@ -11,6 +11,7 @@ import {
   Maximize2,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { getItemHref } from "@/lib/file-location";
 import ShareButton from "@/components/file-browser/ShareButton";
 import InfoPanel from "../file-details/InfoPanel";
 import {
@@ -203,7 +204,7 @@ export default function FileDetail(props: FileDetailProps) {
           </button>
           {showShareButton && (
             <ShareButton
-              path={`/folder/${file.parents?.[0]}/file/${file.id}/${encodeURIComponent(file.name)}`}
+              path={getItemHref(file) ?? undefined}
               itemName={file.name}
             />
           )}
