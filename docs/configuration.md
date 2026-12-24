@@ -70,6 +70,7 @@ Other admins (added in the **Admin** users tab) and all other users sign in with
 | `GOOGLE_CLIENT_SECRET`       | For Drive / Google sign-in | —       | OAuth client secret.                                                                                                                                        |
 | `GOOGLE_REFRESH_TOKEN`       | For Drive                  | —       | Written by the `/setup` wizard. While empty, the app treats itself as unconfigured and redirects to `/setup`.                                               |
 | `NEXT_PUBLIC_ROOT_FOLDER_ID` | For Drive                  | —       | Drive folder shown as the root, or `root` for the whole drive. Non-admins cannot open anything outside it (or manual drives).                               |
+| `DEFAULT_STORAGE`            | No                         | —       | Source the home page opens: `gd`, `local`, or the active provider (`s3`, `webdav`, `dropbox`). Empty lists all sources.                                     |
 | `NEXT_PUBLIC_MANUAL_DRIVES`  | No                         | `[]`    | Extra Drive folders or shared drives as JSON: `[{"id":"<folderId>","name":"Movies"}]`. More can be added in **Admin → Security & Control → Manual drives**. |
 | `PRIVATE_FOLDER_IDS`         | No                         | `[]`    | JSON array of folder IDs hidden from everyone except admins, e.g. `["1AbC...","1XyZ..."]`.                                                                  |
 
