@@ -103,13 +103,13 @@ describe("app/api/cron/weekly-report route", () => {
     expect(mockSendMail).toHaveBeenCalledWith(
       expect.objectContaining({
         to: ["admin@example.com"],
-        subject: "Laporan Aktivitas Mingguan Zee Index",
+        subject: "Zee Index Weekly Activity Report",
       }),
     );
     expect(mockFormatBytes).toHaveBeenCalledWith(150);
     const { html } = mockSendMail.mock.calls[0][0];
-    expect(html).toContain("4 file");
-    expect(html).toContain("7 file");
+    expect(html).toContain("Files uploaded:</b> 4");
+    expect(html).toContain("Downloads:</b> 7");
   });
 
   it("reports a report that could not be e-mailed", async () => {

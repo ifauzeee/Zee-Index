@@ -35,18 +35,18 @@ async function doStorageCheck(): Promise<Response> {
     }
 
     const warningHtml = `
-        <h1>Peringatan Kapasitas Penyimpanan Zee Index</h1>
-        <p>Penyimpanan Google Drive Anda hampir penuh!</p>
+        <h1>Zee Index Storage Warning</h1>
+        <p>Your Google Drive storage is almost full.</p>
         <ul>
-            <li><b>Kapasitas Terpakai:</b> ${formatBytes(details.usage)} (${(usagePercentage * 100).toFixed(2)}%)</li>
-            <li><b>Batas Kapasitas:</b> ${formatBytes(details.limit)}</li>
+            <li><b>Used:</b> ${formatBytes(details.usage)} (${(usagePercentage * 100).toFixed(2)}%)</li>
+            <li><b>Limit:</b> ${formatBytes(details.limit)}</li>
         </ul>
-        <p>Disarankan untuk membersihkan file yang tidak diperlukan untuk menghindari masalah di kemudian hari.</p>
+        <p>Remove files you no longer need to avoid problems later.</p>
       `;
 
     const sent = await sendMail({
       to: adminEmails,
-      subject: "Peringatan: Penyimpanan Google Drive Hampir Penuh",
+      subject: "Warning: Google Drive storage is almost full",
       html: warningHtml,
     });
 

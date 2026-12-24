@@ -71,16 +71,16 @@ async function sendUploadNotificationEmail(
       to: adminEmails,
       subject: `[Zee Index] File Request Upload: ${fileName}`,
       html: `
-        <h3>Notifikasi Unggah File Request</h3>
-        <p>File baru telah berhasil diunggah melalui tautan File Request:</p>
+        <h3>New file request upload</h3>
+        <p>A new file was uploaded through a file request link:</p>
         <ul>
-          <li><b>Judul Request:</b> ${safeTitle}</li>
-          <li><b>Nama File:</b> ${safeFileName}</li>
-          <li><b>Ukuran:</b> ${sizeFormatted}</li>
-          <li><b>Folder Tujuan:</b> ${safeFolderName}</li>
-          <li><b>Tanggal Unggah:</b> ${new Date().toLocaleString("id-ID", { timeZone: "Asia/Jakarta" })}</li>
+          <li><b>Request:</b> ${safeTitle}</li>
+          <li><b>File name:</b> ${safeFileName}</li>
+          <li><b>Size:</b> ${sizeFormatted}</li>
+          <li><b>Destination folder:</b> ${safeFolderName}</li>
+          <li><b>Uploaded:</b> ${new Date().toLocaleString("en-GB", { timeZone: "Asia/Jakarta" })}</li>
         </ul>
-        <p>Silakan masuk ke dashboard admin untuk memeriksa file.</p>
+        <p>Sign in to the admin dashboard to review the file.</p>
       `,
     });
   } catch (err) {
