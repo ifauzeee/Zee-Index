@@ -18,9 +18,9 @@
       <img src="https://img.shields.io/github/forks/ifauzeee/Zee-Index?style=flat-square&logo=github&label=Forks" alt="Forks">
     </a>
     <a href="LICENSE">
-      <img src="https://img.shields.io/github/license/ifauzeee/Zee-Index?style=flat-square" alt="License">
+      <img src="https://img.shields.io/badge/License-AGPL--3.0-blue?style=flat-square" alt="License">
     </a>
-    <a href="https://ifauzeee.vercel.app/projects/zee-index/preview">
+    <a href="https://www.zee-index.xyz/id">
       <img src="https://img.shields.io/badge/Live-Preview-8A2BE2?style=flat-square" alt="Live Preview">
     </a>
   </p>
