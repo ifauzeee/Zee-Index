@@ -185,7 +185,7 @@ export default function ImageEditorModal({
             min={1}
             max={3}
             step={0.1}
-            aria-labelledby="Zoom"
+            aria-label={t("zoom")}
             onChange={(e) => setZoom(Number(e.target.value))}
             className="accent-primary"
           />
@@ -198,7 +198,7 @@ export default function ImageEditorModal({
             min={0}
             max={360}
             step={1}
-            aria-labelledby="Rotation"
+            aria-label={t("rotation")}
             onChange={(e) => setRotation(Number(e.target.value))}
             className="accent-primary"
           />
