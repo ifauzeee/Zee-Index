@@ -1,5 +1,6 @@
 "use client";
 
+import { copyText } from "@/lib/utils";
 import { useEffect, useState, useCallback, useMemo } from "react";
 import { useFormatter, useTranslations } from "next-intl";
 import { useAppStore } from "@/lib/store";
@@ -101,7 +102,10 @@ export default function ShareLinkManager() {
   const handleCopyUrl = async (link: ShareLinkItem) => {
     const baseUrl = window.location.origin;
     const url = `${baseUrl}${link.path}?share_token=${link.token}`;
-    await navigator.clipboard.writeText(url);
+    if (!(await copyText(url))) {
+      addToast({ message: t("copyFailed"), type: "error" });
+      return;
+    }
     setCopiedId(link.id);
     setTimeout(() => setCopiedId(null), 2000);
   };

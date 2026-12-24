@@ -384,3 +384,13 @@ export function triggerDownload(url: string): void {
     document.body.removeChild(iframe);
   }, 5000);
 }
+
+/** False where the clipboard is unavailable, such as on plain HTTP. */
+export async function copyText(text: string): Promise<boolean> {
+  try {
+    await navigator.clipboard.writeText(text);
+    return true;
+  } catch {
+    return false;
+  }
+}

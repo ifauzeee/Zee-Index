@@ -74,7 +74,7 @@ const SEVERITY_CONFIG = {
 const STATUS_CONFIG = {
   open: {
     label: "incidentOpen",
-    class: "text-red-400 bg-red-900/30 border-red-800/30",
+    class: "text-red-700 dark:text-red-400 bg-red-500/10 border-red-500/30",
   },
   acknowledged: {
     label: "incidentAcknowledged",
@@ -82,7 +82,8 @@ const STATUS_CONFIG = {
   },
   resolved: {
     label: "incidentResolved",
-    class: "text-emerald-400 bg-emerald-900/30 border-emerald-800/30",
+    class:
+      "text-emerald-700 dark:text-emerald-400 bg-emerald-500/10 border-emerald-500/30",
   },
 } as const satisfies Record<IncidentStatus, object>;
 
@@ -177,15 +178,17 @@ export default function IncidentMonitor() {
       <div className="p-6 max-w-6xl mx-auto">
         <div className="flex items-center justify-between mb-8">
           <div>
-            <h1 className="text-3xl font-bold text-white tracking-tight">
+            <h1 className="text-3xl font-bold text-foreground tracking-tight">
               {t("incidentMonitor")}
             </h1>
-            <p className="text-gray-400 mt-1">{t("incidentSubtitle")}</p>
+            <p className="text-muted-foreground mt-1">
+              {t("incidentSubtitle")}
+            </p>
           </div>
           <div className="flex items-center gap-3">
             <AdminBackButton />
             {openCount > 0 && (
-              <div className="flex items-center gap-1.5 px-3 py-1.5 bg-red-900/30 border border-red-800/30 rounded-lg text-red-300 text-sm">
+              <div className="flex items-center gap-1.5 px-3 py-1.5 bg-red-500/10 border border-red-500/30 rounded-lg text-red-700 dark:text-red-300 text-sm">
                 <Bell className="w-4 h-4" />
                 {t("incidentOpenCount", { count: openCount })}
               </div>
@@ -205,7 +208,7 @@ export default function IncidentMonitor() {
             <button
               onClick={fetchIncidents}
               disabled={loading}
-              className="flex items-center gap-2 px-4 py-2 bg-gray-700 hover:bg-gray-600 disabled:opacity-50 text-white rounded-lg transition-colors text-sm"
+              className="flex items-center gap-2 px-4 py-2 bg-muted hover:bg-accent disabled:opacity-50 text-foreground rounded-lg transition-colors text-sm"
             >
               <RefreshCw
                 className={`w-4 h-4 ${loading ? "animate-spin" : ""}`}
@@ -216,7 +219,7 @@ export default function IncidentMonitor() {
         </div>
 
         {error && (
-          <div className="flex items-center gap-2 p-3 mb-4 bg-red-900/30 border border-red-800 rounded-lg text-red-300 text-sm">
+          <div className="flex items-center gap-2 p-3 mb-4 bg-red-500/10 border border-red-500/30 rounded-lg text-red-700 dark:text-red-300 text-sm">
             <AlertCircle className="w-4 h-4 shrink-0" />
             {error}
           </div>
@@ -231,7 +234,7 @@ export default function IncidentMonitor() {
               className={`px-3 py-2 rounded-lg text-sm transition-colors ${
                 statusFilter === s
                   ? "bg-indigo-600 text-white"
-                  : "bg-gray-800 text-gray-400 hover:bg-gray-700"
+                  : "bg-muted text-muted-foreground hover:bg-accent"
               }`}
             >
               {t(s === "all" ? "all" : STATUS_CONFIG[s].label)}
@@ -243,7 +246,7 @@ export default function IncidentMonitor() {
         {loading ? (
           <CardSkeleton count={4} />
         ) : incidents.length === 0 ? (
-          <div className="text-center py-20 text-gray-500">
+          <div className="text-center py-20 text-muted-foreground">
             <ShieldAlert className="w-12 h-12 mx-auto mb-3 opacity-50" />
             <p>{t("noIncidents")}</p>
           </div>
@@ -257,7 +260,7 @@ export default function IncidentMonitor() {
               return (
                 <div
                   key={inc.id}
-                  className="bg-gray-900 border border-gray-800 rounded-xl p-5 hover:border-gray-700 transition-colors"
+                  className="bg-card border border-border rounded-xl p-5 hover:border-foreground/20 transition-colors"
                 >
                   <div className="flex items-start justify-between gap-4">
                     <div className="flex items-start gap-3 min-w-0">
@@ -268,7 +271,7 @@ export default function IncidentMonitor() {
                       </div>
                       <div className="min-w-0">
                         <div className="flex items-center gap-2 flex-wrap">
-                          <h3 className="text-white font-semibold">
+                          <h3 className="text-foreground font-semibold">
                             {inc.title}
                           </h3>
                           <span
@@ -282,13 +285,13 @@ export default function IncidentMonitor() {
                             {t(statusCfg.label)}
                           </span>
                         </div>
-                        <p className="text-gray-400 text-sm mt-1 line-clamp-2">
+                        <p className="text-muted-foreground text-sm mt-1 line-clamp-2">
                           {inc.description}
                         </p>
-                        <div className="flex items-center gap-4 mt-2 text-xs text-gray-500">
+                        <div className="flex items-center gap-4 mt-2 text-xs text-muted-foreground">
                           <span>
                             {t("incidentRule")}{" "}
-                            <code className="text-gray-400 font-mono">
+                            <code className="text-muted-foreground font-mono">
                               {inc.ruleId}
                             </code>
                           </span>
@@ -340,7 +343,7 @@ export default function IncidentMonitor() {
                         <button
                           onClick={() => handleUpdateStatus(inc.id, "resolved")}
                           disabled={actionLoading === inc.id}
-                          className="flex items-center gap-1.5 px-3 py-1.5 bg-emerald-600/20 hover:bg-emerald-600/30 text-emerald-300 rounded-lg text-xs font-medium transition-colors disabled:opacity-50"
+                          className="flex items-center gap-1.5 px-3 py-1.5 bg-emerald-600/20 hover:bg-emerald-600/30 text-emerald-700 dark:text-emerald-300 rounded-lg text-xs font-medium transition-colors disabled:opacity-50"
                         >
                           {actionLoading === inc.id ? (
                             <Loader2 className="w-3.5 h-3.5 animate-spin" />
@@ -360,15 +363,15 @@ export default function IncidentMonitor() {
 
         {/* Pagination */}
         {totalPages > 1 && !loading && (
-          <div className="flex items-center justify-between mt-6 pt-4 border-t border-gray-800">
-            <span className="text-sm text-gray-500">
+          <div className="flex items-center justify-between mt-6 pt-4 border-t border-border">
+            <span className="text-sm text-muted-foreground">
               {t("pageRange", {
                 from: offset + 1,
                 to: Math.min(offset + ITEMS_PER_PAGE, total),
                 total,
               })}
               {statusFilter === "all" && (
-                <span className="ml-2 text-gray-600">
+                <span className="ml-2 text-muted-foreground">
                   ({t("incidentOpenCount", { count: openCount })})
                 </span>
               )}
@@ -378,18 +381,18 @@ export default function IncidentMonitor() {
                 onClick={() => goToPage(currentPage - 1)}
                 aria-label={t("previousPage")}
                 disabled={currentPage === 1}
-                className="p-2 rounded-lg bg-gray-800 text-gray-400 hover:bg-gray-700 disabled:opacity-30 transition-colors"
+                className="p-2 rounded-lg bg-muted text-muted-foreground hover:bg-accent disabled:opacity-30 transition-colors"
               >
                 <ChevronLeft className="w-4 h-4" />
               </button>
-              <span className="text-sm text-gray-400 px-2">
+              <span className="text-sm text-muted-foreground px-2">
                 {currentPage} / {totalPages}
               </span>
               <button
                 onClick={() => goToPage(currentPage + 1)}
                 aria-label={t("nextPage")}
                 disabled={currentPage === totalPages}
-                className="p-2 rounded-lg bg-gray-800 text-gray-400 hover:bg-gray-700 disabled:opacity-30 transition-colors"
+                className="p-2 rounded-lg bg-muted text-muted-foreground hover:bg-accent disabled:opacity-30 transition-colors"
               >
                 <ChevronRight className="w-4 h-4" />
               </button>
