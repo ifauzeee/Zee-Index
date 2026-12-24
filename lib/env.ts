@@ -60,6 +60,7 @@ const envSchema = z.object({
   NOTIFY_TELEGRAM_CHAT_ID: z.string().optional().or(z.literal("")),
 
   STORAGE_PROVIDER: z.string().optional().default("google-drive"),
+  DEFAULT_STORAGE: z.string().optional(),
   STORAGE_S3_ENDPOINT: z.string().optional().or(z.literal("")),
   STORAGE_S3_REGION: z.string().optional().or(z.literal("")),
   STORAGE_S3_BUCKET: z.string().optional().or(z.literal("")),
@@ -133,6 +134,7 @@ export function validateOnStartup(): Env {
       NOTIFY_TELEGRAM_BOT_TOKEN: process.env.NOTIFY_TELEGRAM_BOT_TOKEN || "",
       NOTIFY_TELEGRAM_CHAT_ID: process.env.NOTIFY_TELEGRAM_CHAT_ID || "",
       STORAGE_PROVIDER: process.env.STORAGE_PROVIDER || "google-drive",
+      DEFAULT_STORAGE: process.env.DEFAULT_STORAGE || "",
       STORAGE_S3_ENDPOINT: process.env.STORAGE_S3_ENDPOINT || "",
       STORAGE_S3_REGION: process.env.STORAGE_S3_REGION || "",
       STORAGE_S3_BUCKET: process.env.STORAGE_S3_BUCKET || "",

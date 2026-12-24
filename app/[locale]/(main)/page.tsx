@@ -1,3 +1,4 @@
+import { redirect } from "next/navigation";
 import FileBrowser from "@/components/file-browser/FileBrowser";
 import { listAllFiles } from "@/lib/storage";
 import { ZeeFile } from "@/types/storage";
@@ -9,7 +10,11 @@ export const dynamic = "force-dynamic";
 
 type ProtectedFolderMap = Record<string, boolean>;
 
-export default async function Home() {
+export default async function Home({
+  params,
+}: {
+  params: Promise<{ locale: string }>;
+}) {
   const rootId = (await getRootFolderId()) || "virtual-root";
 
   const [isProtected, isPrivateFolder, db] = await Promise.all([
@@ -22,6 +27,19 @@ export default async function Home() {
   const hasLocalStorage =
     process.env.NEXT_PUBLIC_ENABLE_LOCAL_STORAGE === "true" &&
     !!process.env.LOCAL_STORAGE_PATH;
+  const preferred = process.env.DEFAULT_STORAGE?.trim().toLowerCase();
+  const defaultSource =
+    preferred === "gd" || preferred === "google-drive"
+      ? rootId !== "virtual-root" && rootId
+      : preferred === "local"
+        ? hasLocalStorage && "local-storage:"
+        : preferred === provider?.source && provider?.rootId;
+  // The folder page applies the access rules of whichever source this is.
+  if (defaultSource) {
+    const { locale } = await params;
+    redirect(`/${locale}/folder/${encodeURIComponent(defaultSource)}`);
+  }
+
   const showVirtualRoot =
     rootId === "virtual-root" || !!provider || hasLocalStorage;
   const initialFolderId = showVirtualRoot ? "virtual-root" : rootId;

@@ -1,7 +1,6 @@
 "use client";
 
 import { useAppPathname } from "@/hooks/useAppPathname";
-import { useRootFolderId } from "@/components/providers/RootFolderProvider";
 import { useState, useEffect, useRef, useCallback } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useAppStore } from "@/lib/store";
@@ -25,7 +24,6 @@ interface SearchProps {
 }
 
 export default function Search({ onSearchClose }: SearchProps) {
-  const rootFolderId = useRootFolderId();
   const router = useRouter();
   const searchParams = useSearchParams();
   const isSearchPage = useAppPathname().startsWith("/search");
@@ -70,10 +68,9 @@ export default function Search({ onSearchClose }: SearchProps) {
     });
   }, []);
 
-  const basePath =
-    !currentFolderId || currentFolderId === rootFolderId
-      ? "/"
-      : `/folder/${encodeURIComponent(currentFolderId)}`;
+  const basePath = currentFolderId
+    ? `/folder/${encodeURIComponent(currentFolderId)}`
+    : "/";
 
   const isPendingSearch =
     searchTerm.trim() !== "" &&

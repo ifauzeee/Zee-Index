@@ -295,10 +295,7 @@ export function useFileBrowserController({
         return;
       }
 
-      let folderUrl =
-        folderId === rootFolderId
-          ? "/"
-          : `/folder/${encodeURIComponent(folderId)}`;
+      let folderUrl = `/folder/${encodeURIComponent(folderId)}`;
       if (shareToken) {
         folderUrl += `?share_token=${shareToken}`;
       }
@@ -338,7 +335,7 @@ export function useFileBrowserController({
           logger.error({ err }, "[useFileBrowserController] Prefetch failed"),
         );
     },
-    [router, shareToken, queryClient, folderTokens, rootFolderId],
+    [router, shareToken, queryClient, folderTokens],
   );
 
   const prefetchItem = useCallback(
@@ -434,10 +431,8 @@ export function useFileBrowserController({
       return;
     }
 
-    let folderUrl =
-      folderId === rootFolderId
-        ? "/"
-        : `/folder/${encodeURIComponent(folderId)}`;
+    // The Drive root is not "/": the home page may list several sources.
+    let folderUrl = `/folder/${encodeURIComponent(folderId)}`;
     if (shareToken) {
       folderUrl += `?share_token=${shareToken}`;
     }
