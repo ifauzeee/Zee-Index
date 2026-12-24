@@ -2,7 +2,7 @@
 import { useRootFolderId } from "@/components/providers/RootFolderProvider";
 import { getItemHref } from "@/lib/file-location";
 import * as React from "react";
-import { Command } from "cmdk";
+import { Command, defaultFilter } from "cmdk";
 import { useRouter } from "next/navigation";
 import { useQuery } from "@tanstack/react-query";
 import { useDebounce } from "@/hooks/useDebounce";
@@ -93,6 +93,10 @@ export default function CommandPalette() {
       open={open}
       onOpenChange={setOpen}
       label={t("dialogLabel")}
+      // The server already matched these, also by their content.
+      filter={(value, search, keywords) =>
+        value.startsWith("file:") ? 1 : defaultFilter(value, search, keywords)
+      }
       className="fixed top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-full max-w-[640px] bg-popover text-popover-foreground rounded-xl shadow-2xl border border-border z-[9999] overflow-hidden animate-in fade-in zoom-in-95 duration-200"
     >
       <div
@@ -122,7 +126,7 @@ export default function CommandPalette() {
             {searchResults.map((file) => (
               <Command.Item
                 key={file.id}
-                value={`${file.name} ${file.id}`}
+                value={`file:${file.id}`}
                 onSelect={() =>
                   runCommand(() => {
                     const href = getItemHref({

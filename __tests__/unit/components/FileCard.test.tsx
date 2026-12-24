@@ -70,3 +70,13 @@ it("opens a file from its name button", () => {
   fireEvent.click(screen.getByRole("button", { name: "Folder" }));
   expect(onClick).toHaveBeenCalledTimes(1);
 });
+
+it("passes Shift on so the list can select a range", () => {
+  const onClick = vi.fn();
+  const document = { ...file, isFolder: false, mimeType: "text/plain" };
+  render(<FileCard file={document} onClick={onClick} />);
+  fireEvent.click(screen.getByRole("button", { name: "Folder" }), {
+    shiftKey: true,
+  });
+  expect(onClick.mock.calls[0][1].shiftKey).toBe(true);
+});

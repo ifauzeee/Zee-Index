@@ -21,7 +21,7 @@ import type {
 interface FileCardProps {
   file: BrowserFile;
   onNavigate?: (folderId: string) => void;
-  onClick?: (file: BrowserFile) => void;
+  onClick?: (file: BrowserFile, e: FileBrowserActionEvent) => void;
   onContextMenu?: (
     event: { clientX: number; clientY: number },
     file: BrowserFile,
@@ -73,9 +73,14 @@ function FileCardInner({
 
   const open = useCallback(
     (e: React.MouseEvent) => {
+      // The list owns selection, so a Shift range works like in list view.
       if (isBulkMode || e.shiftKey) {
         e.preventDefault();
         e.stopPropagation();
+        if (onClick) {
+          onClick(file, e);
+          return;
+        }
         toggleSelection(file);
         if (!isBulkMode) setBulkMode(true);
         return;
@@ -85,7 +90,7 @@ function FileCardInner({
         e.preventDefault();
         onNavigate(file.id);
       } else if (onClick) {
-        onClick(file);
+        onClick(file, e);
       }
     },
     [
@@ -194,6 +199,10 @@ function FileCardInner({
         data-selected={isSelected}
         onClick={(e) => {
           e.stopPropagation();
+          if (e.shiftKey && onClick) {
+            onClick(file, e);
+            return;
+          }
           toggleSelection(file);
           if (!isBulkMode) setBulkMode(true);
         }}
