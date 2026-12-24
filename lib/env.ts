@@ -82,6 +82,20 @@ const envSchema = z.object({
   ALLOW_SEARCH_INDEXING: z.string().optional(),
   SHARE_SENSITIVE_KEYWORDS: z.string().optional(),
   ANALYZE: z.string().optional(),
+  LOG_LEVEL: z
+    .enum(["fatal", "error", "warn", "info", "debug", "trace", "silent"])
+    .optional()
+    .or(z.literal("")),
+  ALLOWED_ORIGINS: z.string().optional(),
+  DOWNLOAD_TIMEOUT_MS: z
+    .string()
+    .regex(/^\d*$/, "DOWNLOAD_TIMEOUT_MS must be a number of milliseconds")
+    .optional(),
+  LOCAL_STORAGE_PATH: z.string().optional(),
+  NEXT_PUBLIC_APP_NAME: z.string().optional(),
+  NEXT_PUBLIC_ENABLE_LOCAL_STORAGE: z.string().optional(),
+  NEXT_PUBLIC_LOCAL_STORAGE_NAME: z.string().optional(),
+  NEXT_PUBLIC_MANUAL_DRIVES: z.string().optional(),
 });
 
 type Env = z.infer<typeof envSchema>;

@@ -1,3 +1,4 @@
+import { logger } from "@/lib/logger";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { NextRequest } from "next/server";
 
@@ -121,7 +122,7 @@ describe("app/api/cron/weekly-report route", () => {
 
   it("returns 500 when report generation fails", async () => {
     mockCount.mockRejectedValue(new Error("database down"));
-    const errorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
+    const errorSpy = vi.mocked(logger.error);
     const response = await GET(
       createCronRequest("Bearer " + process.env.CRON_SECRET),
     );
@@ -130,7 +131,6 @@ describe("app/api/cron/weekly-report route", () => {
       error: "Weekly report failed.",
     });
     expect(errorSpy).toHaveBeenCalled();
-    errorSpy.mockRestore();
   });
 
   it("skips when a previous run still holds the cron lock", async () => {

@@ -21,7 +21,7 @@ const {
   mockSession: {
     current: { user: { email: "admin@test.com", role: "ADMIN" } } as {
       user: { email: string; role: string };
-    },
+    } | null,
   },
 }));
 
@@ -29,7 +29,7 @@ vi.mock("@/lib/api-middleware", () => ({
   createPublicRoute: (
     handler: (ctx: {
       request: NextRequest;
-      session: { user: { email: string; role: string } };
+      session: { user: { email: string; role: string } } | null;
     }) => Promise<Response>,
   ) => {
     return async (request: NextRequest) =>
@@ -155,14 +155,14 @@ describe("app/api/files route", () => {
 
   it("returns 401 for restricted folder when no auth", async () => {
     mockIsAccessRestricted.mockResolvedValue(true);
+    mockSession.current = null;
 
     const response = await GET(
       makeRequest("http://localhost:3000/api/files?folderId=restricted-folder"),
     );
 
-    // Admin can see all, so with ADMIN role it passes
-    // Let's test with a non-admin session
-    expect(response.status).toBe(200);
+    expect(response.status).toBe(401);
+    expect(mockListAllFiles).not.toHaveBeenCalled();
   });
 
   it.each([

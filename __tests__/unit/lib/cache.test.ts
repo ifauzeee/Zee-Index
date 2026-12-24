@@ -1,3 +1,4 @@
+import { logger } from "@/lib/logger";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("@/lib/kv", () => ({
@@ -97,11 +98,9 @@ describe("lib/cache", () => {
 
   it("swallows errors and logs them", async () => {
     vi.mocked(kv.scanKeys).mockRejectedValueOnce(new Error("scan failed"));
-    const errorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
+    const errorSpy = vi.mocked(logger.error);
 
     await expect(invalidateFolderCache("folder-err")).resolves.toBeUndefined();
     expect(errorSpy).toHaveBeenCalled();
-
-    errorSpy.mockRestore();
   });
 });

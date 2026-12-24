@@ -180,7 +180,7 @@ describe("lib/storage/local", () => {
   });
 
   describe("local download paths", () => {
-    it("rejects symlinks whose targets escape the local root", async () => {
+    it("rejects symlinks whose targets escape the local root", async (ctx) => {
       const fs = await import("node:fs/promises");
       const os = await import("node:os");
       const pathMod = await import("node:path");
@@ -238,7 +238,8 @@ describe("lib/storage/local", () => {
           (error as NodeJS.ErrnoException).code === "EPERM" ||
           (error as NodeJS.ErrnoException).code === "EACCES"
         ) {
-          return;
+          // Windows without developer mode cannot create symlinks.
+          ctx.skip();
         }
         throw error;
       } finally {
