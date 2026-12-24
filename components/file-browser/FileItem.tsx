@@ -368,7 +368,8 @@ const arePropsEqual = (prevProps: FileItemProps, nextProps: FileItemProps) => {
     prevProps.uploadStatus === nextProps.uploadStatus &&
     prevProps.file.name === nextProps.file.name &&
     prevProps.file.isFavorite === nextProps.file.isFavorite &&
-    prevProps.isAdmin === nextProps.isAdmin
+    prevProps.isAdmin === nextProps.isAdmin &&
+    !prevProps.onToggleFavorite === !nextProps.onToggleFavorite
   );
 };
 

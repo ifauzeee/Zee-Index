@@ -1,9 +1,10 @@
 "use client";
 
+import { useAppPathname } from "@/hooks/useAppPathname";
 import { useRootFolderId } from "@/components/providers/RootFolderProvider";
 import { useState, useEffect, useRef, useMemo, useCallback } from "react";
 import { useQueryClient } from "@tanstack/react-query";
-import { useRouter, usePathname } from "next/navigation";
+import { useRouter } from "next/navigation";
 import { useTranslations, useLocale } from "next-intl";
 import { useAppStore } from "@/lib/store";
 import { useUser } from "@/hooks/useUser";
@@ -36,7 +37,7 @@ interface DropPayload {
 
 export function useSidebarController() {
   const router = useRouter();
-  const pathname = usePathname();
+  const pathname = useAppPathname();
   const queryClient = useQueryClient();
   const t = useTranslations("Sidebar");
   const tErr = useTranslations("FileErrors");

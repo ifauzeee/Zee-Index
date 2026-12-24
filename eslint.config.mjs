@@ -34,6 +34,23 @@ const config = [
     },
   },
   {
+    rules: {
+      // The raw path starts with the language, which is easy to forget.
+      "no-restricted-imports": [
+        "error",
+        {
+          paths: [
+            {
+              name: "next/navigation",
+              importNames: ["usePathname"],
+              message: "Use useAppPathname from @/hooks/useAppPathname.",
+            },
+          ],
+        },
+      ],
+    },
+  },
+  {
     // Tests legitimately use `any` for mocks/casts — keep them out of the gate.
     files: ["__tests__/**", "e2e/**", "test/**"],
     rules: {

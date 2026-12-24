@@ -72,7 +72,12 @@ export default function GalleryView({
           const isFocused = index === focusedIndex;
 
           return (
-            <div key={file.id} className="mb-4">
+            // The browser skips drawing what is far off screen. The padding
+            // keeps the focus ring inside what it clips to.
+            <div
+              key={file.id}
+              className="-mx-1 -mt-1 mb-3 px-1 pt-1 [content-visibility:auto] [contain-intrinsic-size:auto_200px]"
+            >
               <div
                 data-file-index={index}
                 className={

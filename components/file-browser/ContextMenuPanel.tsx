@@ -19,8 +19,9 @@ export function ContextMenuItem({
   disabled?: boolean;
 }) {
   return (
-    <li>
+    <li role="none">
       <button
+        role="menuitem"
         onClick={onClick}
         disabled={disabled}
         className={cn(
@@ -97,6 +98,39 @@ export function ContextMenuPanel({
     }
   }, [x, y, isDesktop]);
 
+  // Callers pass a new onClose on every render.
+  const closeRef = useRef(onClose);
+  useEffect(() => {
+    closeRef.current = onClose;
+  });
+
+  useEffect(() => {
+    if (!mounted) return;
+    const previous = document.activeElement as HTMLElement | null;
+    const menu = menuRef.current?.querySelector<HTMLElement>('[role="menu"]');
+    menu?.focus();
+    const onKeyDown = (e: KeyboardEvent) => {
+      const step = { ArrowDown: 1, ArrowUp: -1 }[e.key];
+      if (e.key !== "Escape" && !step) return;
+      e.preventDefault();
+      e.stopPropagation();
+      if (!step) return closeRef.current();
+      const items = Array.from(
+        menu?.querySelectorAll<HTMLElement>(
+          '[role="menuitem"]:not(:disabled)',
+        ) ?? [],
+      );
+      const index = items.indexOf(document.activeElement as HTMLElement);
+      const next = index < 0 && step < 0 ? -1 : index + step;
+      items[(next + items.length) % items.length]?.focus();
+    };
+    document.addEventListener("keydown", onKeyDown, true);
+    return () => {
+      document.removeEventListener("keydown", onKeyDown, true);
+      previous?.focus();
+    };
+  }, [mounted]);
+
   const desktopStyle = isDesktop
     ? { top: position.top, left: position.left }
     : undefined;
@@ -134,7 +168,11 @@ export function ContextMenuPanel({
           </div>
 
           <div className="max-h-[80vh] overflow-y-auto overscroll-contain">
-            <ul className="py-2 md:py-1 space-y-0.5 md:space-y-0">
+            <ul
+              role="menu"
+              tabIndex={-1}
+              className="outline-none py-2 md:py-1 space-y-0.5 md:space-y-0"
+            >
               {children}
             </ul>
           </div>

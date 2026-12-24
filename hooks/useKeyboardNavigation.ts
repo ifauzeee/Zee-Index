@@ -1,7 +1,8 @@
 "use client";
 
+import { useAppPathname } from "@/hooks/useAppPathname";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { useRouter, usePathname } from "next/navigation";
+import { useRouter } from "next/navigation";
 
 interface UseKeyboardNavigationProps {
   files: Array<{ id: string; name: string; mimeType: string }>;
@@ -25,7 +26,7 @@ export function useKeyboardNavigation({
   onOpenSearch,
 }: UseKeyboardNavigationProps) {
   const router = useRouter();
-  const pathname = usePathname();
+  const pathname = useAppPathname();
   const [focusedIndex, setFocusedIndex] = useState(-1);
 
   const [searchBuffer, setSearchBuffer] = useState("");

@@ -1,5 +1,6 @@
 "use client";
 
+import { useUser } from "@/hooks/useUser";
 import {
   Pencil,
   Trash2,
@@ -76,6 +77,7 @@ export default function ContextMenu({
   onShowHistory,
 }: ContextMenuProps) {
   const t = useTranslations("ContextMenu");
+  const user = useUser();
 
   return (
     <ContextMenuPanel x={x} y={y} onClose={onClose} cancelLabel={t("cancel")}>
@@ -138,7 +140,7 @@ export default function ContextMenu({
 
       {isFolder && isAdmin && (
         <>
-          <li className="border-t my-2 border-border/50"></li>
+          <li role="separator" className="border-t my-2 border-border/50"></li>
           <ContextMenuItem
             onClick={onTogglePin}
             icon={isPinned ? PinOff : Pin}
@@ -147,9 +149,9 @@ export default function ContextMenu({
         </>
       )}
 
-      <li className="border-t my-2 border-border/50"></li>
+      <li role="separator" className="border-t my-2 border-border/50"></li>
 
-      {isAdmin && (
+      {user && !user.isGuest && (
         <ContextMenuItem
           onClick={onToggleFavorite}
           icon={Star}
@@ -169,7 +171,7 @@ export default function ContextMenu({
             label={t("rename")}
           />
 
-          <li className="border-t my-2 border-border/50"></li>
+          <li role="separator" className="border-t my-2 border-border/50"></li>
 
           <ContextMenuItem
             onClick={onDelete}

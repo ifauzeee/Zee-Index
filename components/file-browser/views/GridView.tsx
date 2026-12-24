@@ -171,9 +171,7 @@ export default function GridView({
                       <FileCard
                         file={file}
                         onNavigate={handleNavigate}
-                        onClick={(f) => {
-                          onItemClick(f, createSyntheticClickEvent());
-                        }}
+                        onClick={onItemClick}
                         onContextMenu={onItemContextMenu}
                         onShare={onShareClick}
                         onDetails={onDetailsClick}

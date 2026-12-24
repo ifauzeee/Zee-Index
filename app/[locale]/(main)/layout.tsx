@@ -1,5 +1,6 @@
 "use client";
 
+import { useAppPathname } from "@/hooks/useAppPathname";
 import { useEffect, useRef, Suspense, useState } from "react";
 import dynamic from "next/dynamic";
 import { useAppStore } from "@/lib/store";
@@ -15,7 +16,7 @@ import Sidebar from "@/components/layout/Sidebar";
 import { cn } from "@/lib/utils";
 import { HardDrive } from "lucide-react";
 import MobileBottomNav from "@/components/layout/MobileBottomNav";
-import { usePathname, useSearchParams } from "next/navigation";
+import { useSearchParams } from "next/navigation";
 import Loading from "@/components/common/Loading";
 import { useTranslations } from "next-intl";
 import { useDataUsageQuery } from "@/hooks/useDataUsage";
@@ -79,7 +80,7 @@ function MainLayoutContent({ children }: { children: React.ReactNode }) {
   const setDetailsFile = useAppStore((state) => state.setDetailsFile);
   const isSidebarOpen = useAppStore((state) => state.isSidebarOpen);
   const setSidebarOpen = useAppStore((state) => state.setSidebarOpen);
-  const pathname = usePathname();
+  const pathname = useAppPathname();
   const searchParams = useSearchParams();
 
   const isShareMode =

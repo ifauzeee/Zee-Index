@@ -25,19 +25,13 @@ interface SecurityPoliciesProps {
   t: (key: string) => string;
 }
 
-function Toggle({
-  checked,
-  onChange,
-}: {
-  checked: boolean;
-  onChange: () => void;
-}) {
+// No handler of its own: a click, also from the keyboard, reaches the row.
+function Toggle({ checked }: { checked: boolean }) {
   return (
     <button
       type="button"
       role="switch"
       aria-checked={checked}
-      onClick={onChange}
       className={cn(
         "relative inline-flex h-5 w-9 shrink-0 cursor-pointer items-center rounded-full transition-colors",
         checked ? "bg-primary" : "bg-input",
@@ -104,11 +98,10 @@ export function SecurityPolicies({
         {policies.map((policy) => {
           const Icon = policy.icon;
           return (
-            <button
+            <div
               key={policy.label}
-              type="button"
               onClick={policy.onChange}
-              className="flex w-full items-center justify-between gap-3 px-3 py-2.5 text-left hover:bg-accent/50 transition-colors first:rounded-t-lg last:rounded-b-lg"
+              className="cursor-pointer flex w-full items-center justify-between gap-3 px-3 py-2.5 text-left hover:bg-accent/50 transition-colors first:rounded-t-lg last:rounded-b-lg"
             >
               <div className="flex items-center gap-2.5 min-w-0">
                 <Icon
@@ -125,17 +118,16 @@ export function SecurityPolicies({
                   </span>
                 </div>
               </div>
-              <Toggle checked={policy.checked} onChange={policy.onChange} />
-            </button>
+              <Toggle checked={policy.checked} />
+            </div>
           );
         })}
 
         {/* Watermark row */}
         <div className="px-3">
-          <button
-            type="button"
+          <div
             onClick={() => setHasWatermark(!hasWatermark)}
-            className="flex w-full items-center justify-between gap-3 py-2.5 text-left hover:bg-accent/50 transition-colors"
+            className="cursor-pointer flex w-full items-center justify-between gap-3 py-2.5 text-left hover:bg-accent/50 transition-colors"
           >
             <div className="flex items-center gap-2.5 min-w-0">
               <Fingerprint
@@ -152,11 +144,8 @@ export function SecurityPolicies({
                 </span>
               </div>
             </div>
-            <Toggle
-              checked={hasWatermark}
-              onChange={() => setHasWatermark(!hasWatermark)}
-            />
-          </button>
+            <Toggle checked={hasWatermark} />
+          </div>
           {hasWatermark && (
             <motion.div
               initial={{ opacity: 0, height: 0 }}
@@ -178,10 +167,9 @@ export function SecurityPolicies({
 
         {/* Max uses row */}
         <div className="px-3">
-          <button
-            type="button"
+          <div
             onClick={() => setUseMaxUses(!useMaxUses)}
-            className="flex w-full items-center justify-between gap-3 py-2.5 text-left hover:bg-accent/50 transition-colors"
+            className="cursor-pointer flex w-full items-center justify-between gap-3 py-2.5 text-left hover:bg-accent/50 transition-colors"
           >
             <div className="flex items-center gap-2.5 min-w-0">
               <Hash
@@ -198,11 +186,8 @@ export function SecurityPolicies({
                 </span>
               </div>
             </div>
-            <Toggle
-              checked={useMaxUses}
-              onChange={() => setUseMaxUses(!useMaxUses)}
-            />
-          </button>
+            <Toggle checked={useMaxUses} />
+          </div>
           {useMaxUses && (
             <motion.div
               initial={{ opacity: 0, height: 0 }}

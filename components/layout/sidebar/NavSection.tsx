@@ -1,5 +1,6 @@
 "use client";
 
+import { useAppPathname } from "@/hooks/useAppPathname";
 import React, { useEffect, useState } from "react";
 import {
   Home,
@@ -15,7 +16,7 @@ import {
 import { useAppStore } from "@/lib/store";
 import { useUser } from "@/hooks/useUser";
 import { cn } from "@/lib/utils";
-import { useRouter, usePathname } from "next/navigation";
+import { useRouter } from "next/navigation";
 import { logger } from "@/lib/logger";
 
 interface NavSectionProps {
@@ -24,7 +25,7 @@ interface NavSectionProps {
 
 export default function NavSection({ t }: NavSectionProps) {
   const router = useRouter();
-  const pathname = usePathname();
+  const pathname = useAppPathname();
   const user = useUser();
   const navigatingId = useAppStore((state) => state.navigatingId);
   const setNavigatingId = useAppStore((state) => state.setNavigatingId);
@@ -60,8 +61,7 @@ export default function NavSection({ t }: NavSectionProps) {
         id="sidebar-nav-home"
         className={cn(
           "w-full flex items-center gap-3 px-3 py-2 text-sm rounded-md hover:bg-accent/50 transition-colors",
-          (pathname === "/" || pathname.match(/^\/[a-zA-Z-]{2,5}$/)) &&
-            "bg-accent font-medium text-primary",
+          pathname === "/" && "bg-accent font-medium text-primary",
         )}
       >
         {navigatingId === "home" ? (
