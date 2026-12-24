@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { jwtVerify } from "jose";
 import { checkAuth, handleAuthRedirect } from "@/lib/auth-check";
 import { findActiveShareLink, readShareTokenId } from "@/lib/share-grant";
+import { getServerBaseUrl } from "@/lib/base-url";
 
 export async function validateDownloadTokenSignature(
   request: NextRequest,
@@ -76,7 +77,7 @@ export async function validateShareToken(
     }
     const url = request.nextUrl.clone();
     url.searchParams.delete("share_token");
-    const loginUrl = new URL("/login", request.url);
+    const loginUrl = new URL("/login", getServerBaseUrl(request.url));
     loginUrl.searchParams.set("error", "ShareLinkExpired");
     loginUrl.searchParams.set("callbackUrl", url.toString());
     return NextResponse.redirect(loginUrl);

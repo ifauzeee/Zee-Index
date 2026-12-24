@@ -53,6 +53,20 @@ describe("/[locale]/findpath", () => {
     );
   });
 
+  it("redirects to the configured public origin, not the internal one", async () => {
+    vi.stubEnv("NEXTAUTH_URL", "https://www.zee-index.xyz");
+    try {
+      const response = await GET(
+        new NextRequest("http://localhost:26222/id/findpath?id=file123"),
+      );
+      expect(response.headers.get("location")).toBe(
+        "https://www.zee-index.xyz/folder/parent1/file/file123/my-file",
+      );
+    } finally {
+      vi.unstubAllEnvs();
+    }
+  });
+
   it("goes home without an id or for an unknown item", async () => {
     expect(await locationFor("")).toBe("http://localhost/");
     mockFetchMetadata.mockResolvedValue(null);

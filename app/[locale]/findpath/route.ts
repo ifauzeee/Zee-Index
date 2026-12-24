@@ -6,9 +6,10 @@ import { MIME_TYPES } from "@/lib/constants";
 import { getVerifiedSession } from "@/lib/verified-session";
 import { getViewerRestriction } from "@/lib/viewer-access";
 import { logger } from "@/lib/logger";
+import { getServerBaseUrl } from "@/lib/base-url";
 
 export async function GET(request: NextRequest) {
-  const home = new URL("/", request.url);
+  const home = new URL("/", getServerBaseUrl(request.url));
   const { searchParams } = request.nextUrl;
   const rawId = searchParams.get("id") ?? "";
   // Older links carry "&view=true" inside the encoded id.
@@ -53,7 +54,10 @@ export async function GET(request: NextRequest) {
       destinationPath = `/folder/${parentId}/file/${file.id}/${slug}`;
     }
 
-    const destinationUrl = new URL(destinationPath, request.url);
+    const destinationUrl = new URL(
+      destinationPath,
+      getServerBaseUrl(request.url),
+    );
     if (shouldView) destinationUrl.searchParams.set("view", "true");
     return NextResponse.redirect(destinationUrl);
   } catch (error) {
