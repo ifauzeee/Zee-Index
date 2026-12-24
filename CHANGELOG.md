@@ -8,12 +8,13 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
-Fixes for the findings of the December 2026 audit (#149 to #171).
+Fixes for the findings of the December 2026 audit (#149 to #171), and the items they left open.
 
 ### Upgrade notes
 
 - Admin and user data moved from Redis to PostgreSQL. Run the new migrations; the Docker entrypoint does this on start.
 - Startup now stops on an unknown `LOG_LEVEL` or a `DOWNLOAD_TIMEOUT_MS` that is not a number.
+- A migration deletes the Google sign-in tokens stored in the `Account` table. Nothing reads them.
 
 ### Security
 
@@ -26,6 +27,7 @@ Fixes for the findings of the December 2026 audit (#149 to #171).
 - Setup behind a TLS-terminating proxy (#146).
 - Downloads, uploads and file names across storage providers. Deleted files can be restored from the trash.
 - Search, caching, monitoring, notifications, the admin panel, translations and accessibility.
+- Grid cards work from the keyboard, the remaining icon buttons and form fields are named, system emails are in English and the gallery only renders what is near the screen.
 
 ---
 
