@@ -1,5 +1,6 @@
 "use client";
 
+import { useRootFolderId } from "@/components/providers/RootFolderProvider";
 import { useState, useEffect } from "react";
 import { AnimatePresence } from "framer-motion";
 import {
@@ -32,7 +33,7 @@ export default function MoveModal({
   onConfirmMove,
   initialFolderId,
 }: MoveModalProps) {
-  const rootId = process.env.NEXT_PUBLIC_ROOT_FOLDER_ID!;
+  const rootId = useRootFolderId();
   const rootName = "Google Drive";
 
   const [currentFolderId, setCurrentFolderId] = useState(

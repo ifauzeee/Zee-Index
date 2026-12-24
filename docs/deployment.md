@@ -26,7 +26,7 @@ How to run Zee-Index in production: the Docker Compose stack, HTTPS, backups, up
 | `zee-index`    | built from `Dockerfile` | The app (Next.js standalone, Node 22, runs as uid 1001)                  | `127.0.0.1:3000`; `./.env`, `./storage`                          |
 | `postgres`     | `postgres:16-alpine`    | Main database                                                            | `127.0.0.1:5432`; volume `postgres_data`                         |
 | `redis`        | `redis:7-alpine`        | Cache, rate limits, durable admin state. AOF on, `128mb`, `volatile-lru` | internal; volume `redis_data`                                    |
-| `caddy`        | `caddy:alpine`          | Reverse proxy, automatic HTTPS, 30 MB body limit                         | `80`, `443`; `./Caddyfile`, volumes `caddy_data`, `caddy_config` |
+| `caddy`        | `caddy:2.11.9-alpine`   | Reverse proxy, automatic HTTPS, 30 MB body limit                         | `80`, `443`; `./Caddyfile`, volumes `caddy_data`, `caddy_config` |
 | `cron-monitor` | `curlimages/curl`       | Runs all scheduled jobs                                                  | internal                                                         |
 | `db-backup`    | `postgres:16-alpine`    | Dumps PostgreSQL and copies the Redis snapshot into `./backups`          | `./backups`                                                      |
 | `duckdns`      | `linuxserver/duckdns`   | Keeps a DuckDNS name pointed at your IP (idle when not configured)       | internal                                                         |

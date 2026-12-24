@@ -273,5 +273,9 @@ registry.registerPath({
       description: "SSE event stream (text/event-stream)",
       content: { "text/event-stream": { schema: z.string() } },
     },
+    429: {
+      description: "The user already has 5 streams open",
+      content: { "application/json": { schema: ErrorResponseSchema } },
+    },
   },
 });

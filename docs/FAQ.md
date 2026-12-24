@@ -124,7 +124,11 @@ Open the folder in Google Drive. In `https://drive.google.com/drive/folders/1ABc
 
 ### I changed `NEXT_PUBLIC_ROOT_FOLDER_ID` but nothing changed
 
-`NEXT_PUBLIC_*` values are compiled into the app. Rebuild: `docker compose up -d --build`.
+Recreate the container so it reads the new `.env`: `docker compose up -d`. A build made outside Docker has the value compiled in and needs a new `pnpm build`.
+
+### Every change answers "Access denied"
+
+The address in the browser is not the one in `NEXTAUTH_URL`. Changes sent from another origin are refused, and the server log names it. Open the app at `NEXTAUTH_URL`, or correct that value.
 
 ---
 

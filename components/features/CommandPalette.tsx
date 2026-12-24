@@ -1,4 +1,5 @@
 "use client";
+import { useRootFolderId } from "@/components/providers/RootFolderProvider";
 import { getItemHref } from "@/lib/file-location";
 import * as React from "react";
 import { Command } from "cmdk";
@@ -27,6 +28,7 @@ import { useTranslations } from "next-intl";
 import { useUser } from "@/hooks/useUser";
 
 export default function CommandPalette() {
+  const rootFolderId = useRootFolderId();
   const router = useRouter();
   const [open, setOpen] = React.useState(false);
   const user = useUser();
@@ -128,10 +130,7 @@ export default function CommandPalette() {
                       isFolder:
                         file.mimeType === "application/vnd.google-apps.folder",
                       parents:
-                        file.parents ??
-                        [process.env.NEXT_PUBLIC_ROOT_FOLDER_ID].filter(
-                          (id) => id !== undefined,
-                        ),
+                        file.parents ?? (rootFolderId ? [rootFolderId] : []),
                     });
                     if (href) router.push(href);
                   })

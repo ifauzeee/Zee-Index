@@ -200,8 +200,10 @@ const limiters: Record<RateLimitType, KVRateLimiter> = {
   AUTH: new KVRateLimiter("AUTH"),
   ADMIN: new KVRateLimiter("ADMIN"),
   API_KEY: new KVRateLimiter("API_KEY"),
+  API_KEY_CHECK: new KVRateLimiter("API_KEY_CHECK"),
 };
 export const authLimiter = limiters.AUTH;
+export const apiKeyCheckLimiter = limiters.API_KEY_CHECK;
 
 export async function checkRateLimit(
   request: NextRequest,

@@ -17,6 +17,7 @@ import {
 } from "@/lib/link-payloads";
 import { idFromSharePath } from "@/lib/share-grant";
 import { logActivity } from "@/lib/activityLogger";
+import { isSensitiveName } from "@/lib/sensitive-names";
 import { escapeHtml } from "@/lib/html-utils";
 import { getTranslations } from "next-intl/server";
 
@@ -120,31 +121,10 @@ export const POST = createAdminRoute(
       }: ShareCreateRequest = body;
       const isCollection = items && items.length > 0;
 
-      const sensitiveKeywords = [
-        "ktp",
-        "password",
-        "rahasia",
-        "secret",
-        "keuangan",
-        "finance",
-        "invoice",
-        "identitas",
-        "credential",
-        ".env",
-        "id_card",
-        "confidential",
-        "slip_gaji",
-      ];
-
-      const checkName = (name: string) =>
-        sensitiveKeywords.some((keyword) =>
-          name.toLowerCase().includes(keyword),
-        );
-
       const isSensitive =
-        checkName(itemName) ||
+        isSensitiveName(itemName) ||
         (isCollection &&
-          items.some((item) => item.name && checkName(item.name)));
+          items.some((item) => item.name && isSensitiveName(item.name)));
 
       if (isSensitive && !loginRequired) {
         return apiError("SHARE_LOGIN_REQUIRED", 403);

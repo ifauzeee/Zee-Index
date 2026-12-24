@@ -28,13 +28,23 @@ vi.mock("@/lib/events/eventBus", () => ({
 
 import { GET } from "@/app/api/events/route";
 
+const opened: Response[] = [];
+async function open(request: NextRequest) {
+  const response = await GET(request);
+  opened.push(response);
+  return response;
+}
+
 describe("app/api/events route", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     mockEventBus.subscribe.mockReturnValue(vi.fn());
   });
 
-  afterEach(() => {
+  afterEach(async () => {
+    await Promise.all(
+      opened.splice(0).map((response) => response.body?.cancel()),
+    );
     vi.useRealTimers();
     vi.restoreAllMocks();
   });
@@ -42,7 +52,7 @@ describe("app/api/events route", () => {
   it("returns an SSE stream response", async () => {
     const request = new NextRequest("http://localhost:3000/api/events");
 
-    const response = await GET(request);
+    const response = await open(request);
 
     expect(response.status).toBe(200);
     expect(response.headers.get("Content-Type")).toBe("text/event-stream");
@@ -58,7 +68,7 @@ describe("app/api/events route", () => {
     const clearIntervalSpy = vi.spyOn(globalThis, "clearInterval");
     const request = new NextRequest("http://localhost:3000/api/events");
 
-    const response = await GET(request);
+    const response = await open(request);
     const unsubscribe = mockEventBus.subscribe.mock.results[0].value;
 
     await response.body!.cancel();
@@ -73,7 +83,7 @@ describe("app/api/events route", () => {
       signal: abortController.signal,
     });
 
-    await GET(request);
+    await open(request);
     const unsubscribe = mockEventBus.subscribe.mock.results[0].value;
 
     abortController.abort();
@@ -87,7 +97,7 @@ describe("app/api/events route", () => {
       signal: abortController.signal,
     });
 
-    const response = await GET(request);
+    const response = await open(request);
     const unsubscribe = mockEventBus.subscribe.mock.results[0].value;
 
     await response.body!.cancel();
@@ -99,7 +109,7 @@ describe("app/api/events route", () => {
   it("ignores events delivered after the stream is cancelled", async () => {
     const request = new NextRequest("http://localhost:3000/api/events");
 
-    const response = await GET(request);
+    const response = await open(request);
     const listener = mockEventBus.subscribe.mock.calls[0][1];
 
     await response.body!.cancel();
@@ -110,5 +120,17 @@ describe("app/api/events route", () => {
         userId: "user@example.com",
       }),
     ).not.toThrow();
+  });
+
+  it("allows five streams per user and frees a place on close", async () => {
+    const connect = () =>
+      open(new NextRequest("http://localhost:3000/api/events"));
+    const streams = [];
+    for (let i = 0; i < 5; i++) streams.push(await connect());
+
+    expect((await connect()).status).toBe(429);
+
+    await streams[0].body!.cancel();
+    expect((await connect()).status).toBe(200);
   });
 });

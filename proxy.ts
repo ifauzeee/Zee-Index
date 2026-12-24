@@ -6,6 +6,7 @@ import {
   createRateLimitResponse,
   type RateLimitType,
 } from "@/lib/ratelimit";
+import { getClientIp } from "@/lib/client-ip";
 import { validateApiKey } from "@/lib/api-key";
 import { ERROR_MESSAGES, MONACO_CDN, SWAGGER_UI_CDN } from "@/lib/constants";
 import { isAppConfigured } from "@/lib/config";
@@ -177,7 +178,7 @@ async function readApiKey(request: NextRequest): Promise<ApiKeyData | null> {
   const rawKey = request.headers
     .get("Authorization")
     ?.match(/^Bearer ([0-9a-f]{64})$/i)?.[1];
-  return rawKey ? validateApiKey(rawKey) : null;
+  return rawKey ? validateApiKey(rawKey, getClientIp(request.headers)) : null;
 }
 
 function withApiKeyHeaders(request: NextRequest, apiKey: ApiKeyData): Headers {

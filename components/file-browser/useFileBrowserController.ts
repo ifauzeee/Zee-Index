@@ -1,5 +1,6 @@
 "use client";
 
+import { useRootFolderId } from "@/components/providers/RootFolderProvider";
 import { useState, useEffect, useCallback, useMemo, useRef } from "react";
 import { useRouter, useSearchParams, usePathname } from "next/navigation";
 import { useSession } from "next-auth/react";
@@ -39,6 +40,7 @@ export function useFileBrowserController({
   initialFiles,
   initialNextPageToken,
 }: FileBrowserProps) {
+  const rootFolderId = useRootFolderId();
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
@@ -285,7 +287,7 @@ export function useFileBrowserController({
       }
 
       let folderUrl =
-        folderId === process.env.NEXT_PUBLIC_ROOT_FOLDER_ID
+        folderId === rootFolderId
           ? "/"
           : `/folder/${encodeURIComponent(folderId)}`;
       if (shareToken) {
@@ -424,12 +426,12 @@ export function useFileBrowserController({
   };
 
   const handleBreadcrumbClick = (folderId: string) => {
-    if (shareToken && folderId === process.env.NEXT_PUBLIC_ROOT_FOLDER_ID) {
+    if (shareToken && folderId === rootFolderId) {
       return;
     }
 
     let folderUrl =
-      folderId === process.env.NEXT_PUBLIC_ROOT_FOLDER_ID
+      folderId === rootFolderId
         ? "/"
         : `/folder/${encodeURIComponent(folderId)}`;
     if (shareToken) {

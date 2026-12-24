@@ -1,3 +1,4 @@
+import { useRootFolderId } from "@/components/providers/RootFolderProvider";
 import { useEffect, useMemo, useRef } from "react";
 import { useTranslations } from "next-intl";
 import {
@@ -168,7 +169,7 @@ export function useFileFetching({
   initialFiles?: DriveFile[];
   initialNextPageToken?: string | null;
 }) {
-  const rootFolderId = process.env.NEXT_PUBLIC_ROOT_FOLDER_ID!;
+  const rootFolderId = useRootFolderId();
   const currentFolderId = initialFolderId || rootFolderId;
 
   const queryClient = useQueryClient();

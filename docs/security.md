@@ -73,6 +73,7 @@ After sign-in, users are only redirected to paths on the same site (`safeCallbac
 - JWT in an `httpOnly`, `SameSite=Lax` cookie (`authjs.session-token`). `Secure` when `NEXTAUTH_URL` is `https`.
 - **Lifetime:** a session ends after **7 days without use**. Active sessions are re-issued at most once a day and keep sliding.
 - **Revocation:** each user has a `sessionVersion` in the database, copied into the JWT at sign-in. Every request compares it, using a cache of up to 30 seconds. Changing the role, password or 2FA, or deleting the user, increases the version, which ends all of that user's sessions within 30 seconds.
+- The proxy only checks the signature of the session, not the version. A revoked session can still load the empty frame of a page; the data behind it is refused.
 - If the database is briefly unreachable, existing sessions keep working rather than signing everyone out.
 - Changing `NEXTAUTH_SECRET` ends every session.
 
@@ -117,6 +118,7 @@ How a link grants access:
 - It works **even inside a protected folder**. Sharing is how you give someone one file without the folder password.
 - The restrictions travel with the link. Removing `share_token` from the URL does not unlock anything a visitor could not already open.
 - Watermarked files are always rendered whole: `Range` requests get the full watermarked file. If watermarking fails, the request fails with `500` instead of sending the original. Files over 50 MB cannot be watermarked and are refused with `413`. Watermark text can only use Latin letters.
+- Files whose name suggests private content (`invoice`, `password`, ...) can only be shared with **Login required**. Change the words with `SHARE_SENSITIVE_KEYWORDS`.
 - **Revoke** blocks a link immediately. **Edit** changes its options; the new options apply on the next request. **Delete** removes it.
 - Signed with `SHARE_SECRET_KEY`. Rotating that key invalidates every share link.
 
@@ -132,6 +134,7 @@ Created in **Admin → API keys** (`/admin/api-keys`).
 - Shown **once** at creation. Only a bcrypt hash and the first 8 characters (for identification) are stored.
 - Options: a name, permissions (`*`, `files:read`, `files:write`, `search`, `download`), and an optional expiry date. Keys can be revoked.
 - Validation is cached for 5 minutes, keyed by a SHA-256 hash of the **full** key. Revoking a key clears its cache entry.
+- Each IP address can try 30 keys per minute that were not checked recently. Beyond that they are refused without looking in the database.
 - Requests with a key get their own rate-limit tier (`API_KEY`, 1000 per minute per key).
 - Header values like `x-api-key-*` or `x-auth-method` sent by clients are removed before the request reaches a route.
 
@@ -147,13 +150,14 @@ Created in **Admin → API keys** (`/admin/api-keys`).
 
 Fixed windows, stored in Redis and shared by all app instances.
 
-| Tier       | Limit         | Applied to                                                                                                                            |
-| ---------- | ------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
-| `API`      | 500 / minute  | Every `/api/*` request per IP (in the proxy), plus routes such as metadata and OG images                                              |
-| `ADMIN`    | 200 / minute  | Every `/api/admin/*` request per IP                                                                                                   |
-| `AUTH`     | 20 / 5 min    | Sign-in (per IP and per account; an address that signed in before has its own budget), 2FA, password change, unlocks, access requests |
-| `DOWNLOAD` | 100 / hour    | Downloads per IP                                                                                                                      |
-| `API_KEY`  | 1000 / minute | Requests carrying an API key, per key                                                                                                 |
+| Tier            | Limit         | Applied to                                                                                                                            |
+| --------------- | ------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
+| `API`           | 500 / minute  | Every `/api/*` request per IP (in the proxy), plus routes such as metadata and OG images                                              |
+| `ADMIN`         | 200 / minute  | Every `/api/admin/*` request per IP                                                                                                   |
+| `AUTH`          | 20 / 5 min    | Sign-in (per IP and per account; an address that signed in before has its own budget), 2FA, password change, unlocks, access requests |
+| `DOWNLOAD`      | 100 / hour    | Downloads per IP                                                                                                                      |
+| `API_KEY_CHECK` | 30 / minute   | API keys not checked in the last 5 minutes, per IP                                                                                    |
+| `API_KEY`       | 1000 / minute | Requests carrying an API key, per key                                                                                                 |
 
 `/api/health` and `/api/download` skip the proxy's `API` tier. Downloads use their own tier.
 
@@ -166,7 +170,7 @@ Until Google Drive is connected, `/setup` and `/api/setup/finish` are reachable 
 | Header                      | Value                                                                                                                                                                                          |
 | --------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `Content-Security-Policy`   | Per-request nonce for scripts, `object-src 'none'`, `frame-ancestors 'none'`, `base-uri 'self'`, `form-action 'self'`, allow-listed image, media and frame hosts (Google, TMDB, Office Online) |
-| `Strict-Transport-Security` | `max-age=63072000; includeSubDomains; preload`                                                                                                                                                 |
+| `Strict-Transport-Security` | `max-age=63072000; includeSubDomains`                                                                                                                                                          |
 | `X-Frame-Options`           | `DENY`                                                                                                                                                                                         |
 | `X-Content-Type-Options`    | `nosniff`                                                                                                                                                                                      |
 | `Referrer-Policy`           | `strict-origin-when-cross-origin`                                                                                                                                                              |
@@ -176,6 +180,8 @@ The CSP is built in `proxy.ts` (the Next.js 16 name for middleware, running on N
 
 ## Other protections
 
+- **Cross-site requests:** a request that changes data is refused when its `Origin` header differs from `NEXTAUTH_URL`. Requests with an API key are exempt.
+- **Live notifications** (`/api/events`): at most 5 open streams per user.
 - **Image proxy** (`/api/proxy-image`): only fetches from allow-listed Google hosts, only accepts JPEG, PNG, GIF, WebP and AVIF (checked by file signature, not by the declared type, so SVG cannot get through), limits size and pixel count, and times out stalled downloads.
 - **Request bodies:** at most 25 MB reach the app (30 MB at Caddy), before any authentication, so large anonymous uploads cannot exhaust memory.
 - **Markdown** is rendered with `rehype-sanitize`. **EPUB** books render in a sandboxed frame with scripts disabled. There is no `dangerouslySetInnerHTML` on user content.

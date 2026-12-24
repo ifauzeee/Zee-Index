@@ -11,6 +11,7 @@ import NextTopLoader from "nextjs-toploader";
 import { headers } from "next/headers";
 import { isLocale } from "@/lib/i18n-config";
 import { DEFAULT_APP_CONFIG, getPublicAppConfig } from "@/lib/app-config";
+import { getRootFolderId } from "@/lib/config";
 import { logger } from "@/lib/logger";
 import { isIndexingAllowed } from "@/lib/seo";
 
@@ -115,7 +116,7 @@ export default async function RootLayout({
       <head />
       <body>
         <NextIntlClientProvider messages={messages}>
-          <Providers nonce={nonce}>
+          <Providers nonce={nonce} rootFolderId={await getRootFolderId()}>
             <NextTopLoader
               color="#3b82f6"
               initialPosition={0.08}

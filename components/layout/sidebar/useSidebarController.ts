@@ -1,5 +1,6 @@
 "use client";
 
+import { useRootFolderId } from "@/components/providers/RootFolderProvider";
 import { useState, useEffect, useRef, useMemo, useCallback } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { useRouter, usePathname } from "next/navigation";
@@ -59,7 +60,7 @@ export function useSidebarController() {
 
   const canEdit =
     (user?.role === "ADMIN" || user?.role === "EDITOR") && !user?.isGuest;
-  const rootFolderId = process.env.NEXT_PUBLIC_ROOT_FOLDER_ID!;
+  const rootFolderId = useRootFolderId();
 
   const [tree, setTree] = useState<FlatTree>({
     [rootFolderId]: {

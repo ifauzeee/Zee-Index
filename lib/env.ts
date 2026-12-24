@@ -80,6 +80,7 @@ const envSchema = z.object({
   STORAGE_DROPBOX_ROOT_NAME: z.string().optional().or(z.literal("")),
   TMDB_API_KEY: z.string().optional(),
   ALLOW_SEARCH_INDEXING: z.string().optional(),
+  SHARE_SENSITIVE_KEYWORDS: z.string().optional(),
   ANALYZE: z.string().optional(),
 });
 
@@ -142,6 +143,7 @@ export function validateOnStartup(): Env {
       STORAGE_DROPBOX_ROOT_NAME: process.env.STORAGE_DROPBOX_ROOT_NAME || "",
       TMDB_API_KEY: process.env.TMDB_API_KEY || "",
       ALLOW_SEARCH_INDEXING: process.env.ALLOW_SEARCH_INDEXING || "",
+      SHARE_SENSITIVE_KEYWORDS: process.env.SHARE_SENSITIVE_KEYWORDS || "",
       ANALYZE: process.env.ANALYZE || "",
     } as Env;
   }
