@@ -10,6 +10,11 @@ export default defineConfig({
     testTimeout: 15_000,
     hookTimeout: 15_000,
     setupFiles: ["./test/setup.ts"],
+    // A floor just under today's figures, so a drop in coverage is noticed.
+    coverage: {
+      include: ["lib/**"],
+      thresholds: { statements: 72, branches: 67, functions: 68, lines: 73 },
+    },
     include: ["__tests__/**/*.{test,spec}.{ts,tsx}"],
     exclude: [
       "**/node_modules/**",

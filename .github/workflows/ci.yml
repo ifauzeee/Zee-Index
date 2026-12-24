@@ -95,7 +95,7 @@ jobs:
         run: pnpm typecheck
 
       - name: Unit Tests
-        run: pnpm test -- run
+        run: pnpm exec vitest run --coverage
 
       - name: Build
         run: pnpm build
