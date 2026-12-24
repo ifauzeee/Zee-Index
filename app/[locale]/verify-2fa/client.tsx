@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { safeCallbackUrl } from "@/lib/safe-callback";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useSession } from "next-auth/react";
@@ -23,6 +23,10 @@ export function Verify2FAClient() {
 
   // 6 digits from the app, or a 10-digit recovery code.
   const isComplete = code.length === 6 || code.length === 10;
+
+  useEffect(() => {
+    if (status === "unauthenticated") router.push("/login");
+  }, [status, router]);
 
   const callbackUrl = safeCallbackUrl(searchParams.get("callbackUrl"));
 
@@ -63,10 +67,7 @@ export function Verify2FAClient() {
     }
   };
 
-  if (status === "unauthenticated") {
-    router.push("/login");
-    return null;
-  }
+  if (status === "unauthenticated") return null;
 
   return (
     <div className="rounded-xl border border-gray-200 dark:border-gray-800 shadow-xl shadow-gray-200/50 dark:shadow-black/50 bg-white dark:bg-gray-900/80 backdrop-blur-xl p-8">
