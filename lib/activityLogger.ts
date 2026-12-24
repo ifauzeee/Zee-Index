@@ -392,32 +392,6 @@ export async function getActivityLogs(
   }
 }
 
-export async function getSecurityLogs(
-  limit: number = 100,
-): Promise<ActivityLog[]> {
-  try {
-    const logs = await db.activityLog.findMany({
-      where: {
-        type: {
-          in: [
-            "UNAUTHORIZED_ACCESS",
-            "SUSPICIOUS_ACTIVITY",
-            "LOGIN_FAILURE",
-            "RATE_LIMITED",
-          ],
-        },
-      },
-      take: limit,
-      orderBy: { timestamp: "desc" },
-    });
-
-    return logs.map(mapDbActivityLog);
-  } catch (error) {
-    logger.error({ err: error }, "Failed to get security logs");
-    return [];
-  }
-}
-
 export async function getActivityStats(): Promise<{
   totalLogs: number;
   byType: Record<string, number>;
