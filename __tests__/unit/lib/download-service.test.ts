@@ -82,6 +82,7 @@ vi.mock("@/lib/unlock-tokens", () => ({
 
 import {
   validateDownloadRequest,
+  isPlaybackRequest,
   prepareGoogleDriveUrl,
   prepareResponseHeaders,
 } from "@/lib/services/download";
@@ -473,6 +474,26 @@ describe("lib/services/download", () => {
       expect(result.url).toContain("/files/file-1?alt=media");
       expect(result.filename).toBe("movie.mp4");
       expect(result.mimeType).toBe("video/mp4");
+    });
+
+    it("calls an MKV an MP4 only for a player", () => {
+      const file = { mimeType: "video/x-matroska", name: "movie.mkv" };
+      const typeFor = (dest: string | null, range: string | null) =>
+        prepareGoogleDriveUrl(
+          "file-1",
+          file,
+          null,
+          isPlaybackRequest(
+            new Headers(dest ? { "sec-fetch-dest": dest } : {}),
+            range,
+          ),
+        ).mimeType;
+
+      expect(typeFor("video", "bytes=0-")).toBe("video/mp4");
+      expect(typeFor(null, "bytes=0-")).toBe("video/mp4");
+      expect(typeFor("iframe", null)).toBe("video/x-matroska");
+      expect(typeFor("document", "bytes=10-")).toBe("video/x-matroska");
+      expect(typeFor(null, null)).toBe("video/x-matroska");
     });
 
     it("exports Google docs to a download-friendly type", () => {

@@ -49,6 +49,7 @@ vi.mock("@/lib/services/download", async (importOriginal) => {
     prepareGoogleDriveUrl: mockPrepareGoogleDriveUrl,
     prepareResponseHeaders: mockPrepareResponseHeaders,
     isInlineSafeMimeType: actual.isInlineSafeMimeType,
+    isPlaybackRequest: actual.isPlaybackRequest,
   };
 });
 
@@ -232,6 +233,7 @@ describe("app/api/download route", () => {
         mimeType: "application/vnd.google-apps.document",
       }),
       "pdf",
+      false,
     );
   });
 

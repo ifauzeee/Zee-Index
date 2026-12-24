@@ -40,6 +40,16 @@ describe("lib/ratelimit", () => {
       expect(response.headers["X-RateLimit-Reset"]).toBe("1700000000000");
     });
 
+    it("tells the client how many seconds to wait", () => {
+      const result = { success: false, limit: 5, remaining: 0 };
+      const after = (reset: number) =>
+        createRateLimitResponse({ ...result, reset }).headers["Retry-After"];
+
+      expect(Number(after(Date.now() + 30_000))).toBeGreaterThanOrEqual(29);
+      expect(Number(after(Date.now() + 30_000))).toBeLessThanOrEqual(30);
+      expect(after(Date.now() - 1000)).toBe("1");
+    });
+
     it("handles zero remaining correctly", () => {
       const result: RateLimitResult = {
         success: false,

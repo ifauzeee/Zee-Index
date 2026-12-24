@@ -267,10 +267,24 @@ export async function validateDownloadRequest(request: NextRequest): Promise<{
   };
 }
 
+/**
+ * Whether a media element is asking, rather than someone saving the file.
+ * Browsers leave Sec-Fetch-Dest out on plain HTTP; players then still send a
+ * range.
+ */
+export function isPlaybackRequest(
+  headers: Headers,
+  range: string | null,
+): boolean {
+  const dest = headers.get("sec-fetch-dest");
+  return dest ? dest === "video" || dest === "audio" : range !== null;
+}
+
 export function prepareGoogleDriveUrl(
   fileId: string,
   fileDetails: Pick<DriveFile, "mimeType" | "name">,
   exportFormat?: "pdf" | null,
+  forPlayback = false,
 ): { url: string; mimeType: string; filename: string } {
   let downloadUrl = `${GOOGLE_DRIVE_API_BASE_URL}/files/${fileId}?alt=media&supportsAllDrives=true`;
   let responseMimeType = fileDetails.mimeType;
@@ -299,9 +313,11 @@ export function prepareGoogleDriveUrl(
       responseFileName += exportInfo.ext;
     }
   } else if (
-    responseMimeType === "video/x-matroska" ||
-    responseFileName.toLowerCase().endsWith(".mkv")
+    forPlayback &&
+    (responseMimeType === "video/x-matroska" ||
+      responseFileName.toLowerCase().endsWith(".mkv"))
   ) {
+    // Browsers refuse the real type but can often play the content.
     responseMimeType = "video/mp4";
   }
 

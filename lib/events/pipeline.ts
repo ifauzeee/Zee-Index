@@ -160,8 +160,8 @@ const activityEventMap: Partial<Record<ActivityType, ActivityEventMapping>> = {
     message: (log) => `${getActor(log)} renamed ${getItem(log)}`,
     payload: (log, metadata) => ({
       fileId: log.itemId || str(metadata?.fileId),
-      sourceParentId: str(metadata?.previousName),
-      destinationParentId: str(metadata?.nextName),
+      itemName: str(metadata?.nextName),
+      previousName: str(metadata?.previousName),
     }),
   },
   COPY: {

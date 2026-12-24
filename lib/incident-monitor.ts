@@ -67,19 +67,34 @@ const INCIDENT_KEYS = {
   createCooldownPrefix: "zee-index:incidents:create-cooldown:",
 } as const;
 
-const ALERT_AUTH_FAILURE_THRESHOLD = Number(
-  process.env.ALERT_AUTH_FAILURE_THRESHOLD || 5,
+/** An unusable value would compare as NaN and silence the alert for good. */
+function positiveEnv(name: string, fallback: number): number {
+  const raw = process.env[name];
+  if (!raw) return fallback;
+  const value = Number(raw);
+  if (value > 0) return value;
+  logger.warn({ name, fallback }, "[IncidentMonitor] Not a positive number");
+  return fallback;
+}
+
+const ALERT_AUTH_FAILURE_THRESHOLD = positiveEnv(
+  "ALERT_AUTH_FAILURE_THRESHOLD",
+  5,
 );
-const ALERT_AUTH_FAILURE_WINDOW_MS = Number(
-  process.env.ALERT_AUTH_FAILURE_WINDOW_MS || 10 * 60 * 1000,
+const ALERT_AUTH_FAILURE_WINDOW_MS = positiveEnv(
+  "ALERT_AUTH_FAILURE_WINDOW_MS",
+  10 * 60 * 1000,
 );
-const ALERT_DOWNLOAD_SPIKE_THRESHOLD = Number(
-  process.env.ALERT_DOWNLOAD_SPIKE_THRESHOLD || 40,
+const ALERT_DOWNLOAD_SPIKE_THRESHOLD = positiveEnv(
+  "ALERT_DOWNLOAD_SPIKE_THRESHOLD",
+  40,
 );
-const ALERT_DOWNLOAD_SPIKE_WINDOW_MS = Number(
-  process.env.ALERT_DOWNLOAD_SPIKE_WINDOW_MS || 5 * 60 * 1000,
+const ALERT_DOWNLOAD_SPIKE_WINDOW_MS = positiveEnv(
+  "ALERT_DOWNLOAD_SPIKE_WINDOW_MS",
+  5 * 60 * 1000,
 );
 
+const RESOLVED_RETENTION_MS = 90 * 24 * 60 * 60 * 1000;
 const DEFAULT_COOLDOWN_SECONDS = 15 * 60;
 const SECURITY_COOLDOWN_SECONDS = 10 * 60;
 const DOWNLOAD_COOLDOWN_SECONDS = 5 * 60;
@@ -464,6 +479,26 @@ function makeDownloadSpikeCandidate(
   ];
 }
 
+/** Drop incidents resolved more than 90 days ago; open ones are kept. */
+async function pruneResolvedIncidents(now: number): Promise<void> {
+  const cutoff = now - RESOLVED_RETENTION_MS;
+  const ids = await kv.zrange<string>(INCIDENT_KEYS.timeline, 0, cutoff, {
+    byScore: true,
+  });
+  for (const id of ids) {
+    const incident = await readIncidentById(id);
+    if (
+      incident &&
+      (incident.status !== "resolved" ||
+        (incident.resolvedAt ?? incident.updatedAt) > cutoff)
+    ) {
+      continue;
+    }
+    await kv.hdel(INCIDENT_KEYS.data, id);
+    await kv.zrem(INCIDENT_KEYS.timeline, id);
+  }
+}
+
 export async function evaluateIncidentRules(): Promise<EvaluateIncidentResult> {
   const now = Date.now();
   const previousCursorRaw = await kv.get<number>(INCIDENT_KEYS.cursor);
@@ -527,6 +562,9 @@ export async function evaluateIncidentRules(): Promise<EvaluateIncidentResult> {
   }
 
   await kv.set(INCIDENT_KEYS.cursor, now);
+  await pruneResolvedIncidents(now).catch((err) =>
+    logger.warn({ err }, "[IncidentMonitor] Could not remove old incidents"),
+  );
 
   return {
     since,
@@ -545,25 +583,23 @@ export async function listIncidents(
   const offset = Math.max(0, options.offset || 0);
   const statusFilter = options.status || "all";
 
+  // A status filter has to see every incident before it can cut out a page.
+  const filtered = statusFilter !== "all";
   const ids = await kv.zrange<string>(
     INCIDENT_KEYS.timeline,
-    offset,
-    offset + limit - 1,
+    filtered ? 0 : offset,
+    filtered ? -1 : offset + limit - 1,
     { rev: true },
   );
 
-  const incidents: IncidentRecord[] = [];
-  for (const id of ids) {
-    const incident = await readIncidentById(id);
-    if (!incident) continue;
-    if (statusFilter !== "all" && incident.status !== statusFilter) {
-      continue;
-    }
-    incidents.push(incident);
-  }
+  const found = (await Promise.all(ids.map(readIncidentById))).filter(
+    (incident): incident is IncidentRecord =>
+      incident !== null && (!filtered || incident.status === statusFilter),
+  );
+  const incidents = filtered ? found.slice(offset, offset + limit) : found;
 
   const [total, openCount] = await Promise.all([
-    kv.zcard(INCIDENT_KEYS.timeline),
+    filtered ? found.length : kv.zcard(INCIDENT_KEYS.timeline),
     kv
       .hgetall<Record<string, string>>(INCIDENT_KEYS.openIndex)
       .then((data) => (data ? Object.keys(data).length : 0)),

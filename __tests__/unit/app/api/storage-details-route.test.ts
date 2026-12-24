@@ -52,7 +52,7 @@ describe("app/api/storage-details route", () => {
   };
 
   it("returns storage details for user (filters restricted files)", async () => {
-    mockGetStorageDetails.mockResolvedValue({ ...mockDetails });
+    mockGetStorageDetails.mockResolvedValue(mockDetails);
     mockIsAccessRestricted.mockImplementation((id: string) => id === "file-2");
 
     const response = await GET(
@@ -64,6 +64,8 @@ describe("app/api/storage-details route", () => {
     expect(json.usage).toBe(1_073_741_824);
     expect(json.largestFiles).toHaveLength(1);
     expect(json.largestFiles[0].id).toBe("file-1");
+    // The cached object itself must stay complete for the next viewer.
+    expect(mockDetails.largestFiles).toHaveLength(2);
   });
 
   it("shows all files when no restrictions match", async () => {

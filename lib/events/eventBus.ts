@@ -208,10 +208,8 @@ const globalForEventBus = globalThis as unknown as {
   eventBus: EventBus | undefined;
 };
 
-export const eventBus = globalForEventBus.eventBus ?? new EventBus();
-
-if (process.env.NODE_ENV !== "production") {
-  globalForEventBus.eventBus = eventBus;
-}
+// One bus per process: bundles of separate routes each get their own copy of
+// this module, and listeners in one would miss events emitted in another.
+export const eventBus = (globalForEventBus.eventBus ??= new EventBus());
 
 export type { AppEventPayloadByType, EventType, AppEvent };

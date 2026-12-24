@@ -128,6 +128,10 @@ registry.registerPath({
       description: "Access denied",
       content: { "application/json": { schema: ErrorResponseSchema } },
     },
+    404: {
+      description: "File not found",
+      content: { "application/json": { schema: ErrorResponseSchema } },
+    },
     500: {
       description: "Internal server error",
       content: { "application/json": { schema: ErrorResponseSchema } },

@@ -136,7 +136,6 @@ model FolderAccess {
 
   @@unique([folderId, email])
   @@index([email])
-  @@index([folderId])
 }
 
 model ProtectedFolder {

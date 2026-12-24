@@ -84,9 +84,8 @@ export const GET = createPublicRoute(
 
     try {
       const details = await getAnyFileDetails(normalizedFileId);
-      const visible = details
-        ? await applyAuthorVisibility(details, isAdmin)
-        : details;
+      if (!details) return apiError("FILE_NOT_FOUND", 404);
+      const visible = await applyAuthorVisibility(details, isAdmin);
       return NextResponse.json(visible, {
         headers: {
           "Cache-Control": "private, max-age=60, stale-while-revalidate=600",

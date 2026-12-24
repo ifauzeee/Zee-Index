@@ -10,6 +10,7 @@ const { mockKv, mockSendMail, mockNotify } = vi.hoisted(() => ({
     hdel: vi.fn(),
     zadd: vi.fn(),
     zcard: vi.fn(),
+    zrem: vi.fn(),
     hgetall: vi.fn(),
     smembers: vi.fn(),
   },
@@ -34,6 +35,24 @@ import {
   listIncidents,
   updateIncidentStatus,
 } from "@/lib/incident-monitor";
+
+function record(id: string, overrides: object) {
+  const createdAt = 1_600_000_000_000;
+  return {
+    id,
+    ruleId: "rule",
+    fingerprint: id,
+    title: "Title",
+    description: "Description",
+    severity: "warning",
+    createdAt,
+    updatedAt: createdAt,
+    lastTriggeredAt: createdAt,
+    triggerCount: 1,
+    cooldownSeconds: 600,
+    ...overrides,
+  };
+}
 
 describe("lib/incident-monitor", () => {
   beforeEach(() => {
@@ -235,5 +254,67 @@ describe("lib/incident-monitor", () => {
     expect(result.openCount).toBe(1);
     expect(result.incidents).toHaveLength(1);
     expect(result.incidents[0].id).toBe("incident-1");
+  });
+
+  it("filters by status before cutting out a page", async () => {
+    const statuses = ["open", "resolved", "open", "resolved"] as const;
+    mockKv.zrange.mockResolvedValue(["0", "1", "2", "3"]);
+    mockKv.hget.mockImplementation(async (_key: string, id: string) =>
+      record(id, { status: statuses[Number(id)] }),
+    );
+
+    const page = await listIncidents({
+      limit: 1,
+      offset: 1,
+      status: "resolved",
+    });
+
+    expect(page.incidents.map((incident) => incident.id)).toEqual(["3"]);
+    expect(page.total).toBe(2);
+  });
+
+  it("removes incidents resolved more than 90 days ago", async () => {
+    const day = 24 * 60 * 60 * 1000;
+    const incidents: Record<string, object> = {
+      old: record("old", {
+        status: "resolved",
+        resolvedAt: Date.now() - 91 * day,
+      }),
+      recent: record("recent", {
+        status: "resolved",
+        resolvedAt: Date.now() - 5 * day,
+      }),
+      open: record("open", { status: "open" }),
+    };
+    mockKv.zrange.mockImplementation(async (key: string) =>
+      key.endsWith("incidents:timeline") ? Object.keys(incidents) : [],
+    );
+    mockKv.hget.mockImplementation(
+      async (_key: string, id: string) => incidents[id] ?? null,
+    );
+
+    await evaluateIncidentRules();
+
+    expect(mockKv.hdel.mock.calls.map((call) => call[1])).toEqual(["old"]);
+    expect(mockKv.zrem.mock.calls.map((call) => call[1])).toEqual(["old"]);
+  });
+
+  it("falls back to the default for an unusable threshold", async () => {
+    vi.stubEnv("ALERT_DOWNLOAD_SPIKE_THRESHOLD", "lots");
+    vi.resetModules();
+    const monitor = await import("@/lib/incident-monitor");
+    vi.unstubAllEnvs();
+    const downloads = Array.from({ length: 40 }, (_, index) => ({
+      id: `d${index}`,
+      type: "file:download",
+      message: "download",
+      severity: "info",
+      timestamp: Date.now() - 1000,
+    }));
+    mockKv.zrange.mockImplementation(async (key: string) =>
+      key.endsWith("incidents:timeline") ? [] : downloads,
+    );
+
+    expect((await monitor.evaluateIncidentRules()).createdIncidents).toBe(1);
   });
 });

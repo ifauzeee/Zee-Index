@@ -148,6 +148,11 @@ describe("app/api/admin/access-requests POST", () => {
       where: { folderId: "f1", email: "user@example.com" },
     });
     expect(mockLogActivity).toHaveBeenCalled();
+    // Not ADMIN_ADDED: that opens a critical incident.
+    expect(mockLogActivity).toHaveBeenCalledWith(
+      "USER_ACCESS_GRANTED",
+      expect.anything(),
+    );
   });
 
   it("clears the access and search caches when approving", async () => {

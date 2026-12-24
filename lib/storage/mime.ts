@@ -39,6 +39,10 @@ const MIME_TYPES: Record<string, string> = {
   mov: "video/quicktime",
   avi: "video/x-msvideo",
   mkv: "video/x-matroska",
+  // No `ts`: it is TypeScript here far more often than an MPEG stream.
+  opus: "audio/ogg",
+  srt: "application/x-subrip",
+  vtt: "text/vtt",
   epub: "application/epub+zip",
   m3u8: "application/vnd.apple.mpegurl",
 };

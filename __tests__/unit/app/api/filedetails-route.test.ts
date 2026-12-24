@@ -103,6 +103,15 @@ describe("app/api/filedetails route", () => {
     });
   });
 
+  it("returns 404 when the file does not exist", async () => {
+    mockGetAnyFileDetails.mockResolvedValue(null);
+
+    const response = await GET(makeRequest("gone"));
+
+    expect(response.status).toBe(404);
+    expect(response.headers.get("Cache-Control")).toBeNull();
+  });
+
   it("returns 400 when fileId is missing", async () => {
     const response = await GET(makeRequest(null));
 

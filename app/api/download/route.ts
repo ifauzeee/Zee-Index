@@ -8,6 +8,7 @@ import { ERROR_MESSAGES } from "@/lib/constants";
 import { kv } from "@/lib/kv";
 import {
   validateDownloadRequest,
+  isPlaybackRequest,
   prepareGoogleDriveUrl,
   prepareResponseHeaders,
   isInlineSafeMimeType,
@@ -246,6 +247,7 @@ async function handleDownload(request: NextRequest) {
       fileId,
       fileDetails,
       exportFormat,
+      isPreview || isPlaybackRequest(request.headers, range),
     );
 
     const googleRequestHeaders = new Headers();

@@ -12,11 +12,13 @@ const folderSchema = z.object({
     .string()
     .min(5, "Invalid folder ID.")
     .transform((val) => stripHtmlTags(val).trim()),
-  id: z
+  // bcrypt ignores everything after 72 bytes.
+  password: z
     .string()
-    .optional()
-    .transform((val) => (val ? stripHtmlTags(val) : "admin")),
-  password: z.string().min(1, "Password is required."),
+    .min(1, "Password is required.")
+    .refine((value) => Buffer.byteLength(value) <= 72, {
+      message: "Password must be at most 72 bytes.",
+    }),
 });
 
 const folderDeleteSchema = z.object({
@@ -55,15 +57,7 @@ export const GET = createAdminRoute(async () => {
 export const POST = createAdminRoute(
   async ({ body }) => {
     try {
-      const validation = folderSchema.safeParse(body);
-      if (!validation.success) {
-        return NextResponse.json(
-          { error: validation.error.issues[0].message },
-          { status: 400 },
-        );
-      }
-
-      const { folderId, password } = validation.data;
+      const { folderId, password } = body;
       const saltRounds = 10;
       const hashedPassword = await bcrypt.hash(password, saltRounds);
 

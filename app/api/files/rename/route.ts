@@ -65,8 +65,10 @@ export const POST = createEditorRoute(
 
       void logActivity("RENAME", {
         itemName: `${fileDetails.name} → ${newName}`,
+        itemId: fileId,
         userEmail: session?.user?.email,
         status: "success",
+        metadata: { previousName: fileDetails.name, nextName: newName },
       });
 
       return NextResponse.json({ success: true, file: updatedFile });
