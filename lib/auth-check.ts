@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getToken } from "next-auth/jwt";
 import type { JWT } from "next-auth/jwt";
+import { getServerBaseUrl } from "@/lib/base-url";
 
 interface MiddlewareAuthResult {
   isAuthenticated: boolean;
@@ -49,7 +50,7 @@ export function handleAuthRedirect(
     );
   }
 
-  const loginUrl = new URL("/login", request.url);
+  const loginUrl = new URL("/login", getServerBaseUrl(request.url));
   loginUrl.searchParams.set(
     "callbackUrl",
     `${pathname}${request.nextUrl.search}`,
