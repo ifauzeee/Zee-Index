@@ -55,6 +55,7 @@ RUN npm install -g prisma@5.22.0
 
 # Copy necessary files from builder
 COPY --from=builder /app/public ./public
+COPY --from=builder /app/LICENSE /app/THIRD_PARTY_NOTICES.md ./
 COPY --from=builder --chown=nextjs:nodejs /app/.next/standalone ./
 COPY --from=builder --chown=nextjs:nodejs /app/.next/static ./.next/static
 COPY --from=builder --chown=nextjs:nodejs /app/prisma ./prisma

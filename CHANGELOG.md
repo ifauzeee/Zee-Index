@@ -8,6 +8,25 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+Fixes for the findings of the December 2026 audit (#149 to #171).
+
+### Upgrade notes
+
+- Admin and user data moved from Redis to PostgreSQL. Run the new migrations; the Docker entrypoint does this on start.
+- Startup now stops on an unknown `LOG_LEVEL` or a `DOWNLOAD_TIMEOUT_MS` that is not a number.
+
+### Security
+
+- Access checks for tag actions, bounded favorite ids, constant-time folder id comparison and the client IP behind Cloudflare (#147, #148).
+- Private data leaks closed, and access is refused when a check cannot run (#154).
+- Hardened sign-in, 2FA, protected folders, share links, file requests and API keys (#153, #155, #156, #168).
+
+### Fixed
+
+- Setup behind a TLS-terminating proxy (#146).
+- Downloads, uploads and file names across storage providers. Deleted files can be restored from the trash.
+- Search, caching, monitoring, notifications, the admin panel, translations and accessibility.
+
 ---
 
 ## [3.0.0] - 2026-10-14
@@ -66,6 +85,25 @@ Security hardening from the October 2026 audits, plus fixes found while verifyin
 
 ---
 
+## [2.1.0] - 2026-09-16
+
+### Added
+
+- Dropbox, S3 and WebDAV storage providers.
+- Keyboard shortcuts and audit statistics on the dashboard.
+
+### Changed
+
+- Node.js 22 LTS. Improved admin dashboard layout.
+- Faster reindexing, share access checks and search.
+
+### Security
+
+- Next.js upgraded for critical remote code execution fixes.
+- Hardened API keys, 2FA, share revocation, search results, error messages and CORS/CSP.
+
+---
+
 ## [2.0.0] - 2026-05-21
 
 ### Added
@@ -112,5 +150,10 @@ Security hardening from the October 2026 audits, plus fixes found while verifyin
 - timed share link generation.
 - Admin dashboard for standard configurations.
 
+---
+
 [Unreleased]: https://github.com/ifauzeee/Zee-Index/compare/v3.0.0...HEAD
 [3.0.0]: https://github.com/ifauzeee/Zee-Index/compare/v2.1.0...v3.0.0
+[2.1.0]: https://github.com/ifauzeee/Zee-Index/compare/v2.0.0...v2.1.0
+[2.0.0]: https://github.com/ifauzeee/Zee-Index/compare/v1.0.0...v2.0.0
+[1.0.0]: https://github.com/ifauzeee/Zee-Index/releases/tag/v1.0.0

@@ -285,7 +285,7 @@ Commits follow [Conventional Commits](https://www.conventionalcommits.org/). Pul
 Licensed under the **GNU Affero General Public License v3.0 (AGPL-3.0)** with an attribution requirement:
 
 - Free to use, modify and distribute, including commercially.
-- **Attribution required:** keep `© 2025-2026 Muhammad Ibnu Fauzi` visible in your deployment.
+- **Attribution required:** keep `© 2025-2026 All rights reserved - Muhammad Ibnu Fauzi` visible in your deployment.
 - If you run a modified version as a service, you must publish its source code.
 - Changes must be documented.
 
