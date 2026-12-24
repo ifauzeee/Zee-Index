@@ -1,6 +1,8 @@
 "use client";
 
 import { useEffect, useRef } from "react";
+// The full path, language included, is wanted here.
+// eslint-disable-next-line no-restricted-imports
 import { usePathname } from "next/navigation";
 
 export default function PageViewTracker() {

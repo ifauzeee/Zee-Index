@@ -1,7 +1,7 @@
 "use client";
 
+import { useAppPathname } from "@/hooks/useAppPathname";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
 import { useTranslations } from "next-intl";
 import {
   LayoutDashboard,
@@ -13,7 +13,6 @@ import {
   Clock,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { stripLocaleFromPathname } from "@/lib/i18n-config";
 
 const NAV_ITEMS = [
   { href: "/admin", label: "navDashboard", icon: LayoutDashboard },
@@ -27,7 +26,7 @@ const NAV_ITEMS = [
 
 export default function AdminSubNav() {
   const t = useTranslations("AdminPage");
-  const pathname = stripLocaleFromPathname(usePathname() ?? "");
+  const pathname = useAppPathname();
 
   if (!pathname.startsWith("/admin")) return null;
 

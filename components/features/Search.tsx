@@ -1,8 +1,9 @@
 "use client";
 
+import { useAppPathname } from "@/hooks/useAppPathname";
 import { useRootFolderId } from "@/components/providers/RootFolderProvider";
 import { useState, useEffect, useRef, useCallback } from "react";
-import { useRouter, useSearchParams, usePathname } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { useAppStore } from "@/lib/store";
 import {
   X,
@@ -18,7 +19,6 @@ import {
 } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import { useTranslations } from "next-intl";
-import { stripLocaleFromPathname } from "@/lib/i18n-config";
 
 interface SearchProps {
   onSearchClose?: () => void;
@@ -28,8 +28,7 @@ export default function Search({ onSearchClose }: SearchProps) {
   const rootFolderId = useRootFolderId();
   const router = useRouter();
   const searchParams = useSearchParams();
-  const isSearchPage =
-    stripLocaleFromPathname(usePathname()).startsWith("/search");
+  const isSearchPage = useAppPathname().startsWith("/search");
   const { currentFolderId } = useAppStore();
   const t = useTranslations("Search");
 

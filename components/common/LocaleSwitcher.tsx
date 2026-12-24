@@ -1,6 +1,8 @@
 "use client";
 
 import { useLocale, useTranslations } from "next-intl";
+// The full path, language included, is wanted here.
+// eslint-disable-next-line no-restricted-imports
 import { usePathname, useRouter } from "next/navigation";
 import { Languages } from "lucide-react";
 import { useTransition } from "react";
