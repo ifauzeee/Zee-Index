@@ -65,7 +65,13 @@
     "createdBy": "Dibuat oleh",
     "close": "Tutup",
     "dropToUpload": "Jatuhkan file untuk mengunggah",
-    "toThisFolder": "ke folder ini"
+    "toThisFolder": "ke folder ini",
+    "back": "Kembali",
+    "previousPage": "Halaman sebelumnya",
+    "nextPage": "Halaman berikutnya",
+    "zoomIn": "Perbesar",
+    "zoomOut": "Perkecil",
+    "rotate": "Putar"
   },
   "AuthForm": {
     "accessRestricted": "Akses Terbatas",

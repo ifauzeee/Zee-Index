@@ -194,7 +194,7 @@ export async function getLocalFileDetails(
   }
 }
 
-export async function getLocalFilePath(filePath: string): Promise<string> {
+async function getLocalFilePath(filePath: string): Promise<string> {
   await ensureLocalRoot();
   return resolveLocalTargetPath(filePath);
 }

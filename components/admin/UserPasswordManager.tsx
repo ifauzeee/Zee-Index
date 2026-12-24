@@ -261,12 +261,16 @@ export default function UserPasswordManager() {
           </h4>
           <form onSubmit={handleSetPassword} className="space-y-4">
             <div className="space-y-2">
-              <label className="text-xs font-medium text-muted-foreground ml-1">
+              <label
+                htmlFor="password-target-email"
+                className="text-xs font-medium text-muted-foreground ml-1"
+              >
                 {t("targetUserEmail")}
               </label>
               <div className="relative">
                 <UserCircle2 className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
                 <input
+                  id="password-target-email"
                   type="email"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
@@ -278,12 +282,16 @@ export default function UserPasswordManager() {
             </div>
 
             <div className="space-y-2">
-              <label className="text-xs font-medium text-muted-foreground ml-1">
+              <label
+                htmlFor="password-target-new"
+                className="text-xs font-medium text-muted-foreground ml-1"
+              >
                 {t("newPassword")}
               </label>
               <div className="relative">
                 <KeyRound className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
                 <input
+                  id="password-target-new"
                   type="password"
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}

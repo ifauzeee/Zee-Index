@@ -59,12 +59,12 @@ export const POST = createUserRoute(
         const safeFolderName = escapeHtml(folderName);
         const emailHtml = `
         <div style="font-family: sans-serif; padding: 20px; border: 1px solid #eaeaea; border-radius: 10px;">
-          <h2>Permintaan Akses Baru</h2>
+          <h2>New access request</h2>
           <ul style="list-style: none; padding: 0;">
             <li><strong>User:</strong> ${safeEmail}</li>
             <li><strong>Folder:</strong> ${safeFolderName}</li>
           </ul>
-          <p>Buka Dashboard Admin untuk menyetujui.</p>
+          <p>Open the admin dashboard to approve it.</p>
         </div>
       `;
 

@@ -27,6 +27,7 @@ export default function FileRequestModal({
 }: FileRequestModalProps) {
   const { addToast } = useAppStore();
   const t = useTranslations("FileRequestModal");
+  const tCommon = useTranslations("Common");
   const apiError = useApiError();
   const [title, setTitle] = useState(t("uploadTo", { folderName }));
   const [expiresIn, setExpiresIn] = useState(24);
@@ -93,6 +94,7 @@ export default function FileRequestModal({
               </div>
             </div>
             <button
+              aria-label={tCommon("close")}
               onClick={onClose}
               className="text-muted-foreground hover:text-foreground"
             >
@@ -103,10 +105,14 @@ export default function FileRequestModal({
           {!resultUrl ? (
             <form onSubmit={handleSubmit} className="space-y-4">
               <div>
-                <label className="block text-sm font-medium mb-1">
+                <label
+                  htmlFor="file-request-title"
+                  className="block text-sm font-medium mb-1"
+                >
                   {t("requestTitle")}
                 </label>
                 <input
+                  id="file-request-title"
                   type="text"
                   value={title}
                   onChange={(e) => setTitle(e.target.value)}
@@ -115,10 +121,14 @@ export default function FileRequestModal({
                 />
               </div>
               <div>
-                <label className="block text-sm font-medium mb-1">
+                <label
+                  htmlFor="file-request-expiry"
+                  className="block text-sm font-medium mb-1"
+                >
                   {t("expiresIn")}
                 </label>
                 <select
+                  id="file-request-expiry"
                   value={expiresIn}
                   onChange={(e) => setExpiresIn(Number(e.target.value))}
                   className="w-full px-3 py-2 rounded-md border bg-transparent focus:ring-2 focus:ring-primary outline-none"

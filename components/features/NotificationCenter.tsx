@@ -24,6 +24,7 @@ export default function NotificationCenter() {
     clearNotifications,
   } = useAppStore();
   const t = useTranslations("NotificationCenter");
+  const tCommon = useTranslations("Common");
   const format = useFormatter();
 
   const iconMap = {
@@ -63,6 +64,7 @@ export default function NotificationCenter() {
                 </span>
               </div>
               <button
+                aria-label={tCommon("close")}
                 onClick={toggleNotificationCenter}
                 className="p-2 hover:bg-accent rounded-full transition-colors"
               >

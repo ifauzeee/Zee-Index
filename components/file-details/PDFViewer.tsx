@@ -130,6 +130,7 @@ interface PDFViewerProps {
 
 export default function PDFViewer({ src }: PDFViewerProps) {
   const t = useTranslations("PDFViewer");
+  const tCommon = useTranslations("Common");
   const [numPages, setNumPages] = useState<number | null>(null);
   const [pageNumber, setPageNumber] = useState(1);
   const [scale, setScale] = useState(1.0);
@@ -170,6 +171,7 @@ export default function PDFViewer({ src }: PDFViewerProps) {
 
           <div className="flex items-center gap-1">
             <button
+              aria-label={tCommon("previousPage")}
               onClick={() => changePage(-1)}
               disabled={pageNumber <= 1}
               className="p-1.5 rounded-md hover:bg-white/10 disabled:opacity-30 text-white transition-colors"
@@ -191,6 +193,7 @@ export default function PDFViewer({ src }: PDFViewerProps) {
               </span>
             </div>
             <button
+              aria-label={tCommon("nextPage")}
               onClick={() => changePage(1)}
               disabled={pageNumber >= (numPages || 1)}
               className="p-1.5 rounded-md hover:bg-white/10 disabled:opacity-30 text-white transition-colors"
@@ -203,6 +206,7 @@ export default function PDFViewer({ src }: PDFViewerProps) {
         <div className="flex items-center gap-4">
           <div className="flex items-center bg-white/5 rounded-lg border border-white/5 p-1">
             <button
+              aria-label={tCommon("zoomOut")}
               onClick={() => setScale((s) => Math.max(0.5, s - 0.1))}
               className="p-1.5 rounded-md hover:bg-white/10 text-zinc-400 transition-colors"
             >
@@ -212,6 +216,7 @@ export default function PDFViewer({ src }: PDFViewerProps) {
               {(scale * 100).toFixed(0)}%
             </span>
             <button
+              aria-label={tCommon("zoomIn")}
               onClick={() => setScale((s) => Math.min(3, s + 0.1))}
               className="p-1.5 rounded-md hover:bg-white/10 text-zinc-400 transition-colors"
             >

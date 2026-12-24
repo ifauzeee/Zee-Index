@@ -8,7 +8,7 @@ import { GOOGLE_DRIVE_API_BASE_URL } from "@/lib/constants";
 
 const MAX_CONCURRENT = 10;
 
-export interface ChangedFile {
+interface ChangedFile {
   id: string;
   name?: string;
   parents?: string[];

@@ -1,7 +1,9 @@
-export const metadata = {
-  title: "Log Aktivitas - Admin Zee Index",
-  description: "Lihat dan kelola log aktivitas sistem.",
-};
+import { getTranslations } from "next-intl/server";
+
+export async function generateMetadata() {
+  const t = await getTranslations("AdminActivityLogPage");
+  return { title: t("title") };
+}
 
 // The admin layout above already draws the header and sidebar.
 export default function LogsLayout({

@@ -31,6 +31,7 @@ export default function FileRevisionsModal({
   const [isLoading, setIsLoading] = useState(true);
   const { addToast } = useAppStore();
   const t = useTranslations("FileRevisionsModal");
+  const tCommon = useTranslations("Common");
   const format = useFormatter();
 
   useScrollLock(true);
@@ -71,7 +72,11 @@ export default function FileRevisionsModal({
             <History className="text-primary" size={20} />
             {t.rich("title", { fileName })}
           </h3>
-          <button onClick={onClose} className="hover:bg-muted p-1 rounded-full">
+          <button
+            aria-label={tCommon("close")}
+            onClick={onClose}
+            className="hover:bg-muted p-1 rounded-full"
+          >
             <X size={20} />
           </button>
         </div>

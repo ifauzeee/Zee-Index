@@ -1,7 +1,7 @@
 import path from "path";
 
 /** `report.pdf`, `report (1).pdf`, `report (2).pdf`, ... */
-export function numberedName(fileName: string, n: number): string {
+function numberedName(fileName: string, n: number): string {
   if (n === 0) return fileName;
   const { name, ext } = path.posix.parse(fileName);
   return `${name} (${n})${ext}`;

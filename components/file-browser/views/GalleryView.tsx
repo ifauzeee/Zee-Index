@@ -1,6 +1,6 @@
-import React from "react";
+import React, { useEffect, useLayoutEffect, useState } from "react";
 import { motion } from "framer-motion";
-import Masonry from "react-masonry-css";
+import { useWindowVirtualizer } from "@tanstack/react-virtual";
 import { FolderSearch, Loader2 } from "lucide-react";
 import { useTranslations } from "next-intl";
 
@@ -8,6 +8,14 @@ import { MASONRY_BREAKPOINTS } from "@/lib/utils";
 import FileItem from "../FileItem";
 import EmptyState from "../EmptyState";
 import { FileBrowserViewProps } from "./types";
+
+function getColumnCount() {
+  const width = window.innerWidth;
+  const breakpoint = Object.entries(MASONRY_BREAKPOINTS).find(
+    ([max]) => width <= Number(max),
+  );
+  return breakpoint ? breakpoint[1] : MASONRY_BREAKPOINTS.default;
+}
 
 export default function GalleryView({
   files,
@@ -34,6 +42,39 @@ export default function GalleryView({
 }: FileBrowserViewProps) {
   const t = useTranslations("FileList");
   const tBrowser = useTranslations("FileBrowser");
+  const [list, setList] = useState<HTMLDivElement | null>(null);
+  const [columns, setColumns] = useState(2);
+  const [offset, setOffset] = useState(0);
+
+  useLayoutEffect(() => {
+    const update = () => {
+      setColumns(getColumnCount());
+      if (list) setOffset(list.getBoundingClientRect().top + window.scrollY);
+    };
+    update();
+    const observer = new ResizeObserver(update);
+    if (list?.parentElement) observer.observe(list.parentElement);
+    window.addEventListener("resize", update);
+    return () => {
+      observer.disconnect();
+      window.removeEventListener("resize", update);
+    };
+  }, [list]);
+
+  // Only items near the screen are created; each goes to the shortest column.
+  const virtualizer = useWindowVirtualizer({
+    count: files.length,
+    lanes: columns,
+    estimateSize: () => 260,
+    getItemKey: (index) => files[index].id,
+    overscan: columns * 2,
+    scrollMargin: offset,
+  });
+
+  // A focused item far off screen does not exist yet, so scroll to its place.
+  useEffect(() => {
+    if (focusedIndex >= 0) virtualizer.scrollToIndex(focusedIndex);
+  }, [focusedIndex, virtualizer]);
 
   if (files.length === 0 && !isFetchingNextPage) {
     return (
@@ -58,12 +99,14 @@ export default function GalleryView({
       animate={{ opacity: 1 }}
       exit={{ opacity: 0 }}
     >
-      <Masonry
-        breakpointCols={MASONRY_BREAKPOINTS}
-        className="flex w-auto -ml-4"
-        columnClassName="pl-4 bg-clip-padding"
+      <div
+        ref={setList}
+        className="relative -mx-2"
+        style={{ height: virtualizer.getTotalSize() }}
       >
-        {files.map((file, index) => {
+        {virtualizer.getVirtualItems().map((item) => {
+          const index = item.index;
+          const file = files[index];
           const isShared =
             !file.uploadStatus &&
             shareLinks.some(
@@ -72,11 +115,16 @@ export default function GalleryView({
           const isFocused = index === focusedIndex;
 
           return (
-            // The browser skips drawing what is far off screen. The padding
-            // keeps the focus ring inside what it clips to.
             <div
-              key={file.id}
-              className="-mx-1 -mt-1 mb-3 px-1 pt-1 [content-visibility:auto] [contain-intrinsic-size:auto_200px]"
+              key={item.key}
+              data-index={index}
+              ref={virtualizer.measureElement}
+              className="absolute top-0 px-2 pb-3"
+              style={{
+                left: `${(item.lane * 100) / columns}%`,
+                width: `${100 / columns}%`,
+                transform: `translateY(${item.start - offset}px)`,
+              }}
             >
               <div
                 data-file-index={index}
@@ -118,7 +166,7 @@ export default function GalleryView({
             </div>
           );
         })}
-      </Masonry>
+      </div>
 
       <div className="flex justify-center items-center p-8 mb-16">
         {isFetchingNextPage ? (

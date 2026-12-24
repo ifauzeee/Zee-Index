@@ -80,3 +80,15 @@ it("passes Shift on so the list can select a range", () => {
   });
   expect(onClick.mock.calls[0][1].shiftKey).toBe(true);
 });
+
+it("opens with Enter when the card itself has focus", () => {
+  const onClick = vi.fn();
+  const document = { ...file, isFolder: false, mimeType: "text/plain" };
+  const { container } = render(<FileCard file={document} onClick={onClick} />);
+  const card = container.querySelector<HTMLElement>('[tabindex="0"]')!;
+  fireEvent.keyDown(card, { key: "Enter" });
+  fireEvent.keyDown(screen.getByRole("button", { name: "Folder" }), {
+    key: "Enter",
+  });
+  expect(onClick).toHaveBeenCalledTimes(1);
+});

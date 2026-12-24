@@ -168,7 +168,10 @@ export default function AuthForm({
       >
         <form onSubmit={handleSubmit} className="flex flex-col gap-6">
           <div className="space-y-2">
-            <label className="text-xs font-bold text-muted-foreground uppercase tracking-wider ml-1">
+            <label
+              htmlFor="folder-password"
+              className="text-xs font-bold text-muted-foreground uppercase tracking-wider ml-1"
+            >
               {t("password")}
             </label>
             <input
@@ -180,6 +183,7 @@ export default function AuthForm({
               value={folderName}
             />
             <input
+              id="folder-password"
               type="password"
               value={password}
               onChange={(e) => setPassword(e.target.value)}

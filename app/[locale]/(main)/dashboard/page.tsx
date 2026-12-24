@@ -17,7 +17,7 @@ import {
   Folder,
   LayoutDashboard,
 } from "lucide-react";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { useQuery } from "@tanstack/react-query";
 import { DashboardSkeleton } from "@/components/common/skeletons/DashboardSkeleton";
 import EmptyState from "@/components/file-browser/EmptyState";
@@ -45,20 +45,20 @@ function ActivityIcon({ type }: { type: string }) {
 }
 
 function formatTimestamp(ts: number, locale: string): string {
-  const date = new Date(ts);
-  const now = Date.now();
-  const diff = now - ts;
+  const seconds = Math.round((ts - Date.now()) / 1000);
+  const relative = new Intl.RelativeTimeFormat(locale, {
+    numeric: "auto",
+    style: "short",
+  });
 
-  if (diff < 60_000) return locale === "id" ? "Baru saja" : "Just now";
-  if (diff < 3_600_000) {
-    const m = Math.floor(diff / 60_000);
-    return locale === "id" ? `${m} mnt lalu` : `${m}m ago`;
+  if (seconds > -60) return relative.format(0, "second");
+  if (seconds > -3600) {
+    return relative.format(Math.ceil(seconds / 60), "minute");
   }
-  if (diff < 86_400_000) {
-    const h = Math.floor(diff / 3_600_000);
-    return locale === "id" ? `${h} jam lalu` : `${h}h ago`;
+  if (seconds > -86400) {
+    return relative.format(Math.ceil(seconds / 3600), "hour");
   }
-  return date.toLocaleDateString(locale === "en" ? "en-GB" : locale, {
+  return new Date(ts).toLocaleDateString(locale === "en" ? "en-GB" : locale, {
     day: "numeric",
     month: "short",
   });
@@ -111,10 +111,7 @@ export default function DashboardPage() {
   const user = useUser();
   const t = useTranslations("DashboardPage");
   const { data: usageData } = useDataUsageQuery();
-  const locale =
-    typeof window !== "undefined"
-      ? window.location.pathname.match(/^\/(en|id|zh-TW)\/?/)?.[1] || "en"
-      : "en";
+  const locale = useLocale();
 
   const { data: dashData, isLoading: dashLoading } = useQuery({
     queryKey: ["dashboard"],

@@ -32,7 +32,7 @@ interface CookieEntry {
 }
 
 export const FOLDER_TOKEN_COOKIE_PREFIX = "folder_token_";
-export const LOCAL_UNLOCK_COOKIE = "local_storage_token";
+const LOCAL_UNLOCK_COOKIE = "local_storage_token";
 
 /**
  * Ids the requester has proven access to, for `isAccessRestricted`: folders
@@ -103,14 +103,6 @@ export async function getProtectedFolderCredentials(
   } catch {
     return null;
   }
-}
-
-export async function verifyFolderToken(
-  token: string,
-  requestedFolderId: string,
-): Promise<boolean> {
-  if (!token) return false;
-  return (await readFolderToken(token)) === requestedFolderId?.trim();
 }
 
 export async function hasUserAccess(
