@@ -6,9 +6,6 @@ import {
 } from "@/lib/link-payloads";
 import { registry, ErrorResponseSchema } from "./schemas";
 
-/*  Paths — File Request                                               */
-/* ------------------------------------------------------------------ */
-
 registry.registerPath({
   method: "post",
   path: "/api/file-request",
@@ -176,5 +173,3 @@ registry.registerPath({
     },
   },
 });
-
-/* ------------------------------------------------------------------ */

@@ -19,19 +19,13 @@ export class EventBus {
   private localDeliveries = new Map<string, number>();
   private readonly RETRY_COOLDOWN = 30_000;
   private readonly LOCAL_DELIVERY_TTL = 60_000;
-  private globalWithEdgeRuntime = globalThis as typeof globalThis & {
-    EdgeRuntime?: unknown;
-  };
-  private isEdge =
-    typeof globalThis !== "undefined" &&
-    this.globalWithEdgeRuntime.EdgeRuntime !== undefined;
 
   constructor() {
     // Connections will be lazily initialized when publishing or subscribing
   }
 
   private ensureSubscriber() {
-    if (this.isEdge || typeof window !== "undefined") return;
+    if (typeof window !== "undefined") return;
     if (this.subscriber) return;
 
     const now = Date.now();
@@ -90,7 +84,7 @@ export class EventBus {
   }
 
   private ensurePublisher() {
-    if (this.isEdge || typeof window !== "undefined") return;
+    if (typeof window !== "undefined") return;
     if (this.publisher) return;
 
     const now = Date.now();

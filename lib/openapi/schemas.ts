@@ -8,18 +8,12 @@ import { driveIdSchema } from "@/lib/drive/ids";
 
 extendZodWithOpenApi(z);
 
-/* ------------------------------------------------------------------ */
 /*  Registry                                                          */
-/* ------------------------------------------------------------------ */
 export const registry = new OpenAPIRegistry();
 
-/* ------------------------------------------------------------------ */
 /*  Utility helpers                                                   */
-/* ------------------------------------------------------------------ */
 
-/* ------------------------------------------------------------------ */
 /*  Reusable component schemas                                        */
-/* ------------------------------------------------------------------ */
 
 export const ZeeFileSchema = z.object({
   id: z.string(),
@@ -208,9 +202,7 @@ export const ArchivePreviewResponseSchema = z.array(
   z.object({ name: z.string(), size: z.number(), isFolder: z.boolean() }),
 );
 
-/* ------------------------------------------------------------------ */
 /*  Register all components                                            */
-/* ------------------------------------------------------------------ */
 
 registry.register("ZeeFile", ZeeFileSchema);
 registry.register("ShareLink", ShareLinkSchema);

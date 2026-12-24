@@ -20,7 +20,7 @@ const LEGACY_KEYS = {
   twoFactorEnabled: (email: string) => `2fa:enabled:${email}`,
 };
 
-export interface TwoFactorState {
+interface TwoFactorState {
   enabled: boolean;
   secret: string | null;
 }

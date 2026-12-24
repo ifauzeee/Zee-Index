@@ -1,9 +1,6 @@
 import { z } from "zod";
 import { registry, ErrorResponseSchema } from "./schemas";
 
-/*  Paths — Misc                                                       */
-/* ------------------------------------------------------------------ */
-
 registry.registerPath({
   method: "get",
   path: "/api/manual-drives",

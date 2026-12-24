@@ -1,8 +1,8 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import React, { useState, useEffect, useMemo } from "react";
-import { useAppStore, ShareLink } from "@/lib/store";
+import React, { useState, useEffect } from "react";
+import { useAppStore } from "@/lib/store";
 import {
   Link as LinkIcon,
   Hourglass,
@@ -72,19 +72,9 @@ export default function AdminSummaryTab() {
       .finally(() => setIsLoadingStats(false));
   }, [addToast, t]);
 
-  const { expiredLinks } = useMemo(() => {
-    const now = new Date();
-    const active: ShareLink[] = [];
-    const expired: ShareLink[] = [];
-    (shareLinks || []).forEach((link: ShareLink) => {
-      if (new Date(link.expiresAt) > now) {
-        active.push(link);
-      } else {
-        expired.push(link);
-      }
-    });
-    return { activeLinks: active, expiredLinks: expired };
-  }, [shareLinks]);
+  const expiredCount = (shareLinks ?? []).filter(
+    (link) => new Date(link.expiresAt) <= new Date(),
+  ).length;
 
   return (
     <div className="space-y-6">
@@ -124,7 +114,7 @@ export default function AdminSummaryTab() {
           <p className="text-sm text-muted-foreground font-medium">
             {t("expired")}
           </p>
-          <p className="text-2xl font-bold">{expiredLinks.length}</p>
+          <p className="text-2xl font-bold">{expiredCount}</p>
         </button>
 
         <div className="bg-card border rounded-xl p-4 sm:p-6 shadow-sm flex flex-col items-center sm:items-start text-center sm:text-left">

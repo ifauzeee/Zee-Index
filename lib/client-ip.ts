@@ -32,7 +32,7 @@ function parseIpv4(value: string): number[] | null {
 }
 
 /** True when `ip` is inside the given CIDR ranges (IPv4; IPv6 by prefix). */
-export function isInCloudflareRange(ip: string): boolean {
+function isInCloudflareRange(ip: string): boolean {
   const ipv4 = parseIpv4(ip);
   for (const range of CLOUDFLARE_RANGES) {
     const [base, bitsRaw] = range.split("/");

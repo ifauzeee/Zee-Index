@@ -8,7 +8,7 @@ import { collectAccessTokens } from "@/lib/auth";
 import { resolveShareGrant, shareGrantToken } from "@/lib/share-grant";
 import { isAccessRestricted } from "@/lib/securityUtils";
 import { applyAuthorVisibility } from "@/lib/author-visibility";
-import { getContainingFolderIds } from "@/lib/file-location";
+import { getContainingFolderIds, getItemHref } from "@/lib/file-location";
 import { buildDownloadUrl } from "@/lib/utils";
 import type { SubtitleTrack } from "@/lib/subtitles";
 import { logger } from "@/lib/logger";
@@ -36,9 +36,6 @@ const FileError = ({
     </a>
   </div>
 );
-
-const createSlug = (name: string) =>
-  encodeURIComponent(name.replace(/\s+/g, "-").toLowerCase());
 
 const trimTrailingSlash = (id: string) => id.replace(/\/+$/, "");
 
@@ -84,9 +81,10 @@ export async function generateMetadata(props: {
     description,
     alternates: file
       ? {
-          canonical: `/${locale}/folder/${encodeURIComponent(
-            file.parents?.[0] ?? decodeParam(params.folderId),
-          )}/file/${encodeURIComponent(file.id)}/${createSlug(file.name)}`,
+          canonical: `/${locale}${getItemHref({
+            ...file,
+            parents: [file.parents?.[0] ?? decodeParam(params.folderId)],
+          })}`,
         }
       : undefined,
     openGraph: {
@@ -181,9 +179,7 @@ export default async function FilePage(props: {
         if (typeof value === "string") query.set(key, value);
       }
       const qs = query.toString();
-      canonicalUrl = `/${params.locale}/folder/${encodeURIComponent(
-        file.parents[0],
-      )}/file/${encodeURIComponent(file.id)}/${createSlug(file.name)}${
+      canonicalUrl = `/${params.locale}${getItemHref(file)}${
         qs ? `?${qs}` : ""
       }`;
     }
@@ -203,16 +199,18 @@ export default async function FilePage(props: {
 
       if (currentIndex > 0) {
         const prevFile = nonFolderFiles[currentIndex - 1];
-        prevFileUrl = `/${params.locale}/folder/${encodeURIComponent(
-          params.folderId,
-        )}/file/${encodeURIComponent(prevFile.id)}/${createSlug(prevFile.name)}`;
+        prevFileUrl = `/${params.locale}${getItemHref({
+          ...prevFile,
+          parents: [params.folderId],
+        })}`;
       }
 
       if (currentIndex !== -1 && currentIndex < nonFolderFiles.length - 1) {
         const nextFile = nonFolderFiles[currentIndex + 1];
-        nextFileUrl = `/${params.locale}/folder/${encodeURIComponent(
-          params.folderId,
-        )}/file/${encodeURIComponent(nextFile.id)}/${createSlug(nextFile.name)}`;
+        nextFileUrl = `/${params.locale}${getItemHref({
+          ...nextFile,
+          parents: [params.folderId],
+        })}`;
       }
 
       if (file.mimeType.startsWith("video/")) {

@@ -1,9 +1,6 @@
 import { z } from "zod";
 import { registry, ErrorResponseSchema } from "./schemas";
 
-/*  Paths — Setup                                                      */
-/* ------------------------------------------------------------------ */
-
 registry.registerPath({
   method: "post",
   path: "/api/setup/finish",

@@ -22,15 +22,12 @@ import {
 import type { AnalyticsData } from "@/lib/analyticsTracker";
 import { StatCardSkeleton, ChartSkeleton } from "@/components/admin/skeletons";
 import { useTranslations } from "next-intl";
+import { formatBytes } from "@/lib/utils";
 
-const PageViewsChart = dynamic(
-  () => import("@/components/charts/PageViewsChart"),
-  { ssr: false, loading: () => <ChartSkeleton /> },
-);
-const VisitorsTrendChart = dynamic(
-  () => import("@/components/charts/VisitorsTrendChart"),
-  { ssr: false, loading: () => <ChartSkeleton /> },
-);
+const VisitsChart = dynamic(() => import("@/components/charts/VisitsChart"), {
+  ssr: false,
+  loading: () => <ChartSkeleton />,
+});
 const DeviceBreakdownChart = dynamic(
   () => import("@/components/charts/DeviceBreakdownChart"),
   { ssr: false, loading: () => <ChartSkeleton /> },
@@ -39,14 +36,6 @@ const BandwidthChart = dynamic(
   () => import("@/components/charts/BandwidthChart"),
   { ssr: false, loading: () => <ChartSkeleton /> },
 );
-
-function formatBytes(bytes: number): string {
-  if (bytes === 0) return "0 B";
-  const k = 1024;
-  const sizes = ["B", "KB", "MB", "GB", "TB"];
-  const i = Math.floor(Math.log(bytes) / Math.log(k));
-  return parseFloat((bytes / Math.pow(k, i)).toFixed(1)) + " " + sizes[i];
-}
 
 function StatCard({
   icon: Icon,
@@ -246,7 +235,7 @@ export default function AnalyticsDashboard() {
           <p className="text-xs text-muted-foreground mb-4">
             {t("todaysTrafficSubtitle")}
           </p>
-          <PageViewsChart data={data.hourlyViews} />
+          <VisitsChart data={data.hourlyViews} xKey="hour" labelGap={3} />
         </motion.div>
 
         <motion.div
@@ -262,7 +251,7 @@ export default function AnalyticsDashboard() {
           <p className="text-xs text-muted-foreground mb-4">
             {t("monthlyTrendSubtitle")}
           </p>
-          <VisitorsTrendChart data={data.dailyTrend} />
+          <VisitsChart data={data.dailyTrend} xKey="date" labelGap={4} />
         </motion.div>
       </div>
 

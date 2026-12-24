@@ -30,7 +30,7 @@ const SHARE_DENIAL_MESSAGES = {
   login_required: "Login required.",
 } as const;
 
-export interface DownloadContext {
+interface DownloadContext {
   fileId: string;
   shareToken: string | null;
   accessTokenParam: string | null;
@@ -39,7 +39,7 @@ export interface DownloadContext {
   shareRecord?: DbShareLink;
 }
 
-export type DownloadErrorType = {
+type DownloadErrorType = {
   error: string;
   status: number;
 };

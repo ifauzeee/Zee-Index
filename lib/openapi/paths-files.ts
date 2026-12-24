@@ -15,10 +15,6 @@ import {
   RenameBodySchema,
 } from "./schemas";
 
-/* ------------------------------------------------------------------ */
-/*  Paths — Files                                                     */
-/* ------------------------------------------------------------------ */
-
 registry.registerPath({
   method: "get",
   path: "/api/files",
@@ -167,9 +163,6 @@ registry.registerPath({
   },
 });
 
-/*  Paths — Files — Upload                                             */
-/* ------------------------------------------------------------------ */
-
 registry.registerPath({
   method: "post",
   path: "/api/files/upload",
@@ -221,10 +214,6 @@ registry.registerPath({
     },
   },
 });
-
-/* ------------------------------------------------------------------ */
-/*  Paths — Files — Update                                             */
-/* ------------------------------------------------------------------ */
 
 registry.registerPath({
   method: "post",
@@ -293,10 +282,6 @@ registry.registerPath({
     },
   },
 });
-
-/* ------------------------------------------------------------------ */
-/*  Paths — Files — Bulk Operations                                    */
-/* ------------------------------------------------------------------ */
 
 registry.registerPath({
   method: "post",
@@ -372,10 +357,6 @@ registry.registerPath({
     },
   },
 });
-
-/* ------------------------------------------------------------------ */
-/*  Paths — Files — Folder Create / Revisions                          */
-/* ------------------------------------------------------------------ */
 
 registry.registerPath({
   method: "post",
@@ -455,5 +436,3 @@ registry.registerPath({
     },
   },
 });
-
-/* ------------------------------------------------------------------ */

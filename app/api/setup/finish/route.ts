@@ -8,14 +8,12 @@ import { invalidateAccessToken } from "@/lib/drive";
 import { z } from "zod";
 import {
   envFilePath,
-  hasPersistedSetupConfig,
   isAllowedSetupRequestOrigin,
   readEnvFile,
   setupAccessError,
   takePendingSetup,
+  writeEnvValue,
 } from "@/lib/setup-session";
-
-export { hasPersistedSetupConfig, isAllowedSetupRequestOrigin };
 
 // Client ID, secret and root folder may be left out when they are already
 // set in the environment; the wizard then never handles the secret.
@@ -38,30 +36,6 @@ function fromBodyOrEnv(
     "GOOGLE_CLIENT_ID" | "GOOGLE_CLIENT_SECRET" | "NEXT_PUBLIC_ROOT_FOLDER_ID",
 ): string {
   return value || process.env[envKey]?.trim() || "";
-}
-export function escapeEnvValue(value: string): string {
-  return value
-    .replace(/\\/g, "\\\\")
-    .replace(/"/g, '\\"')
-    .replace(/\r/g, "")
-    .replace(/\n/g, "");
-}
-
-/** Rewrite or append one `KEY="value"` line in an .env document. */
-export function writeEnvValue(
-  envContent: string,
-  key: string,
-  value: string,
-): string {
-  const safeValue = escapeEnvValue(value);
-  // A replacer function is required: a string replacement would let `$&` and
-  // friends in the value expand to parts of the match.
-  const line = () => `${key}="${safeValue}"`;
-  const regex = new RegExp(`^${key}=.*$`, "m");
-
-  return regex.test(envContent)
-    ? envContent.replace(regex, line)
-    : `${envContent}\n${line()}`;
 }
 
 export const POST = createPublicRoute(

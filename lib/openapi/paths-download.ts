@@ -7,9 +7,6 @@ import {
   ZeeFileSchema,
 } from "./schemas";
 
-/*  Paths — Download                                                   */
-/* ------------------------------------------------------------------ */
-
 registry.registerPath({
   method: "get",
   path: "/api/download",
@@ -101,10 +98,6 @@ registry.registerPath({
     },
   },
 });
-
-/* ------------------------------------------------------------------ */
-/*  Paths — File Details & Preview                                     */
-/* ------------------------------------------------------------------ */
 
 registry.registerPath({
   method: "get",
@@ -278,5 +271,3 @@ registry.registerPath({
     },
   },
 });
-
-/* ------------------------------------------------------------------ */

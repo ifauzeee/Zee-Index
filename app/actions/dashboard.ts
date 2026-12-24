@@ -7,7 +7,7 @@ import type { ActivityLog } from "@/lib/activityLogger";
 import { getStorageDetails } from "@/lib/drive";
 import { getTranslations } from "next-intl/server";
 
-export interface DashboardData {
+interface DashboardData {
   recentActivity: ActivityLog[];
   downloadCount: number;
   storageUsage: string;

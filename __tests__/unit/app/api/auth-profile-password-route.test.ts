@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import type { ZodType } from "zod";
 import { NextRequest, NextResponse } from "next/server";
 
 const { mockChangeOwnPassword, mockCheckRateLimit } = vi.hoisted(() => ({
@@ -23,14 +24,15 @@ const handlers = vi.hoisted(() => ({
   POST: undefined as unknown as RouteHandler,
 }));
 vi.mock("@/lib/api-middleware", () => ({
-  createUserRoute: (handler: RouteHandler, options: object) => {
+  createUserRoute: (
+    handler: RouteHandler,
+    options: { bodySchema: ZodType },
+  ) => {
     routeOptions.current = options;
     handlers.POST = handler;
     return async (request: NextRequest) => {
       const raw = await request.json().catch(() => undefined);
-      const parsed = (
-        await import("@/app/api/auth/profile/password/route")
-      ).passwordSchema.safeParse(raw);
+      const parsed = options.bodySchema.safeParse(raw);
       if (!parsed.success) {
         return new NextResponse(JSON.stringify({ error: "invalid" }), {
           status: 400,

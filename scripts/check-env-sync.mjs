@@ -27,9 +27,9 @@ const missing = keys.filter(
 
 if (missing.length > 0) {
   console.error(
-    `❌ .env.example is missing keys from lib/env.ts:\n  - ${missing.join("\n  - ")}`,
+    `.env.example is missing keys from lib/env.ts:\n  - ${missing.join("\n  - ")}`,
   );
   process.exit(1);
 }
 
-console.log(`✅ .env.example covers all ${keys.length} keys from lib/env.ts`);
+console.log(`.env.example covers all ${keys.length} keys from lib/env.ts`);

@@ -1,9 +1,5 @@
 import { registry, HealthResponseSchema } from "./schemas";
 
-/* ------------------------------------------------------------------ */
-/*  Paths — Health                                                    */
-/* ------------------------------------------------------------------ */
-
 registry.registerPath({
   method: "get",
   path: "/api/health",

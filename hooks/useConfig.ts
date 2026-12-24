@@ -27,7 +27,7 @@ function usePublicConfigQuery() {
   return useQuery<PublicConfig>({
     queryKey: ["publicConfig"],
     queryFn: async () => {
-      const response = await fetch("/api/config");
+      const response = await fetch("/api/config/public");
       if (!response.ok) throw new Error("Failed to fetch public config");
       const config = await response.json();
       return {

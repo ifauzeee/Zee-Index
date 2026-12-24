@@ -25,11 +25,8 @@ vi.mock("sharp", () => ({
   default: mockSharp,
 }));
 
-import {
-  GET,
-  detectRasterFormat,
-  isAllowedImageHost,
-} from "@/app/api/proxy-image/route";
+import { GET } from "@/app/api/proxy-image/route";
+import { detectRasterFormat, isAllowedImageHost } from "@/lib/image-proxy";
 
 const SVG =
   '<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10"><rect width="10" height="10"/></svg>';

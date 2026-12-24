@@ -9,7 +9,7 @@ export interface ErrorResponsePayload {
   isLocalAuthNeeded?: boolean;
 }
 
-export interface RequestErrorOptions {
+interface RequestErrorOptions {
   status?: number;
   code?: DriveErrorCode;
   isProtected?: boolean;

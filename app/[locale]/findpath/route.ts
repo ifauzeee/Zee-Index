@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { getAccessToken } from "@/lib/drive/auth";
 import { fetchMetadata } from "@/lib/drive/fetchers";
 import { getRootFolderId } from "@/lib/config";
+import { MIME_TYPES } from "@/lib/constants";
 import { getVerifiedSession } from "@/lib/verified-session";
 import { getViewerRestriction } from "@/lib/viewer-access";
 import { logger } from "@/lib/logger";
@@ -20,7 +21,7 @@ export async function GET(request: NextRequest) {
   try {
     let file = await fetchMetadata(fileId, await getAccessToken());
     if (
-      file?.mimeType === "application/vnd.google-apps.shortcut" &&
+      file?.mimeType === MIME_TYPES.SHORTCUT &&
       file.shortcutDetails?.targetId
     ) {
       file =

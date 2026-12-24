@@ -8,9 +8,6 @@ import {
   ErrorResponseSchema,
 } from "./schemas";
 
-/*  Paths — Admin / Config                                             */
-/* ------------------------------------------------------------------ */
-
 registry.registerPath({
   method: "get",
   path: "/api/admin/config",
@@ -57,10 +54,6 @@ registry.registerPath({
     },
   },
 });
-
-/* ------------------------------------------------------------------ */
-/*  Paths — Admin — Analytics / Activity / Audit / Cache               */
-/* ------------------------------------------------------------------ */
 
 registry.registerPath({
   method: "get",
@@ -120,10 +113,6 @@ registry.registerPath({
     },
   },
 });
-
-/* ------------------------------------------------------------------ */
-/*  Paths — Admin — Editors / Users                                    */
-/* ------------------------------------------------------------------ */
 
 registry.registerPath({
   method: "get",
@@ -285,10 +274,6 @@ registry.registerPath({
   },
 });
 
-/* ------------------------------------------------------------------ */
-/*  Paths — Admin — Incidents                                          */
-/* ------------------------------------------------------------------ */
-
 registry.registerPath({
   method: "get",
   path: "/api/admin/incidents",
@@ -380,10 +365,6 @@ registry.registerPath({
   },
 });
 
-/* ------------------------------------------------------------------ */
-/*  Paths — Admin — Stats / System Health                              */
-/* ------------------------------------------------------------------ */
-
 registry.registerPath({
   method: "get",
   path: "/api/admin/stats",
@@ -462,10 +443,6 @@ registry.registerPath({
     },
   },
 });
-
-/* ------------------------------------------------------------------ */
-/*  Paths — Admin — User Access / Access Requests                      */
-/* ------------------------------------------------------------------ */
 
 registry.registerPath({
   method: "get",
@@ -606,10 +583,6 @@ registry.registerPath({
     },
   },
 });
-
-/* ------------------------------------------------------------------ */
-/*  Paths — Admin — Logs                                               */
-/* ------------------------------------------------------------------ */
 
 registry.registerPath({
   method: "get",

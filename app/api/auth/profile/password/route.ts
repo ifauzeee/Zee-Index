@@ -12,8 +12,6 @@ const passwordSchema = z.object({
   newPassword: z.string().min(8, "New password must be at least 8 characters"),
 });
 
-export { passwordSchema };
-
 export const POST = createUserRoute(
   async ({ request, body, session }) => {
     // requireEmail guarantees an email on the session.

@@ -4,7 +4,7 @@ import { useApiError } from "@/hooks/useApiError";
 import type { InfiniteData } from "@tanstack/react-query";
 import type { DriveFile } from "@/lib/drive";
 import { getErrorMessage } from "@/lib/errors";
-import { getParentFolderId } from "@/lib/file-location";
+import { getItemHref, getParentFolderId } from "@/lib/file-location";
 import { useAppStore } from "@/lib/store";
 
 export type ActionState = {
@@ -81,15 +81,8 @@ export function useFileActions(currentFolderId: string) {
     [],
   );
 
-  const createSlug = (name: string) =>
-    encodeURIComponent(name.replace(/\s+/g, "-").toLowerCase());
-
-  const getSharePath = (file: DriveFile) => {
-    if (file.isFolder) return `/folder/${encodeURIComponent(file.id)}`;
-    return `/folder/${encodeURIComponent(currentFolderId)}/file/${encodeURIComponent(file.id)}/${createSlug(
-      file.name,
-    )}`;
-  };
+  const getSharePath = (file: DriveFile) =>
+    getItemHref({ ...file, parents: [currentFolderId] })!;
 
   const handleShare = (file: DriveFile | null) => {
     setActionState({ type: "share", file });

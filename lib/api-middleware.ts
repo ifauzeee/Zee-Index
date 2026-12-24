@@ -9,7 +9,7 @@ import { isPending2FA } from "@/lib/verified-session";
 
 type MaybePromise<T> = T | Promise<T>;
 
-export type ApiRole = "public" | "user" | "editor" | "admin";
+type ApiRole = "public" | "user" | "editor" | "admin";
 
 type ZodSchema = z.ZodTypeAny;
 
@@ -17,7 +17,7 @@ type InferSchema<TSchema> = TSchema extends ZodSchema
   ? z.infer<TSchema>
   : undefined;
 
-export interface RouteHandlerContext<
+interface RouteHandlerContext<
   TBody = undefined,
   TQuery = undefined,
   TParams = Record<string, string>,
@@ -31,7 +31,7 @@ export interface RouteHandlerContext<
   requestId: string;
 }
 
-export interface RouteContextInput {
+interface RouteContextInput {
   params?: unknown;
 }
 

@@ -1,6 +1,7 @@
 "use server";
 
 import { durableDb } from "@/lib/durable-data";
+import { mapInBatches } from "@/lib/batch";
 import { getVerifiedSession } from "@/lib/verified-session";
 import { getFileDetailsFromDrive, DriveFile } from "@/lib/drive";
 import { z } from "zod";
@@ -9,20 +10,6 @@ import { getTranslations } from "next-intl/server";
 import { getViewerRestriction } from "@/lib/viewer-access";
 
 const PINNED_BATCH_SIZE = 10;
-
-async function batchDriveFetch<T>(
-  items: string[],
-  batchSize: number,
-  fn: (id: string) => Promise<T>,
-): Promise<T[]> {
-  const results: T[] = [];
-  for (let i = 0; i < items.length; i += batchSize) {
-    const batch = items.slice(i, i + batchSize);
-    const batchResults = await Promise.all(batch.map(fn));
-    results.push(...batchResults);
-  }
-  return results;
-}
 
 const pinSchema = z.object({
   folderId: z.string().min(1),
@@ -38,7 +25,7 @@ export async function getPinnedFolders() {
   }
 
   const isRestricted = await getViewerRestriction(await getVerifiedSession());
-  const results = await batchDriveFetch(
+  const results = await mapInBatches(
     pinnedIds,
     PINNED_BATCH_SIZE,
     async (id) => {
