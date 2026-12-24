@@ -155,7 +155,8 @@ export default function FileList({
     onDetailsClick,
     onDownloadClick,
     // Guests have no lasting identity to keep favorites for.
-    onToggleFavorite: user?.isGuest ? undefined : handleToggleFavoriteWrapper,
+    onToggleFavorite:
+      user && !user.isGuest ? handleToggleFavoriteWrapper : undefined,
     isAdmin,
     onDragStart,
     onFileDrop,
