@@ -406,6 +406,9 @@
     "browseAllFiles": "Jelajahi Semua File"
   },
   "AdminPage": {
+    "copyFailed": "Gagal menyalin. Pilih teksnya lalu salin sendiri.",
+    "apiKeyExpiry": "Berlaku sampai (opsional)",
+    "manageShareLinks": "Kelola link berbagi",
     "navDashboard": "Dasbor",
     "apiKeys": "API Key",
     "auditTrail": "Jejak Audit",
@@ -908,6 +911,7 @@
     "moreOptions": "Opsi lainnya"
   },
   "StoragePage": {
+    "unlimited": "Tidak terbatas",
     "types": {
       "image": "Gambar",
       "video": "Video",

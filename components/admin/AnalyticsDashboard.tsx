@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect, useCallback } from "react";
+import React, { useEffect } from "react";
 import dynamic from "next/dynamic";
 import { useAppStore } from "@/lib/store";
 import { motion } from "framer-motion";
@@ -21,6 +21,7 @@ import {
 } from "lucide-react";
 import type { AnalyticsData } from "@/lib/analyticsTracker";
 import { StatCardSkeleton, ChartSkeleton } from "@/components/admin/skeletons";
+import { useQuery } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
 import { formatBytes } from "@/lib/utils";
 
@@ -99,42 +100,29 @@ function StatCard({
 
 export default function AnalyticsDashboard() {
   const { addToast } = useAppStore();
-  const [data, setData] = useState<AnalyticsData | null>(null);
-  const [isLoading, setIsLoading] = useState(true);
-  const [isRefreshing, setIsRefreshing] = useState(false);
   const t = useTranslations("AnalyticsDashboard");
 
-  const fetchAnalytics = useCallback(
-    async (showRefresh = false) => {
-      if (showRefresh) setIsRefreshing(true);
-      else setIsLoading(true);
-
-      try {
-        const response = await fetch("/api/admin/analytics");
-        if (!response.ok) throw new Error(t("fetchError"));
-        const result = await response.json();
-        setData(result);
-      } catch (err: unknown) {
-        addToast({
-          message: err instanceof Error ? err.message : t("unknownError"),
-          type: "error",
-        });
-      } finally {
-        setIsLoading(false);
-        setIsRefreshing(false);
-      }
+  // Refetching on an interval pauses while the tab is hidden.
+  const {
+    data,
+    error,
+    isLoading,
+    isFetching: isRefreshing,
+    refetch,
+  } = useQuery<AnalyticsData>({
+    queryKey: ["admin-analytics"],
+    queryFn: async () => {
+      const response = await fetch("/api/admin/analytics");
+      if (!response.ok) throw new Error(t("fetchError"));
+      return response.json();
     },
-    [addToast, t],
-  );
+    refetchInterval: 60_000,
+    retry: false,
+  });
 
   useEffect(() => {
-    fetchAnalytics();
-  }, [fetchAnalytics]);
-
-  useEffect(() => {
-    const interval = setInterval(() => fetchAnalytics(true), 60000);
-    return () => clearInterval(interval);
-  }, [fetchAnalytics]);
+    if (error) addToast({ message: error.message, type: "error" });
+  }, [error, addToast]);
 
   if (isLoading) {
     return (
@@ -170,7 +158,7 @@ export default function AnalyticsDashboard() {
           <p className="text-sm text-muted-foreground mt-1">{t("subtitle")}</p>
         </div>
         <button
-          onClick={() => fetchAnalytics(true)}
+          onClick={() => refetch()}
           disabled={isRefreshing}
           className="p-2 hover:bg-accent rounded-full transition-colors"
           title={t("refresh")}

@@ -2,7 +2,11 @@ import { afterEach, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 
 const t = (key: string) => key;
-vi.mock("next-intl", () => ({ useTranslations: () => t }));
+const format = { dateTime: () => "date" };
+vi.mock("next-intl", () => ({
+  useTranslations: () => t,
+  useFormatter: () => format,
+}));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ back: vi.fn() }) }));
 vi.mock("next-auth/react", () => ({
   useSession: () => ({

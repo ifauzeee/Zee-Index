@@ -406,6 +406,9 @@
     "browseAllFiles": "Browse All Files"
   },
   "AdminPage": {
+    "copyFailed": "Could not copy. Select the text and copy it by hand.",
+    "apiKeyExpiry": "Expires on (optional)",
+    "manageShareLinks": "Manage share links",
     "navDashboard": "Dashboard",
     "apiKeys": "API Keys",
     "auditTrail": "Audit Trail",
@@ -908,6 +911,7 @@
     "moreOptions": "More options"
   },
   "StoragePage": {
+    "unlimited": "Unlimited",
     "types": {
       "image": "Images",
       "video": "Videos",
