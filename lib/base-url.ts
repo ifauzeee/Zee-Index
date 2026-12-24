@@ -6,8 +6,13 @@
  * and wins whenever it is set.
  */
 export function getServerBaseUrl(requestUrl?: string): string {
-  if (process.env.NEXTAUTH_URL) {
-    return process.env.NEXTAUTH_URL.replace(/\/$/, "");
+  const configured = process.env.NEXTAUTH_URL?.replace(/\/$/, "");
+  if (configured) {
+    // A localhost NEXTAUTH_URL is the local-dev default, not a public
+    // origin; the request origin is more accurate then.
+    const host = new URL(configured).hostname;
+    const isLocal = host === "localhost" || host === "127.0.0.1";
+    if (!isLocal || !requestUrl) return configured;
   }
   if (requestUrl) return new URL(requestUrl).origin;
   return "http://localhost:3000";
