@@ -9,10 +9,10 @@ afterEach(() => {
 vi.mock("@/lib/logger", () => {
   return {
     logger: {
-      info: vi.fn((...args) => console.log(...args)),
-      error: vi.fn((...args) => console.error(...args)),
-      warn: vi.fn((...args) => console.warn(...args)),
-      debug: vi.fn((...args) => console.log(...args)),
+      info: vi.fn(),
+      error: vi.fn(),
+      warn: vi.fn(),
+      debug: vi.fn(),
     },
   };
 });

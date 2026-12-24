@@ -1,3 +1,4 @@
+import { logger } from "@/lib/logger";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { NextRequest } from "next/server";
 
@@ -136,7 +137,7 @@ describe("app/api/cron/content-index route", () => {
     mockIndexAllPendingContent.mockRejectedValue(
       new Error("Database connection failed"),
     );
-    const errorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
+    const errorSpy = vi.mocked(logger.error);
 
     const response = await GET(
       createCronRequest(`Bearer ${process.env.CRON_SECRET}`),
@@ -147,7 +148,5 @@ describe("app/api/cron/content-index route", () => {
       error: "Content indexing failed.",
     });
     expect(errorSpy).toHaveBeenCalled();
-
-    errorSpy.mockRestore();
   });
 });

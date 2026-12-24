@@ -1,3 +1,4 @@
+import { logger } from "@/lib/logger";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { NextRequest } from "next/server";
 
@@ -158,7 +159,7 @@ describe("app/api/cron/storage-check route", () => {
   it("returns 500 when no admin emails are configured", async () => {
     process.env.ADMIN_EMAILS = "";
     mockGetStorageDetails.mockResolvedValue({ usage: 95, limit: 100 });
-    const errorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
+    const errorSpy = vi.mocked(logger.error);
     const response = await GET(
       createCronRequest("Bearer " + process.env.CRON_SECRET),
     );
@@ -167,7 +168,6 @@ describe("app/api/cron/storage-check route", () => {
       error: "Storage check failed.",
     });
     expect(errorSpy).toHaveBeenCalled();
-    errorSpy.mockRestore();
   });
 
   it("skips when a previous run still holds the cron lock", async () => {

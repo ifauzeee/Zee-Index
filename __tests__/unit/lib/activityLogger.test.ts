@@ -67,7 +67,7 @@ describe("activityLogger", () => {
       }
     });
 
-    it("logs security events to security log", async () => {
+    it("stores security events", async () => {
       await logActivity("UNAUTHORIZED_ACCESS", {
         userEmail: "attacker@evil.com",
       });
@@ -75,7 +75,7 @@ describe("activityLogger", () => {
       expect(db.activityLog.create).toHaveBeenCalled();
     });
 
-    it("logs admin actions to audit log", async () => {
+    it("stores admin actions", async () => {
       await logActivity("ADMIN_ADDED", {
         userEmail: "admin@example.com",
         targetUser: "newadmin@example.com",

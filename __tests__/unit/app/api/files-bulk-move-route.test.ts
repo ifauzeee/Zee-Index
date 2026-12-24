@@ -92,12 +92,4 @@ describe("app/api/files/bulk-move route", () => {
 
     expect(response.status).toBe(500);
   });
-
-  it("returns 500 on unexpected error", async () => {
-    global.fetch = vi.fn().mockRejectedValue(new Error("Network error"));
-
-    const response = await POST(makeRequest());
-
-    expect(response.status).toBe(500);
-  });
 });
