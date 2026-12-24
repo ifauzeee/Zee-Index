@@ -1,8 +1,9 @@
 "use client";
 
+import { useAppPathname } from "@/hooks/useAppPathname";
 import { useRootFolderId } from "@/components/providers/RootFolderProvider";
 import { useState, useEffect, useCallback, useMemo, useRef } from "react";
-import { useRouter, useSearchParams, usePathname } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { useSession } from "next-auth/react";
 import { useQueryClient } from "@tanstack/react-query";
 import { useTranslations, useLocale } from "next-intl";
@@ -42,7 +43,7 @@ export function useFileBrowserController({
 }: FileBrowserProps) {
   const rootFolderId = useRootFolderId();
   const router = useRouter();
-  const pathname = usePathname();
+  const pathname = useAppPathname();
   const searchParams = useSearchParams();
   const { status: sessionStatus } = useSession();
   const locale = useLocale();
@@ -253,6 +254,14 @@ export function useFileBrowserController({
     }
   };
 
+  // The token of the closest unlocked folder covers everything inside it.
+  const unlockedFolder = [...history]
+    .reverse()
+    .find((folder) => folderTokens[folder.id]);
+  const folderAccessToken = unlockedFolder
+    ? folderTokens[unlockedFolder.id]
+    : null;
+
   const handleItemClick = (file: BrowserFile) => {
     if (isBulkMode) {
       toggleSelection(file);
@@ -260,7 +269,7 @@ export function useFileBrowserController({
     }
 
     if (getFileType(file) === "audio") {
-      playAudio(file);
+      playAudio({ ...file, ancestorIds: history.map((folder) => folder.id) });
       return;
     }
 
@@ -329,7 +338,7 @@ export function useFileBrowserController({
           logger.error({ err }, "[useFileBrowserController] Prefetch failed"),
         );
     },
-    [router, shareToken, queryClient, folderTokens],
+    [router, shareToken, queryClient, folderTokens, rootFolderId],
   );
 
   const prefetchItem = useCallback(
@@ -412,15 +421,10 @@ export function useFileBrowserController({
       event.stopPropagation();
     }
 
-    const protectedParent = [...history]
-      .reverse()
-      .find((folder) => folderTokens[folder.id]);
-    const token = protectedParent ? folderTokens[protectedParent.id] : null;
-
     triggerDownload(
       buildDownloadUrl(file.id, {
         shareToken,
-        accessToken: token,
+        accessToken: folderAccessToken,
       }),
     );
   };
@@ -506,6 +510,7 @@ export function useFileBrowserController({
       onLocalAuthSubmit: handleLocalAuthSubmit,
       isAuthLoading,
       readmeFile,
+      folderAccessToken,
       sortedFiles,
       activeFileId,
       error,

@@ -87,9 +87,14 @@ export default function GlobalAudioPlayer() {
     const { folderTokens, currentFolderId, activeAudioFile } =
       useAppStore.getState();
     const parentId = activeAudioFile?.parents?.[0] || currentFolderId;
+    // A protected folder may be several levels above the track.
+    const unlockedId = [
+      parentId,
+      ...[...(activeAudioFile?.ancestorIds ?? [])].reverse(),
+    ].find((id) => id && folderTokens[id]);
     return buildDownloadUrl(fileId, {
       shareToken,
-      accessToken: parentId ? folderTokens[parentId] : undefined,
+      accessToken: unlockedId ? folderTokens[unlockedId] : undefined,
     });
   };
 

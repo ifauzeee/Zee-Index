@@ -9,6 +9,8 @@ export interface ZeeFile {
   createdTime?: string;
   isFolder: boolean;
   source: StorageSource;
+  /** Folders above the file when it was queued, outermost first. */
+  ancestorIds?: string[];
   thumbnailLink?: string;
   hasThumbnail: boolean;
   webViewLink?: string;

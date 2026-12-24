@@ -20,9 +20,13 @@ import MarkdownViewer from "@/components/file-details/MarkdownViewer";
 
 interface FolderReadmeProps {
   fileId: string;
+  accessToken: string | null;
 }
 
-export default function FolderReadme({ fileId }: FolderReadmeProps) {
+export default function FolderReadme({
+  fileId,
+  accessToken,
+}: FolderReadmeProps) {
   const { shareToken, addToast } = useAppStore();
   const user = useUser();
   const { data: session } = useSession();
@@ -47,7 +51,7 @@ export default function FolderReadme({ fileId }: FolderReadmeProps) {
       setIsEditing(false);
       setIsPreviewingDraft(false);
       try {
-        const url = buildDownloadUrl(fileId, { shareToken });
+        const url = buildDownloadUrl(fileId, { shareToken, accessToken });
 
         const response = await fetch(url);
         if (!response.ok) throw new Error("Failed to load README");
@@ -64,7 +68,7 @@ export default function FolderReadme({ fileId }: FolderReadmeProps) {
     if (fileId) {
       fetchReadme();
     }
-  }, [fileId, shareToken, addToast, t]);
+  }, [fileId, shareToken, accessToken, addToast, t]);
 
   const handleEdit = () => {
     setDraftContent(content || "");

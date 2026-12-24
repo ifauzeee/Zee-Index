@@ -31,6 +31,7 @@ interface FileBrowserContentProps {
   onLocalAuthSubmit: (password: string) => Promise<boolean>;
   isAuthLoading: boolean;
   readmeFile: DriveFile | undefined;
+  folderAccessToken: string | null;
   sortedFiles: BrowserFile[];
   activeFileId: string | null;
   isAdmin: boolean;
@@ -78,6 +79,7 @@ export default function FileBrowserContent(props: FileBrowserContentProps) {
     onLocalAuthSubmit,
     isAuthLoading,
     readmeFile,
+    folderAccessToken,
     sortedFiles,
     activeFileId,
     isAdmin,
@@ -223,7 +225,10 @@ export default function FileBrowserContent(props: FileBrowserContentProps) {
 
       {readmeFile && (
         <div className="mb-6">
-          <FolderReadme fileId={readmeFile.id} />
+          <FolderReadme
+            fileId={readmeFile.id}
+            accessToken={folderAccessToken}
+          />
         </div>
       )}
 

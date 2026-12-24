@@ -15,6 +15,7 @@ const slimAudioFile = (file: DriveFile) => ({
   mimeType: file.mimeType,
   size: file.size,
   parents: file.parents,
+  ancestorIds: file.ancestorIds,
   webViewLink: file.webViewLink,
 });
 
