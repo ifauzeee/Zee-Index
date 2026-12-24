@@ -380,10 +380,7 @@ export function useSidebarController() {
 
       let url = "";
       if (node.isFolder) {
-        url =
-          node.id === rootFolderId
-            ? "/"
-            : `/folder/${encodeURIComponent(node.id)}`;
+        url = `/folder/${encodeURIComponent(node.id)}`;
         if (!node.isExpanded) {
           toggleNode(node.id);
         }
@@ -397,7 +394,7 @@ export function useSidebarController() {
         setSidebarOpen(false);
       }
     },
-    [router, rootFolderId, setNavigatingId, setSidebarOpen, toggleNode],
+    [router, setNavigatingId, setSidebarOpen, toggleNode],
   );
 
   const onDrop = useCallback(
