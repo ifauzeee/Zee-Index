@@ -41,6 +41,7 @@ const DialogContent = React.forwardRef<
   const y = useMotionValue(0);
   const opacity = useTransform(y, [0, 200], [1, 0]);
   const dragControls = useDragControls();
+  const closeRef = React.useRef<HTMLButtonElement>(null);
 
   return (
     <DialogPortal>
@@ -62,10 +63,7 @@ const DialogContent = React.forwardRef<
           dragElastic={{ top: 0, bottom: 0.5 }}
           onDragEnd={(_, info) => {
             if (info.offset.y > 100) {
-              const closeButton = document.querySelector(
-                "[data-dialog-close]",
-              ) as HTMLButtonElement;
-              if (closeButton) closeButton.click();
+              closeRef.current?.click();
             }
           }}
           className="h-full w-full"
@@ -74,7 +72,7 @@ const DialogContent = React.forwardRef<
           <div className="mx-auto mb-4 h-1.5 w-12 rounded-full bg-muted sm:hidden" />
           {children}
           <DialogPrimitive.Close
-            data-dialog-close
+            ref={closeRef}
             className="absolute right-4 top-4 rounded-sm opacity-70 ring-offset-background transition-opacity hover:opacity-100 focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 disabled:pointer-events-none data-[state=open]:bg-accent data-[state=open]:text-muted-foreground"
           >
             <X className="h-4 w-4" />

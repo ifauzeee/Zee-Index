@@ -1,5 +1,6 @@
 "use client";
-import { useEffect, Suspense } from "react";
+import { useScrollLock } from "@/hooks/useScrollLock";
+import { Suspense } from "react";
 import dynamic from "next/dynamic";
 import { AnimatePresence, motion } from "framer-motion";
 import { UploadCloud, Loader2 } from "lucide-react";
@@ -160,32 +161,17 @@ export default function FileBrowserModals(props: FileBrowserModalsProps) {
   const ARCHIVE_PREVIEW_LIMIT_BYTES = ARCHIVE_PREVIEW_MAX_BYTES;
   const t = useTranslations("FileBrowserModals");
 
-  useEffect(() => {
-    if (
+  useScrollLock(
+    Boolean(
       isFileRequestModalOpen ||
       imageEditorFile ||
       previewFile ||
       archivePreview ||
       showHistory ||
       isUploadModalOpen ||
-      actionState.type !== null
-    ) {
-      document.body.style.overflow = "hidden";
-    } else {
-      document.body.style.overflow = "";
-    }
-    return () => {
-      document.body.style.overflow = "";
-    };
-  }, [
-    isFileRequestModalOpen,
-    imageEditorFile,
-    previewFile,
-    archivePreview,
-    showHistory,
-    isUploadModalOpen,
-    actionState.type,
-  ]);
+      actionState.type !== null,
+    ),
+  );
 
   return (
     <AnimatePresence>
