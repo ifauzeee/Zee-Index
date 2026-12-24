@@ -6,7 +6,7 @@ import { X, History, Download, Clock, User, Loader2 } from "lucide-react";
 import { formatBytes } from "@/lib/utils";
 import { useAppStore } from "@/lib/store";
 import { useScrollLock } from "@/hooks/useScrollLock";
-import { useTranslations } from "next-intl";
+import { useFormatter, useTranslations } from "next-intl";
 
 interface DriveRevision {
   id: string;
@@ -31,6 +31,7 @@ export default function FileRevisionsModal({
   const [isLoading, setIsLoading] = useState(true);
   const { addToast } = useAppStore();
   const t = useTranslations("FileRevisionsModal");
+  const format = useFormatter();
 
   useScrollLock(true);
 
@@ -94,7 +95,10 @@ export default function FileRevisionsModal({
                   <div className="flex-1">
                     <div className="flex items-center gap-2 text-sm font-medium">
                       <Clock size={14} className="text-muted-foreground" />
-                      {new Date(rev.modifiedTime).toLocaleString("id-ID")}
+                      {format.dateTime(new Date(rev.modifiedTime), {
+                        dateStyle: "medium",
+                        timeStyle: "short",
+                      })}
                     </div>
                     <div className="flex items-center gap-4 mt-1 text-xs text-muted-foreground">
                       <span className="flex items-center gap-1">

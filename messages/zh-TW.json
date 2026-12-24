@@ -406,6 +406,9 @@
     "browseAllFiles": "瀏覽所有檔案"
   },
   "AdminPage": {
+    "copyFailed": "無法複製，請選取文字後手動複製。",
+    "apiKeyExpiry": "有效期限（選填）",
+    "manageShareLinks": "管理分享連結",
     "navDashboard": "儀表板",
     "apiKeys": "API 金鑰",
     "auditTrail": "稽核記錄",
@@ -908,6 +911,7 @@
     "moreOptions": "更多選項"
   },
   "StoragePage": {
+    "unlimited": "無限制",
     "types": {
       "image": "圖片",
       "video": "影片",

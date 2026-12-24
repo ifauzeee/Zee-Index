@@ -15,7 +15,7 @@ import {
   AlertCircle,
   PieChart as PieChartIcon,
 } from "lucide-react";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 
 const StorageUsageChart = dynamic(
   () => import("@/components/charts/StorageUsageChart"),
@@ -55,6 +55,7 @@ const chartColors = [
 function StoragePageContent() {
   const searchParams = useSearchParams();
   const t = useTranslations("StoragePage");
+  const locale = useLocale();
   const shareToken = searchParams.get("share_token");
 
   const { data, isLoading, error } = useQuery<StorageDetails>({
@@ -83,6 +84,8 @@ function StoragePageContent() {
     );
   if (!data) return null;
 
+  // Drive reports no limit for unlimited plans.
+  const unlimited = !(data.limit > 0);
   const usagePercentage = data.limit > 0 ? (data.usage / data.limit) * 100 : 0;
   const freeSpace = Math.max(0, data.limit - data.usage);
 
@@ -122,7 +125,9 @@ function StoragePageContent() {
             <div className="flex justify-between items-end">
               <div>
                 <span className="text-4xl font-bold text-foreground">
-                  {usagePercentage.toFixed(1)}%
+                  {unlimited
+                    ? formatBytes(data.usage)
+                    : `${usagePercentage.toFixed(1)}%`}
                 </span>
                 <span className="text-muted-foreground ml-2">{t("used")}</span>
               </div>
@@ -131,7 +136,7 @@ function StoragePageContent() {
                   {t("totalCapacity")}
                 </div>
                 <div className="font-medium text-foreground">
-                  {formatBytes(data.limit)}
+                  {unlimited ? t("unlimited") : formatBytes(data.limit)}
                 </div>
               </div>
             </div>
@@ -155,7 +160,8 @@ function StoragePageContent() {
               <div className="flex items-center gap-2">
                 <div className="w-3 h-3 rounded-full bg-muted" />
                 <span className="text-muted-foreground">
-                  {formatBytes(freeSpace)} {t("available")}
+                  {unlimited ? t("unlimited") : formatBytes(freeSpace)}{" "}
+                  {t("available")}
                 </span>
               </div>
             </div>
@@ -232,7 +238,7 @@ function StoragePageContent() {
                               {t("modified")}{" "}
                               {new Date(
                                 file.modifiedTime ?? "",
-                              ).toLocaleDateString()}
+                              ).toLocaleDateString(locale)}
                             </p>
                           </div>
                           <div className="text-right shrink-0">
@@ -258,7 +264,7 @@ function StoragePageContent() {
                             <p className="text-xs text-muted-foreground mt-0.5">
                               {new Date(
                                 file.modifiedTime ?? "",
-                              ).toLocaleDateString("id-ID", {
+                              ).toLocaleDateString(locale, {
                                 dateStyle: "medium",
                               })}
                             </p>

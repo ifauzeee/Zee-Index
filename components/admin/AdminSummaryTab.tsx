@@ -274,17 +274,6 @@ export default function AdminSummaryTab() {
                     </p>
                   </div>
                 </div>
-
-                <div className="relative pt-1">
-                  <div className="overflow-hidden h-2 text-xs flex rounded bg-amber-500/10">
-                    <div
-                      style={{
-                        width: `${Math.min(((stats.bandwidthSummary?.thisMonth || 0) / (stats.bandwidthSummary?.thisMonth || 1)) * 100, 100)}%`,
-                      }}
-                      className="shadow-none flex flex-col text-center whitespace-nowrap text-white justify-center bg-amber-500"
-                    ></div>
-                  </div>
-                </div>
               </div>
             </div>
 

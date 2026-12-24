@@ -58,7 +58,7 @@ function formatTimestamp(ts: number, locale: string): string {
     const h = Math.floor(diff / 3_600_000);
     return locale === "id" ? `${h} jam lalu` : `${h}h ago`;
   }
-  return date.toLocaleDateString(locale === "id" ? "id-ID" : "en-GB", {
+  return date.toLocaleDateString(locale === "en" ? "en-GB" : locale, {
     day: "numeric",
     month: "short",
   });

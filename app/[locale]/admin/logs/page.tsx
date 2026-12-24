@@ -5,11 +5,9 @@ import { useRouter } from "next/navigation";
 import { useSession } from "next-auth/react";
 import Loading from "@/components/common/Loading";
 import { motion } from "framer-motion";
-import { format } from "date-fns";
-import { id } from "date-fns/locale";
 import { ArrowLeft, AlertCircle } from "lucide-react";
 import { ActivityDetails, ActivityType } from "@/lib/activityLogger";
-import { useTranslations } from "next-intl";
+import { useFormatter, useTranslations } from "next-intl";
 import { logger } from "@/lib/logger";
 
 interface LogEntry extends ActivityDetails {
@@ -19,6 +17,7 @@ interface LogEntry extends ActivityDetails {
 
 export default function ActivityLogPage() {
   const t = useTranslations("AdminActivityLogPage");
+  const format = useFormatter();
   const [logs, setLogs] = useState<LogEntry[]>([]);
   const [hasMore, setHasMore] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
@@ -100,14 +99,16 @@ export default function ActivityLogPage() {
               </tr>
             </thead>
             <tbody>
-              {logs.map((log) => (
+              {logs.map((log, index) => (
                 <tr
-                  key={log.timestamp + log.type + Math.random()}
+                  // New entries are only ever appended, so the position is stable.
+                  key={`${log.timestamp}-${log.type}-${index}`}
                   className="border-b last:border-b-0 hover:bg-accent/50 transition-colors"
                 >
                   <td className="px-6 py-4 whitespace-nowrap text-muted-foreground">
-                    {format(new Date(log.timestamp), "dd MMM yyyy, HH:mm:ss", {
-                      locale: id,
+                    {format.dateTime(log.timestamp, {
+                      dateStyle: "medium",
+                      timeStyle: "medium",
                     })}
                   </td>
                   <td className="px-6 py-4">

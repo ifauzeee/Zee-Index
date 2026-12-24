@@ -13,9 +13,7 @@ import {
   XCircle,
 } from "lucide-react";
 import { useScrollLock } from "@/hooks/useScrollLock";
-import { format } from "date-fns";
-import { id as localeId } from "date-fns/locale";
-import { useTranslations } from "next-intl";
+import { useFormatter, useTranslations } from "next-intl";
 
 export default function NotificationCenter() {
   const {
@@ -26,6 +24,7 @@ export default function NotificationCenter() {
     clearNotifications,
   } = useAppStore();
   const t = useTranslations("NotificationCenter");
+  const format = useFormatter();
 
   const iconMap = {
     success: <CheckCircle2 className="text-green-500" size={18} />,
@@ -94,8 +93,11 @@ export default function NotificationCenter() {
                           {notif.message}
                         </p>
                         <p className="text-xs text-muted-foreground mt-2">
-                          {format(notif.timestamp, "dd MMM HH:mm", {
-                            locale: localeId,
+                          {format.dateTime(notif.timestamp, {
+                            day: "2-digit",
+                            month: "short",
+                            hour: "2-digit",
+                            minute: "2-digit",
                           })}
                         </p>
                       </div>
