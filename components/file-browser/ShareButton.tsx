@@ -31,6 +31,7 @@ export default function ShareButton({
   onClose,
 }: ShareButtonProps) {
   const t = useTranslations("ShareButton");
+  const tCommon = useTranslations("Common");
   const apiError = useApiError();
   const [internalIsOpen, setInternalIsOpen] = useState(false);
   const { addToast } = useAppStore();
@@ -178,6 +179,7 @@ export default function ShareButton({
                 </p>
               </div>
               <button
+                aria-label={tCommon("close")}
                 onClick={handleClose}
                 className="p-1.5 rounded-md text-muted-foreground hover:text-foreground hover:bg-accent transition-colors"
               >

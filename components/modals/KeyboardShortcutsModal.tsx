@@ -9,6 +9,7 @@ import { useTranslations } from "next-intl";
 export default function KeyboardShortcutsModal() {
   const [isOpen, setIsOpen] = useState(false);
   const t = useTranslations("KeyboardShortcuts");
+  const tCommon = useTranslations("Common");
 
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
@@ -71,6 +72,7 @@ export default function KeyboardShortcutsModal() {
               <Keyboard className="text-primary" /> {t("title")}
             </h2>
             <button
+              aria-label={tCommon("close")}
               onClick={() => setIsOpen(false)}
               className="p-2 hover:bg-accent rounded-full transition-colors"
             >

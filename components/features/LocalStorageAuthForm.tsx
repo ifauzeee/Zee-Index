@@ -80,12 +80,16 @@ export default function LocalStorageAuthForm({
       >
         <form onSubmit={handleSubmit} className="flex flex-col gap-6">
           <div className="space-y-2">
-            <label className="text-xs font-bold text-muted-foreground uppercase tracking-wider ml-1">
+            <label
+              htmlFor="local-storage-password"
+              className="text-xs font-bold text-muted-foreground uppercase tracking-wider ml-1"
+            >
               {t("password")}
             </label>
             <div className="relative group">
               <Lock className="absolute left-4 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground group-focus-within:text-primary transition-colors" />
               <input
+                id="local-storage-password"
                 type="password"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}

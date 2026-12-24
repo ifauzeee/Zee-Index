@@ -26,12 +26,13 @@ interface SecurityPoliciesProps {
 }
 
 // No handler of its own: a click, also from the keyboard, reaches the row.
-function Toggle({ checked }: { checked: boolean }) {
+function Toggle({ checked, label }: { checked: boolean; label: string }) {
   return (
     <button
       type="button"
       role="switch"
       aria-checked={checked}
+      aria-label={label}
       className={cn(
         "relative inline-flex h-5 w-9 shrink-0 cursor-pointer items-center rounded-full transition-colors",
         checked ? "bg-primary" : "bg-input",
@@ -118,7 +119,7 @@ export function SecurityPolicies({
                   </span>
                 </div>
               </div>
-              <Toggle checked={policy.checked} />
+              <Toggle checked={policy.checked} label={policy.label} />
             </div>
           );
         })}
@@ -144,7 +145,7 @@ export function SecurityPolicies({
                 </span>
               </div>
             </div>
-            <Toggle checked={hasWatermark} />
+            <Toggle checked={hasWatermark} label={t("hasWatermark")} />
           </div>
           {hasWatermark && (
             <motion.div
@@ -186,7 +187,7 @@ export function SecurityPolicies({
                 </span>
               </div>
             </div>
-            <Toggle checked={useMaxUses} />
+            <Toggle checked={useMaxUses} label={t("limitAccess")} />
           </div>
           {useMaxUses && (
             <motion.div

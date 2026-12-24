@@ -17,6 +17,7 @@ interface LogEntry extends ActivityDetails {
 
 export default function ActivityLogPage() {
   const t = useTranslations("AdminActivityLogPage");
+  const tCommon = useTranslations("Common");
   const format = useFormatter();
   const [logs, setLogs] = useState<LogEntry[]>([]);
   const [hasMore, setHasMore] = useState(false);
@@ -71,6 +72,7 @@ export default function ActivityLogPage() {
     >
       <div className="flex items-center gap-4 mb-8">
         <button
+          aria-label={tCommon("back")}
           onClick={() => router.back()}
           className="p-2 rounded-full hover:bg-accent transition-colors"
         >

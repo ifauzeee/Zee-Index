@@ -72,7 +72,7 @@ function FileCardInner({
   );
 
   const open = useCallback(
-    (e: React.MouseEvent) => {
+    (e: React.MouseEvent | React.KeyboardEvent) => {
       // The list owns selection, so a Shift range works like in list view.
       if (isBulkMode || e.shiftKey) {
         e.preventDefault();
@@ -186,6 +186,15 @@ function FileCardInner({
           "ring-4 ring-primary/30 bg-primary/20 scale-[1.1] z-50 shadow-2xl border-primary",
       )}
       onClick={handleClick}
+      onKeyDown={(e) => {
+        // Keys pressed on the buttons inside belong to those buttons.
+        if (isUploading || e.target !== e.currentTarget) return;
+        if (e.key !== "Enter" && e.key !== " ") return;
+        e.preventDefault();
+        open(e);
+      }}
+      role="button"
+      tabIndex={0}
       onContextMenu={handleContextMenu}
       onMouseEnter={onMouseEnter}
       draggable={isAdmin && !isUploading && isDesktop}

@@ -84,6 +84,7 @@ const panelVariants: Variants = {
 
 function DetailsPanelInner({ file, onClose }: DetailsPanelProps) {
   const t = useTranslations("DetailsPanel");
+  const tCommon = useTranslations("Common");
   const locale = useLocale();
   const metadata = file.imageMediaMetadata || file.videoMediaMetadata;
   const durationMillis = file.videoMediaMetadata?.durationMillis
@@ -228,6 +229,7 @@ function DetailsPanelInner({ file, onClose }: DetailsPanelProps) {
             </h2>
           </div>
           <motion.button
+            aria-label={tCommon("close")}
             whileHover={{ scale: 1.1, rotate: 90 }}
             whileTap={{ scale: 0.9 }}
             onClick={onClose}

@@ -39,6 +39,7 @@ export default function ArchivePreviewModal({
   onClose,
 }: ArchivePreviewModalProps) {
   const t = useTranslations("ArchivePreviewModal");
+  const tCommon = useTranslations("Common");
   const apiError = useApiError();
   const {
     data: content = [],
@@ -76,6 +77,7 @@ export default function ArchivePreviewModal({
           onClick={(e) => e.stopPropagation()}
         >
           <button
+            aria-label={tCommon("close")}
             onClick={onClose}
             className="absolute top-3 right-3 text-muted-foreground hover:text-foreground"
           >

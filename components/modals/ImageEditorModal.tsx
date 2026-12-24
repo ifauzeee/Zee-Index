@@ -83,6 +83,7 @@ export default function ImageEditorModal({
 }: ImageEditorModalProps) {
   const { addToast, triggerRefresh } = useAppStore();
   const t = useTranslations("ImageEditorModal");
+  const tCommon = useTranslations("Common");
   const [crop, setCrop] = useState({ x: 0, y: 0 });
   const [zoom, setZoom] = useState(1);
   const [rotation, setRotation] = useState(0);
@@ -146,6 +147,7 @@ export default function ImageEditorModal({
     <div className="fixed inset-0 z-50 bg-black flex flex-col">
       <div className="flex justify-between items-center p-4 bg-black text-white z-10">
         <button
+          aria-label={tCommon("close")}
           onClick={onClose}
           className="p-2 hover:bg-white/10 rounded-full"
         >
@@ -204,6 +206,7 @@ export default function ImageEditorModal({
           />
         </div>
         <button
+          aria-label={tCommon("rotate")}
           onClick={() => setRotation((r) => r + 90)}
           className="p-3 bg-white/10 rounded-full hover:bg-white/20 mt-4"
         >

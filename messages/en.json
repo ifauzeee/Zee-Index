@@ -65,7 +65,13 @@
     "createdBy": "Created by",
     "close": "Close",
     "dropToUpload": "Drop files to upload",
-    "toThisFolder": "to this folder"
+    "toThisFolder": "to this folder",
+    "back": "Back",
+    "previousPage": "Previous page",
+    "nextPage": "Next page",
+    "zoomIn": "Zoom in",
+    "zoomOut": "Zoom out",
+    "rotate": "Rotate"
   },
   "AuthForm": {
     "accessRestricted": "Access Restricted",

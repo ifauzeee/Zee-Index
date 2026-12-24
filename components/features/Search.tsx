@@ -328,10 +328,14 @@ export default function Search({ onSearchClose }: SearchProps) {
             className="absolute top-full left-0 right-0 z-10 mt-2 p-4 bg-card border rounded-lg shadow-lg grid grid-cols-1 md:grid-cols-3 gap-4"
           >
             <div className="space-y-1">
-              <label className="text-xs font-medium text-muted-foreground flex items-center gap-1">
+              <label
+                htmlFor="search-type"
+                className="text-xs font-medium text-muted-foreground flex items-center gap-1"
+              >
                 <File size={12} /> {t("fileType")}
               </label>
               <select
+                id="search-type"
                 value={mimeType}
                 onChange={(e) => setMimeType(e.target.value)}
                 className="w-full px-3 py-1.5 border rounded-md bg-background text-sm focus:ring-1 focus:ring-primary"
@@ -345,10 +349,14 @@ export default function Search({ onSearchClose }: SearchProps) {
               </select>
             </div>
             <div className="space-y-1">
-              <label className="text-xs font-medium text-muted-foreground flex items-center gap-1">
+              <label
+                htmlFor="search-modified"
+                className="text-xs font-medium text-muted-foreground flex items-center gap-1"
+              >
                 <Calendar size={12} /> {t("modifiedTime")}
               </label>
               <select
+                id="search-modified"
                 value={modifiedTime}
                 onChange={(e) => setModifiedTime(e.target.value)}
                 className="w-full px-3 py-1.5 border rounded-md bg-background text-sm focus:ring-1 focus:ring-primary"
@@ -360,10 +368,14 @@ export default function Search({ onSearchClose }: SearchProps) {
               </select>
             </div>
             <div className="space-y-1">
-              <label className="text-xs font-medium text-muted-foreground flex items-center gap-1">
+              <label
+                htmlFor="search-min-size"
+                className="text-xs font-medium text-muted-foreground flex items-center gap-1"
+              >
                 <HardDrive size={12} /> {t("minSize")}
               </label>
               <input
+                id="search-min-size"
                 type="number"
                 placeholder={t("exampleSize")}
                 value={minSize}

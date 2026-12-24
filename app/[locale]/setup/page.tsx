@@ -575,6 +575,7 @@ export default function SetupPage() {
                       </label>
                       <div className="relative group">
                         <input
+                          aria-label={item.label}
                           readOnly
                           value={item.value || ""}
                           className="w-full px-4 py-3 pr-20 rounded-xl border border-border bg-muted/30 font-mono text-xs focus:outline-none"

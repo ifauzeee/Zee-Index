@@ -28,6 +28,7 @@ export function BulkActionBar() {
   } = useAppStore();
   const user = useUser();
   const t = useTranslations("BulkActionBar");
+  const tCommon = useTranslations("Common");
   const { confirm } = useConfirm();
   const [isMoveModalOpen, setIsMoveModalOpen] = useState(false);
   const [isProcessing, setIsProcessing] = useState(false);
@@ -208,6 +209,7 @@ export function BulkActionBar() {
               {t("selected", { count: selectedFiles.length })}
             </span>
             <button
+              aria-label={tCommon("close")}
               onClick={clearSelection}
               className="p-1 hover:bg-background/20 rounded-full transition-colors"
             >
