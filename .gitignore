@@ -68,13 +68,11 @@ lerna-debug.log*
 .tmp
 
 # OS generated files
-.DS_Store
 .DS_Store?
 ._*
 .Spotlight-V100
 .Trashes
 ehthumbs.db
-Thumbs.db
 Desktop.ini
 
 # Legacy/Misc
@@ -85,7 +83,6 @@ public/swe-worker-*.js
 # Backup files
 *.bak
 *.backup
-*~
 *.orig
 
 # Debug files

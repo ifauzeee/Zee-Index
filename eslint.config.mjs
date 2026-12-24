@@ -5,7 +5,7 @@ const config = [
   ...nextCoreWebVitals,
   ...nextTypescript,
   {
-    ignores: ["public/**", "code_context.txt", "*.py", "coverage/**"],
+    ignores: ["public/**", "coverage/**"],
   },
   {
     // eslint-config-next already registers the jsx-a11y plugin — enforce
