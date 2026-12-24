@@ -36,7 +36,8 @@ export default function FileBrowser(props: FileBrowserProps) {
 
       <FileBrowserModals {...modalsProps} />
       <FileUploadManager />
-      <ImageGallery {...galleryProps} />
+      {/* Mounted on demand, so folders do not load the lightbox. */}
+      {galleryProps.isOpen && <ImageGallery {...galleryProps} />}
     </motion.div>
   );
 }
