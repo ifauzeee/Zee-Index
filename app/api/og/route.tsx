@@ -98,8 +98,8 @@ export const GET = createPublicRoute(
             width: "100%",
             display: "flex",
             flexDirection: "column",
-            backgroundColor: "#f4f1ea",
-            color: "#141310",
+            backgroundColor: "#020817",
+            color: "#f8fafc",
             padding: "48px 64px",
             fontFamily: "Serif",
           }}
@@ -109,7 +109,7 @@ export const GET = createPublicRoute(
               display: "flex",
               alignItems: "baseline",
               width: "1072px",
-              borderBottom: "3px solid #141310",
+              borderBottom: "3px solid #f8fafc",
               paddingBottom: "18px",
             }}
           >
@@ -126,7 +126,7 @@ export const GET = createPublicRoute(
               style={{
                 fontFamily: "Mono",
                 fontSize: "19px",
-                color: "#6b675c",
+                color: "#94a3b8",
                 marginLeft: "auto",
               }}
             >
@@ -152,7 +152,7 @@ export const GET = createPublicRoute(
                 style={{
                   fontFamily: "Mono",
                   fontSize: "20px",
-                  color: "#b3401e",
+                  color: "#38bdf8",
                   letterSpacing: "0.08em",
                   marginBottom: "20px",
                 }}
@@ -184,12 +184,15 @@ export const GET = createPublicRoute(
               ) : (
                 <div
                   style={{
-                    fontSize: "54px",
+                    fontFamily: "Mono",
+                    fontSize: "36px",
                     fontWeight: 700,
-                    lineHeight: 1.08,
+                    lineHeight: 1.35,
+                    width: "460px",
+                    wordBreak: "break-all",
                   }}
                 >
-                  {title}
+                  {title.length > 42 ? `${title.slice(0, 41)}…` : title}
                 </div>
               )}
               <div
@@ -197,7 +200,7 @@ export const GET = createPublicRoute(
                   marginTop: "30px",
                   fontSize: "23px",
                   lineHeight: 1.5,
-                  color: "#45423a",
+                  color: "#cbd5e1",
                   width: "440px",
                 }}
               >
@@ -211,7 +214,7 @@ export const GET = createPublicRoute(
                 flexDirection: "column",
                 width: "400px",
                 marginLeft: "40px",
-                borderLeft: "1px solid #c9c3b4",
+                borderLeft: "1px solid #1e293b",
                 paddingLeft: "44px",
               }}
             >
@@ -220,7 +223,7 @@ export const GET = createPublicRoute(
                   fontFamily: "Mono",
                   fontSize: "18px",
                   letterSpacing: "0.12em",
-                  color: "#6b675c",
+                  color: "#94a3b8",
                   marginBottom: "14px",
                 }}
               >
@@ -233,14 +236,14 @@ export const GET = createPublicRoute(
                     display: "flex",
                     alignItems: "baseline",
                     padding: "11px 0",
-                    borderBottom: "1px solid #d8d2c2",
+                    borderBottom: "1px solid #1e293b",
                   }}
                 >
                   <div
                     style={{
                       fontFamily: "Mono",
                       fontSize: "19px",
-                      color: "#b3401e",
+                      color: "#38bdf8",
                       width: "52px",
                     }}
                   >
@@ -252,6 +255,7 @@ export const GET = createPublicRoute(
                       fontSize: "24px",
                       fontWeight: 700,
                       flex: 1,
+                      marginRight: "16px",
                     }}
                   >
                     {name}
@@ -260,7 +264,7 @@ export const GET = createPublicRoute(
                     style={{
                       fontFamily: "Mono",
                       fontSize: "19px",
-                      color: "#6b675c",
+                      color: "#94a3b8",
                     }}
                   >
                     {meta}
@@ -272,7 +276,7 @@ export const GET = createPublicRoute(
                   marginTop: "20px",
                   fontFamily: "Mono",
                   fontSize: "18px",
-                  color: "#6b675c",
+                  color: "#94a3b8",
                 }}
               >
                 — and everything else you own.
@@ -284,11 +288,11 @@ export const GET = createPublicRoute(
             style={{
               display: "flex",
               width: "1072px",
-              borderTop: "1px solid #141310",
+              borderTop: "1px solid #f8fafc",
               paddingTop: "16px",
               fontFamily: "Mono",
               fontSize: "18px",
-              color: "#45423a",
+              color: "#cbd5e1",
             }}
           >
             <div>SELF-HOSTED · OPEN SOURCE</div>
