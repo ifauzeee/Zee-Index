@@ -11,6 +11,9 @@ export default getRequestConfig(async ({ requestLocale }) => {
 
   return {
     locale,
+    // Without this, next-intl formats dates in the server timezone (UTC),
+    // so activity logs showed times 7 hours behind WIB.
+    timeZone: "Asia/Jakarta",
     messages: (await import(`./messages/${locale}.json`)).default,
   };
 });
