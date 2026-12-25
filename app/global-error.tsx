@@ -9,6 +9,13 @@ import { logger } from "@/lib/logger";
 
 function currentLocale() {
   if (typeof window === "undefined") return DEFAULT_LOCALE;
+  // The language switcher stores the choice in NEXT_LOCALE; it wins over
+  // the path prefix, which can lag behind the UI language.
+  const fromCookie = document.cookie
+    .split("; ")
+    .find((row) => row.startsWith("NEXT_LOCALE="))
+    ?.split("=")[1];
+  if (fromCookie && isLocale(fromCookie)) return fromCookie;
   const fromPath = window.location.pathname.split("/")[1];
   if (isLocale(fromPath)) return fromPath;
   const language = navigator.language.slice(0, 2);
