@@ -8,12 +8,77 @@ export const runtime = "nodejs";
 
 export const dynamic = "force-dynamic";
 
-const FILES = [
-  { name: "Movies", meta: "128 items", color: "#f59e0b", folder: true },
-  { name: "Documents", meta: "64 items", color: "#3b82f6", folder: true },
-  { name: "Photos", meta: "2,431 items", color: "#10b981", folder: true },
-  { name: "backup-2026.zip", meta: "1.4 GB", color: "#a78bfa", folder: false },
-  { name: "presentation.pdf", meta: "8.2 MB", color: "#f87171", folder: false },
+// Catalogue-style preview: paper background, serif headline, mono contents
+// list. Fonts are fetched once per process and cached; if the fetch fails
+// the image still renders with the default font.
+const FONT_SOURCES = [
+  {
+    name: "Serif",
+    weight: 400 as const,
+    style: "normal" as const,
+    url: "https://fonts.gstatic.com/s/ptserif/v19/EJRVQgYoZZY2vCFuvDFR.ttf",
+  },
+  {
+    name: "Serif",
+    weight: 700 as const,
+    style: "normal" as const,
+    url: "https://fonts.gstatic.com/s/ptserif/v19/EJRSQgYoZZY2vCFuvAnt65qV.ttf",
+  },
+  {
+    name: "Serif",
+    weight: 700 as const,
+    style: "italic" as const,
+    url: "https://fonts.gstatic.com/s/ptserif/v19/EJRQQgYoZZY2vCFuvAFT9gaQVy4.ttf",
+  },
+  {
+    name: "Mono",
+    weight: 400 as const,
+    style: "normal" as const,
+    url: "https://fonts.gstatic.com/s/ibmplexmono/v23/-F63fjptAgt5VM-kVkqdyU8n5ig.ttf",
+  },
+  {
+    name: "Mono",
+    weight: 700 as const,
+    style: "normal" as const,
+    url: "https://fonts.gstatic.com/s/ibmplexmono/v23/-F6qfjptAgt5VM-kVkqdyU8n3pQP8lc.ttf",
+  },
+];
+
+type OgFont = {
+  name: string;
+  data: ArrayBuffer;
+  weight: 400 | 700;
+  style: "normal" | "italic";
+};
+
+let fontsPromise: Promise<OgFont[]> | null = null;
+
+function loadFonts(): Promise<OgFont[]> {
+  fontsPromise ??= Promise.all(
+    FONT_SOURCES.map(async (font) => {
+      const res = await fetch(font.url);
+      if (!res.ok) throw new Error(`font fetch ${res.status}`);
+      return {
+        name: font.name,
+        weight: font.weight,
+        style: font.style,
+        data: await res.arrayBuffer(),
+      };
+    }),
+  ).catch((error: unknown) => {
+    fontsPromise = null;
+    logger.warn({ err: error }, "OG fonts unavailable, using default font");
+    return [];
+  });
+  return fontsPromise;
+}
+
+const CONTENTS: Array<[string, string, string]> = [
+  ["01", "Movies/", "128 items"],
+  ["02", "Documents/", "64 items"],
+  ["03", "Photos/", "2,431 items"],
+  ["04", "backup-2026.zip", "1.4 GB"],
+  ["05", "presentation.pdf", "8.2 MB"],
 ];
 
 export const GET = createPublicRoute(
@@ -24,6 +89,7 @@ export const GET = createPublicRoute(
       const appName = process.env.NEXT_PUBLIC_APP_NAME || "Zee Index";
       const messages = messagesFor(searchParams.get("locale")).OgImage;
       const isDefaultTitle = title === appName;
+      const fonts = await loadFonts();
 
       return new ImageResponse(
         <div
@@ -31,161 +97,111 @@ export const GET = createPublicRoute(
             height: "100%",
             width: "100%",
             display: "flex",
-            backgroundColor: "#070b14",
-            backgroundImage:
-              "radial-gradient(circle at 85% 15%, rgba(59,130,246,0.35) 0%, rgba(7,11,20,0) 55%), radial-gradient(circle at 10% 90%, rgba(16,185,129,0.18) 0%, rgba(7,11,20,0) 50%)",
-            color: "white",
-            padding: "64px 72px",
-            fontFamily: "sans-serif",
+            flexDirection: "column",
+            backgroundColor: "#f4f1ea",
+            color: "#141310",
+            padding: "48px 64px",
+            fontFamily: "Serif",
           }}
         >
-          {/* Left: branding */}
           <div
             style={{
               display: "flex",
-              flexDirection: "column",
-              justifyContent: "center",
-              width: "560px",
+              alignItems: "baseline",
+              width: "1072px",
+              borderBottom: "3px solid #141310",
+              paddingBottom: "18px",
             }}
           >
             <div
               style={{
-                display: "flex",
-                alignItems: "center",
-                gap: "18px",
-                marginBottom: "36px",
+                fontSize: "26px",
+                fontWeight: 700,
+                letterSpacing: "0.14em",
               }}
             >
-              <div
-                style={{
-                  display: "flex",
-                  alignItems: "center",
-                  justifyContent: "center",
-                  width: "76px",
-                  height: "76px",
-                  borderRadius: "20px",
-                  background:
-                    "linear-gradient(135deg, #60a5fa 0%, #2563eb 100%)",
-                  boxShadow: "0 16px 40px rgba(37,99,235,0.45)",
-                }}
-              >
-                <svg
-                  width="44"
-                  height="44"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="white"
-                  strokeWidth="2.5"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                >
-                  <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z" />
-                </svg>
-              </div>
-              <div
-                style={{
-                  fontSize: "30px",
-                  fontWeight: "800",
-                  letterSpacing: "-0.02em",
-                }}
-              >
-                {appName}
-              </div>
+              {appName.toUpperCase()}
             </div>
-
             <div
               style={{
-                fontSize: isDefaultTitle ? "62px" : "52px",
-                fontWeight: "900",
-                lineHeight: "1.08",
-                letterSpacing: "-0.03em",
-                marginBottom: "22px",
+                fontFamily: "Mono",
+                fontSize: "19px",
+                color: "#6b675c",
+                marginLeft: "auto",
               }}
             >
-              {isDefaultTitle
-                ? "Your Google Drive, beautifully indexed."
-                : title}
-            </div>
-
-            <div
-              style={{
-                fontSize: "24px",
-                color: "#94a3b8",
-                lineHeight: "1.45",
-                marginBottom: "38px",
-              }}
-            >
-              {messages.fileExplorer} · {messages.secureAccess}
-            </div>
-
-            <div style={{ display: "flex", gap: "12px" }}>
-              {["Streaming", "Search", "Sharing"].map((chip) => (
-                <div
-                  key={chip}
-                  style={{
-                    display: "flex",
-                    padding: "10px 20px",
-                    borderRadius: "999px",
-                    border: "1px solid rgba(148,163,184,0.35)",
-                    backgroundColor: "rgba(15,23,42,0.7)",
-                    fontSize: "19px",
-                    fontWeight: "600",
-                    color: "#cbd5e1",
-                  }}
-                >
-                  {chip}
-                </div>
-              ))}
+              zee-index.xyz
             </div>
           </div>
 
-          {/* Right: file explorer mockup */}
           <div
             style={{
               display: "flex",
-              flexDirection: "column",
-              flex: 1,
-              marginLeft: "56px",
-              alignSelf: "center",
-              borderRadius: "24px",
-              border: "1px solid rgba(148,163,184,0.25)",
-              backgroundColor: "rgba(15,23,42,0.92)",
-              boxShadow: "0 32px 80px rgba(0,0,0,0.55)",
-              overflow: "hidden",
+              height: "400px",
+              marginTop: "30px",
             }}
           >
             <div
               style={{
                 display: "flex",
-                alignItems: "center",
-                gap: "10px",
-                padding: "18px 24px",
-                borderBottom: "1px solid rgba(148,163,184,0.18)",
+                flexDirection: "column",
+                width: "480px",
               }}
             >
-              {["#f87171", "#fbbf24", "#34d399"].map((dot) => (
-                <div
-                  key={dot}
-                  style={{
-                    width: "14px",
-                    height: "14px",
-                    borderRadius: "50%",
-                    backgroundColor: dot,
-                  }}
-                />
-              ))}
               <div
                 style={{
-                  display: "flex",
-                  marginLeft: "14px",
-                  padding: "7px 16px",
-                  borderRadius: "999px",
-                  backgroundColor: "rgba(148,163,184,0.14)",
-                  fontSize: "17px",
-                  color: "#94a3b8",
+                  fontFamily: "Mono",
+                  fontSize: "20px",
+                  color: "#b3401e",
+                  letterSpacing: "0.08em",
+                  marginBottom: "20px",
                 }}
               >
-                zee-index.xyz
+                GOOGLE DRIVE, CATALOGUED
+              </div>
+              {isDefaultTitle ? (
+                <div style={{ display: "flex", flexDirection: "column" }}>
+                  <div
+                    style={{
+                      fontSize: "68px",
+                      fontWeight: 700,
+                      lineHeight: 1.02,
+                    }}
+                  >
+                    Every file,
+                  </div>
+                  <div
+                    style={{
+                      fontSize: "68px",
+                      fontWeight: 700,
+                      lineHeight: 1.02,
+                      fontStyle: "italic",
+                    }}
+                  >
+                    in its place.
+                  </div>
+                </div>
+              ) : (
+                <div
+                  style={{
+                    fontSize: "54px",
+                    fontWeight: 700,
+                    lineHeight: 1.08,
+                  }}
+                >
+                  {title}
+                </div>
+              )}
+              <div
+                style={{
+                  marginTop: "30px",
+                  fontSize: "23px",
+                  lineHeight: 1.5,
+                  color: "#45423a",
+                  width: "440px",
+                }}
+              >
+                {`${messages.fileExplorer} · ${messages.secureAccess}`}
               </div>
             </div>
 
@@ -193,70 +209,96 @@ export const GET = createPublicRoute(
               style={{
                 display: "flex",
                 flexDirection: "column",
-                padding: "14px 18px 20px",
+                width: "400px",
+                marginLeft: "40px",
+                borderLeft: "1px solid #c9c3b4",
+                paddingLeft: "44px",
               }}
             >
-              {FILES.map((file) => (
+              <div
+                style={{
+                  fontFamily: "Mono",
+                  fontSize: "18px",
+                  letterSpacing: "0.12em",
+                  color: "#6b675c",
+                  marginBottom: "14px",
+                }}
+              >
+                CONTENTS
+              </div>
+              {CONTENTS.map(([no, name, meta]) => (
                 <div
-                  key={file.name}
+                  key={no}
                   style={{
                     display: "flex",
-                    alignItems: "center",
-                    gap: "16px",
-                    padding: "13px 12px",
-                    borderBottom: "1px solid rgba(148,163,184,0.10)",
+                    alignItems: "baseline",
+                    padding: "11px 0",
+                    borderBottom: "1px solid #d8d2c2",
                   }}
                 >
                   <div
                     style={{
-                      display: "flex",
-                      alignItems: "center",
-                      justifyContent: "center",
-                      width: "44px",
-                      height: "44px",
-                      borderRadius: "12px",
-                      backgroundColor: `${file.color}26`,
+                      fontFamily: "Mono",
+                      fontSize: "19px",
+                      color: "#b3401e",
+                      width: "52px",
                     }}
                   >
-                    <svg
-                      width="26"
-                      height="26"
-                      viewBox="0 0 24 24"
-                      fill="none"
-                      stroke={file.color}
-                      strokeWidth="2.2"
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                    >
-                      {file.folder ? (
-                        <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z" />
-                      ) : (
-                        <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z M14 2v6h6" />
-                      )}
-                    </svg>
+                    {no}
                   </div>
                   <div
                     style={{
-                      display: "flex",
-                      flexDirection: "column",
+                      fontFamily: "Mono",
+                      fontSize: "24px",
+                      fontWeight: 700,
                       flex: 1,
                     }}
                   >
-                    <div style={{ fontSize: "21px", fontWeight: "700" }}>
-                      {file.name}
-                    </div>
-                    <div style={{ fontSize: "16px", color: "#64748b" }}>
-                      {file.meta}
-                    </div>
+                    {name}
+                  </div>
+                  <div
+                    style={{
+                      fontFamily: "Mono",
+                      fontSize: "19px",
+                      color: "#6b675c",
+                    }}
+                  >
+                    {meta}
                   </div>
                 </div>
               ))}
+              <div
+                style={{
+                  marginTop: "20px",
+                  fontFamily: "Mono",
+                  fontSize: "18px",
+                  color: "#6b675c",
+                }}
+              >
+                — and everything else you own.
+              </div>
             </div>
+          </div>
+
+          <div
+            style={{
+              display: "flex",
+              width: "1072px",
+              borderTop: "1px solid #141310",
+              paddingTop: "16px",
+              fontFamily: "Mono",
+              fontSize: "18px",
+              color: "#45423a",
+            }}
+          >
+            <div>SELF-HOSTED · OPEN SOURCE</div>
+            <div style={{ marginLeft: "auto" }}>AGPL-3.0</div>
           </div>
         </div>,
         {
           width: 1200,
           height: 630,
+          fonts,
         },
       );
     } catch (error: unknown) {
