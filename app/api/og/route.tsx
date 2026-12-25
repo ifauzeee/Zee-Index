@@ -45,7 +45,7 @@ export const GET = createPublicRoute(
               display: "flex",
               flexDirection: "column",
               justifyContent: "center",
-              width: "560px",
+              width: "520px",
             }}
           >
             <div
@@ -144,8 +144,8 @@ export const GET = createPublicRoute(
             style={{
               display: "flex",
               flexDirection: "column",
-              flex: 1,
-              marginLeft: "56px",
+              width: "440px",
+              marginLeft: "48px",
               alignSelf: "center",
               borderRadius: "24px",
               border: "1px solid rgba(148,163,184,0.25)",
