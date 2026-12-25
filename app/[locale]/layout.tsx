@@ -58,7 +58,7 @@ const baseMetadata: Metadata = {
       "Transform your Google Drive into a professional portfolio website, media gallery, or file repository.",
     images: [
       {
-        url: "/api/og",
+        url: "/api/og?v=3",
         width: 1200,
         height: 630,
         alt: "Zee Index",
@@ -69,7 +69,7 @@ const baseMetadata: Metadata = {
     card: "summary_large_image",
     title: "Zee Index",
     description: "Your Google Drive, Supercharged.",
-    images: ["/api/og"],
+    images: ["/api/og?v=3"],
   },
   other: {
     "mobile-web-app-capable": "yes",
