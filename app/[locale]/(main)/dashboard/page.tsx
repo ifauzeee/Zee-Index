@@ -125,7 +125,6 @@ export default function DashboardPage() {
     queryKey: ["favorites"],
     queryFn: getFavorites,
     enabled: !!user && !user.isGuest,
-    initialData: [],
   });
 
   const recentActivity = dashData?.recentActivity?.slice(0, 10) || [];
