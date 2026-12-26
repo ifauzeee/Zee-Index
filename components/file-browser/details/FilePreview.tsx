@@ -4,7 +4,8 @@ import React from "react";
 import { motion } from "framer-motion";
 import type { DriveFile } from "@/lib/drive";
 import { useAppStore } from "@/lib/store";
-import { getIcon, getThumbnailSrc } from "@/lib/utils";
+import FileTypeIcon from "@/components/file-browser/FileTypeIcon";
+import { getThumbnailSrc } from "@/lib/utils";
 import Image from "next/image";
 import { itemVariants, contentVariants } from "./DetailComponents";
 
@@ -14,7 +15,6 @@ interface FilePreviewProps {
 }
 
 export default function FilePreview({ file, variant }: FilePreviewProps) {
-  const FileIconComponent = getIcon(file.mimeType);
   const [imageError, setImageError] = React.useState(false);
   const shareToken = useAppStore((state) => state.shareToken);
   const thumbnailSrc = getThumbnailSrc(file, 800, shareToken);
@@ -70,7 +70,11 @@ export default function FilePreview({ file, variant }: FilePreviewProps) {
                 onError={() => setImageError(true)}
               />
             ) : (
-              <FileIconComponent size={80} className="text-foreground/20" />
+              <FileTypeIcon
+                file={file}
+                size={80}
+                className="text-foreground/20"
+              />
             )}
           </motion.div>
         </div>

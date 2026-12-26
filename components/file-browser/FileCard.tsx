@@ -3,8 +3,9 @@ import { motion, Variants } from "framer-motion";
 import Image from "next/image";
 import Link from "next/link";
 import { Folder, MoreVertical, Loader2 } from "lucide-react";
-import { formatBytes, getIcon, cn } from "@/lib/utils";
+import { formatBytes, cn } from "@/lib/utils";
 import type { DriveFile } from "@/lib/drive";
+import FileTypeIcon from "@/components/file-browser/FileTypeIcon";
 import { useAppStore } from "@/lib/store";
 import {
   DropdownMenu,
@@ -61,7 +62,6 @@ function FileCardInner({
   }, []);
   const t = useTranslations("FileCard");
   const isFolder = file.mimeType === "application/vnd.google-apps.folder";
-  const IconComponent = getIcon(file.mimeType);
 
   const isBulkMode = useAppStore((state) => state.isBulkMode);
   const toggleSelection = useAppStore((state) => state.toggleSelection);
@@ -246,7 +246,10 @@ function FileCardInner({
         ) : isFolder ? (
           <Folder className="w-16 h-16 text-blue-500/80" />
         ) : (
-          <IconComponent className="w-16 h-16 text-muted-foreground" />
+          <FileTypeIcon
+            file={file}
+            className="w-16 h-16 text-muted-foreground"
+          />
         )}
       </div>
 

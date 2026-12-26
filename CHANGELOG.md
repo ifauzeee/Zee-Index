@@ -25,6 +25,7 @@ Fixes for the findings of the December 2026 audit (#149 to #171), and the items 
 ### Added
 
 - Songs show the cover stored in their tags as the thumbnail, served by `/api/audio-cover`.
+- Source code files show their language, such as PY or GO, instead of a blank page icon.
 
 ### Fixed
 

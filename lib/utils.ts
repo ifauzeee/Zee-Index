@@ -237,6 +237,16 @@ export function getLanguageFromFilename(name: string): string {
   return langMap[ext] || "clike";
 }
 
+const NOT_CODE = new Set(["clike", "markdown", "text"]);
+
+/** `PY` for `main.py`; null when the file is not source code. */
+export function getCodeLabel(name: string): string | null {
+  if (!name.includes(".") || NOT_CODE.has(getLanguageFromFilename(name))) {
+    return null;
+  }
+  return name.slice(name.lastIndexOf(".") + 1).toUpperCase();
+}
+
 export function hexToHsl(hex: string): string {
   let c = hex.substring(1).split("");
   if (c.length === 3) {
@@ -376,14 +386,21 @@ export function buildDownloadUrl(
   return `/api/download?${params.toString()}`;
 }
 
-/** The image to show for a file; songs use the cover inside the file. */
+/**
+ * The image to show for a file; songs use the cover inside the file. Source
+ * code has none, because its icon names the language.
+ */
 export function getThumbnailSrc(
-  file: Pick<ZeeFile, "id" | "mimeType" | "modifiedTime" | "thumbnailLink"> & {
+  file: Pick<
+    ZeeFile,
+    "id" | "name" | "mimeType" | "modifiedTime" | "thumbnailLink"
+  > & {
     uploadStatus?: string;
   },
   size: number,
   shareToken?: string | null,
 ): string | undefined {
+  if (getCodeLabel(file.name)) return undefined;
   if (file.thumbnailLink) {
     return file.thumbnailLink.replace(/=s\d+/, `=s${size}`);
   }

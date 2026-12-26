@@ -1,12 +1,6 @@
 import type { DriveFile } from "@/lib/drive";
 import { useAppStore } from "@/lib/store";
-import {
-  formatBytes,
-  getIcon,
-  getThumbnailSrc,
-  cn,
-  extractExcerpt,
-} from "@/lib/utils";
+import { formatBytes, getThumbnailSrc, cn, extractExcerpt } from "@/lib/utils";
 import React, { useState, useMemo, memo, useEffect } from "react";
 import { motion, Variants } from "framer-motion";
 import { Star, Lock } from "lucide-react";
@@ -67,7 +61,6 @@ function FileItem({
   isNavigating,
 }: FileItemProps) {
   const { view, toggleSelection, shareToken } = useAppStore();
-  const Icon = getIcon(file.mimeType);
   const [isDragOver, setIsDragOver] = useState(false);
   const [imageError, setImageError] = useState(false);
   const [isImageLoading, setIsImageLoading] = useState(true);
@@ -244,7 +237,6 @@ function FileItem({
               setImageError={setImageError}
               isNavigating={isNavigating}
               compactClass={compactClass}
-              Icon={Icon}
             />
 
             {view !== "list" && file.isProtected && !isGallery && (
