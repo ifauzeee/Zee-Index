@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 
 const { push, mockUser } = vi.hoisted(() => ({
@@ -60,4 +60,36 @@ it("loads the favorites when it is the first page opened", async () => {
   await renderDashboard("USER");
 
   expect(screen.getByText("favorite-2")).toBeInTheDocument();
+});
+
+it("shows two items per card, with the quick links first", async () => {
+  await renderDashboard("ADMIN");
+
+  expect(screen.getByText("activity-2")).toBeInTheDocument();
+  expect(screen.queryByText("activity-3")).toBeNull();
+  expect(screen.getByText("favorite-2")).toBeInTheDocument();
+  expect(screen.queryByText("favorite-3")).toBeNull();
+  expect(
+    screen
+      .getByText("quickLinks")
+      .compareDocumentPosition(screen.getByText("downloads")),
+  ).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+});
+
+it("sends admins to the full lists", async () => {
+  await renderDashboard("ADMIN");
+
+  for (const button of screen.getAllByText("viewAll")) fireEvent.click(button);
+  expect(push.mock.calls).toEqual([["/admin/audit"], ["/favorites"]]);
+});
+
+it("expands the activity card for users without an activity page", async () => {
+  await renderDashboard("USER");
+
+  fireEvent.click(screen.getAllByText("viewAll")[0]);
+  expect(screen.getByText("activity-3")).toBeInTheDocument();
+  expect(push).not.toHaveBeenCalled();
+
+  fireEvent.click(screen.getByText("showLess"));
+  expect(screen.queryByText("activity-3")).toBeNull();
 });
