@@ -16,7 +16,7 @@ vi.mock("@/hooks/useUser", () => ({ useUser: () => mockUser }));
 vi.mock("@/hooks/useDataUsage", () => ({ useDataUsageQuery: () => ({}) }));
 vi.mock("@/app/actions/dashboard", () => ({
   getDashboardData: async () => ({
-    recentActivity: [1, 2, 3].map((n) => ({
+    recentActivity: [1, 2, 3, 4].map((n) => ({
       id: String(n),
       type: "UPLOAD",
       itemName: `activity-${n}`,
@@ -28,7 +28,7 @@ vi.mock("@/app/actions/dashboard", () => ({
 }));
 vi.mock("@/app/actions/favorites", () => ({
   getFavorites: async () =>
-    [1, 2, 3].map((n) => ({
+    [1, 2, 3, 4].map((n) => ({
       id: String(n),
       name: `favorite-${n}`,
       mimeType: "text/plain",
@@ -59,16 +59,16 @@ afterEach(cleanup);
 it("loads the favorites when it is the first page opened", async () => {
   await renderDashboard("USER");
 
-  expect(screen.getByText("favorite-2")).toBeInTheDocument();
+  expect(screen.getByText("favorite-3")).toBeInTheDocument();
 });
 
-it("shows two items per card, with the quick links first", async () => {
+it("shows three items per card, with the quick links first", async () => {
   await renderDashboard("ADMIN");
 
-  expect(screen.getByText("activity-2")).toBeInTheDocument();
-  expect(screen.queryByText("activity-3")).toBeNull();
-  expect(screen.getByText("favorite-2")).toBeInTheDocument();
-  expect(screen.queryByText("favorite-3")).toBeNull();
+  expect(screen.getByText("activity-3")).toBeInTheDocument();
+  expect(screen.queryByText("activity-4")).toBeNull();
+  expect(screen.getByText("favorite-3")).toBeInTheDocument();
+  expect(screen.queryByText("favorite-4")).toBeNull();
   expect(
     screen
       .getByText("quickLinks")
@@ -87,9 +87,9 @@ it("expands the activity card for users without an activity page", async () => {
   await renderDashboard("USER");
 
   fireEvent.click(screen.getAllByText("viewAll")[0]);
-  expect(screen.getByText("activity-3")).toBeInTheDocument();
+  expect(screen.getByText("activity-4")).toBeInTheDocument();
   expect(push).not.toHaveBeenCalled();
 
   fireEvent.click(screen.getByText("showLess"));
-  expect(screen.queryByText("activity-3")).toBeNull();
+  expect(screen.queryByText("activity-4")).toBeNull();
 });

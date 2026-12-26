@@ -25,7 +25,7 @@ export function DashboardSkeleton() {
       {/* Recent activity */}
       <div className="bg-card border rounded-xl p-4 space-y-4">
         <div className="h-5 w-32 bg-muted/60 rounded-md" />
-        {Array.from({ length: 2 }).map((_, i) => (
+        {Array.from({ length: 3 }).map((_, i) => (
           <div key={i} className="flex items-center gap-3">
             <div className="w-8 h-8 bg-muted/60 rounded-full" />
             <div className="flex-1 space-y-1.5">

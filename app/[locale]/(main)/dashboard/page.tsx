@@ -88,7 +88,7 @@ function ActivityBadge({ type }: { type: string }) {
   );
 }
 
-const PREVIEW_ITEMS = 2;
+const PREVIEW_ITEMS = 3;
 
 const container = {
   hidden: { opacity: 0 },

@@ -29,7 +29,7 @@ Fixes for the findings of the December 2026 audit (#149 to #171), and the items 
 
 ### Changed
 
-- The dashboard starts with the quick links, and Recent Activity and Favorites show two items each.
+- The dashboard starts with the quick links, and Recent Activity and Favorites show three items each.
 
 ### Fixed
 
