@@ -66,7 +66,7 @@ In the file list:
 | `Home` / `End` | First / last item                     |
 | `Enter`        | Open                                  |
 | `Backspace`    | Go to the parent folder               |
-| `Space`        | Select / unselect (bulk mode)         |
+| `Space`        | Preview, or select in bulk mode       |
 | `F2`           | Rename (editors and admins)           |
 | `Delete`       | Delete (admins)                       |
 | `/`            | Focus the search box                  |

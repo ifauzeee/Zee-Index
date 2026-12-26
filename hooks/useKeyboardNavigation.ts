@@ -52,17 +52,22 @@ export function useKeyboardNavigation({
         return;
       }
 
+      // A clicked button keeps focus and would still get Enter and Space, so
+      // moving the highlight takes the focus off it.
+      const moveTo = (index: number) => {
+        target.blur?.();
+        setFocusedIndex(index);
+      };
+
       switch (e.key) {
         case "ArrowDown":
           e.preventDefault();
-          setFocusedIndex((prev) =>
-            prev < files.length - 1 ? prev + 1 : prev,
-          );
+          moveTo(Math.min(focusedIndex + 1, files.length - 1));
           break;
 
         case "ArrowUp":
           e.preventDefault();
-          setFocusedIndex((prev) => (prev > 0 ? prev - 1 : 0));
+          moveTo(Math.max(focusedIndex - 1, 0));
           break;
 
         case "Enter":
@@ -87,12 +92,12 @@ export function useKeyboardNavigation({
 
         case "Home":
           e.preventDefault();
-          setFocusedIndex(0);
+          moveTo(0);
           break;
 
         case "End":
           e.preventDefault();
-          setFocusedIndex(files.length - 1);
+          moveTo(files.length - 1);
           break;
 
         case "Escape":
@@ -103,10 +108,9 @@ export function useKeyboardNavigation({
         case " ":
           e.preventDefault();
           if (
+            !e.repeat &&
             focusedIndex >= 0 &&
             focusedIndex < files.length &&
-            files[focusedIndex].mimeType !==
-              "application/vnd.google-apps.folder" &&
             onFilePreview
           ) {
             onFilePreview(files[focusedIndex]);
@@ -152,7 +156,7 @@ export function useKeyboardNavigation({
             );
 
             if (matchIndex !== -1) {
-              setFocusedIndex(matchIndex);
+              moveTo(matchIndex);
             }
 
             if (searchTimerRef.current) clearTimeout(searchTimerRef.current);

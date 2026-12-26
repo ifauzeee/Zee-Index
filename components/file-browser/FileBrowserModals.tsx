@@ -65,6 +65,9 @@ import DeleteConfirm from "@/components/modals/DeleteConfirm";
 import ShareButton from "@/components/file-browser/ShareButton";
 import { ARCHIVE_PREVIEW_MAX_BYTES } from "@/lib/constants";
 
+// Outside the component, so it runs once per dialog and not on each render.
+const focusOnMount = (element: HTMLElement | null) => element?.focus();
+
 interface FileBrowserModalsProps {
   isFileRequestModalOpen: boolean;
   setIsFileRequestModalOpen: (open: boolean) => void;
@@ -333,8 +336,21 @@ export default function FileBrowserModals(props: FileBrowserModalsProps) {
 
       {previewFile && (
         <motion.div
-          className="fixed inset-0 z-[100] bg-black flex flex-col"
+          ref={focusOnMount}
+          role="dialog"
+          aria-modal="true"
+          aria-label={previewFile.name}
+          tabIndex={-1}
+          className="fixed inset-0 z-[100] bg-black flex flex-col outline-none"
           onClick={() => setPreviewFile(null)}
+          onKeyDown={(e) => {
+            if (e.defaultPrevented || e.repeat) return;
+            // Space on a button or player inside belongs to that control.
+            const isSpace = e.key === " " && e.target === e.currentTarget;
+            if (!isSpace && e.key !== "Escape") return;
+            e.preventDefault();
+            setPreviewFile(null);
+          }}
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
