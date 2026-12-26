@@ -51,10 +51,7 @@ const CustomTooltip = ({
 const BandwidthChart: React.FC<BandwidthChartProps> = ({ data }) => {
   return (
     <ResponsiveContainer width="100%" height={250}>
-      <BarChart
-        data={data}
-        margin={{ top: 10, right: 10, left: -20, bottom: 0 }}
-      >
+      <BarChart data={data} margin={{ top: 10, right: 10, left: 0, bottom: 0 }}>
         <CartesianGrid
           strokeDasharray="3 3"
           stroke="hsl(var(--border))"
@@ -78,7 +75,7 @@ const BandwidthChart: React.FC<BandwidthChartProps> = ({ data }) => {
         <Tooltip content={<CustomTooltip />} />
         <Bar
           dataKey="bytes"
-          fill="var(--chart-1)"
+          fill="hsl(var(--chart-1))"
           radius={[4, 4, 0, 0]}
           maxBarSize={20}
         />
