@@ -77,6 +77,7 @@ A `429` response carries `X-RateLimit-Limit`, `X-RateLimit-Remaining` and `X-Rat
 | GET    | `/api/folderpath`               | Public | Breadcrumb path of a folder: `folderId`. Names of restricted ancestors are hidden |
 | GET    | `/api/download`                 | Public | Stream or download: `fileId`, optional `share_token`, `access_token`, `preview=1`, `export=pdf`. Supports `Range` |
 | GET    | `/api/download/link` | Public | Link to one file that works without cookies for 6 hours, for external players: `fileId`, optional `access_token` |
+| GET    | `/api/audio-cover`              | Public | Cover stored in an audio file, as WebP: `fileId`, optional `share_token`, `access_token`. `204` when there is none |
 | GET    | `/api/search`                   | Public | Search Drive: `q`, `folderId`, `searchType` (`name` or `fullText`), filters `mimeType`, `modifiedTime`, `minSize` |
 | GET    | `/api/search/global`            | Public | Search everything visible to the caller, including indexed document text    |
 | POST   | `/api/search/index`             | Admin  | Index document contents for full-text search                                |

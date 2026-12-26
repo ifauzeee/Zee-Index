@@ -3,7 +3,9 @@
 import React from "react";
 import { motion } from "framer-motion";
 import type { DriveFile } from "@/lib/drive";
-import { getIcon } from "@/lib/utils";
+import { useAppStore } from "@/lib/store";
+import FileTypeIcon from "@/components/file-browser/FileTypeIcon";
+import { getThumbnailSrc } from "@/lib/utils";
 import Image from "next/image";
 import { itemVariants, contentVariants } from "./DetailComponents";
 
@@ -13,8 +15,9 @@ interface FilePreviewProps {
 }
 
 export default function FilePreview({ file, variant }: FilePreviewProps) {
-  const FileIconComponent = getIcon(file.mimeType);
   const [imageError, setImageError] = React.useState(false);
+  const shareToken = useAppStore((state) => state.shareToken);
+  const thumbnailSrc = getThumbnailSrc(file, 800, shareToken);
 
   const sizeClasses =
     variant === "desktop"
@@ -53,11 +56,13 @@ export default function FilePreview({ file, variant }: FilePreviewProps) {
             transition={{ type: "spring", stiffness: 300 }}
             className={`relative ${sizeClasses} shadow-xl bg-card border border-border/50 flex items-center justify-center overflow-hidden z-10`}
           >
-            {file.thumbnailLink && !file.isFolder && !imageError ? (
+            {thumbnailSrc && !file.isFolder && !imageError ? (
               <Image
-                src={`/api/proxy-image?url=${encodeURIComponent(
-                  file.thumbnailLink.replace("=s220", "=s800"),
-                )}`}
+                src={
+                  thumbnailSrc.startsWith("/")
+                    ? thumbnailSrc
+                    : `/api/proxy-image?url=${encodeURIComponent(thumbnailSrc)}`
+                }
                 alt={file.name}
                 fill
                 className="object-cover transition-transform duration-700 group-hover:scale-110"
@@ -65,7 +70,11 @@ export default function FilePreview({ file, variant }: FilePreviewProps) {
                 onError={() => setImageError(true)}
               />
             ) : (
-              <FileIconComponent size={80} className="text-foreground/20" />
+              <FileTypeIcon
+                file={file}
+                size={80}
+                className="text-foreground/20"
+              />
             )}
           </motion.div>
         </div>

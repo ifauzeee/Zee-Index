@@ -6,7 +6,8 @@ import { useTranslations } from "next-intl";
 import FileCard from "../FileCard";
 import EmptyState from "../EmptyState";
 import { FileBrowserActionEvent, FileBrowserViewProps } from "./types";
-import { DriveFile } from "@/lib/drive";
+import { useAppStore } from "@/lib/store";
+import { getThumbnailSrc } from "@/lib/utils";
 
 export default function GridView({
   files,
@@ -27,6 +28,7 @@ export default function GridView({
 }: FileBrowserViewProps) {
   const t = useTranslations("FileList");
   const tBrowser = useTranslations("FileBrowser");
+  const shareToken = useAppStore((state) => state.shareToken);
   const listRef = useRef<HTMLDivElement | null>(null);
   const [numColumns, setNumColumns] = useState(2);
   const [offset, setOffset] = React.useState(0);
@@ -76,13 +78,6 @@ export default function GridView({
     overscan: 5,
     scrollMargin: offset,
   });
-
-  const getThumbnailSrc = (file: DriveFile) => {
-    if (file.thumbnailLink) {
-      return file.thumbnailLink.replace(/=s\d+/, `=s320`);
-    }
-    return undefined;
-  };
 
   const createSyntheticClickEvent = (): FileBrowserActionEvent => ({
     preventDefault: () => {},
@@ -176,7 +171,7 @@ export default function GridView({
                         onShare={onShareClick}
                         onDetails={onDetailsClick}
                         onDownload={onDownloadClick}
-                        thumbnailSrc={getThumbnailSrc(file)}
+                        thumbnailSrc={getThumbnailSrc(file, 320, shareToken)}
                         onMouseEnter={() => {
                           if (onPrefetchItem && !file.uploadStatus) {
                             onPrefetchItem(file);

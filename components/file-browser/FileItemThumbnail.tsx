@@ -4,11 +4,11 @@ import React from "react";
 import Image from "next/image";
 import { Loader2 } from "lucide-react";
 import { cn } from "@/lib/utils";
-import type { LucideIcon } from "lucide-react";
 import type { DriveFile } from "@/lib/drive";
+import FileTypeIcon from "@/components/file-browser/FileTypeIcon";
 
 interface FileItemThumbnailProps {
-  file: Pick<DriveFile, "name" | "isFolder" | "isProtected">;
+  file: Pick<DriveFile, "name" | "mimeType" | "isFolder" | "isProtected">;
   isGallery: boolean;
   thumbnailSrc?: string;
   hasImage: boolean;
@@ -17,7 +17,6 @@ interface FileItemThumbnailProps {
   setImageError: (v: boolean) => void;
   isNavigating?: boolean;
   compactClass?: boolean;
-  Icon: LucideIcon;
 }
 
 const FileItemThumbnail: React.FC<FileItemThumbnailProps> = ({
@@ -30,14 +29,13 @@ const FileItemThumbnail: React.FC<FileItemThumbnailProps> = ({
   setImageError,
   isNavigating,
   compactClass,
-  Icon,
 }) => {
   if (isGallery && hasImage && thumbnailSrc) {
     return (
       <div className="relative w-full bg-muted/20">
         {isImageLoading && (
           <div className="absolute inset-0 flex items-center justify-center bg-muted/30 z-10">
-            <Icon size={32} className="opacity-20" />
+            <FileTypeIcon file={file} size={32} className="opacity-20" />
           </div>
         )}
         <Image
@@ -77,9 +75,10 @@ const FileItemThumbnail: React.FC<FileItemThumbnailProps> = ({
           className="animate-spin text-primary"
         />
       ) : (
-        React.createElement(Icon, {
-          size: isGallery ? 64 : compactClass ? 20 : 28,
-        })
+        <FileTypeIcon
+          file={file}
+          size={isGallery ? 64 : compactClass ? 20 : 28}
+        />
       )}
     </div>
   );

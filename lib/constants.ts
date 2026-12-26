@@ -44,6 +44,7 @@ export const REDIS_KEYS = {
   FOLDER_CONTENT: "zee-index:folder-content-v3:",
   FILE_DETAILS: "gdrive:file-details-v2:",
   FOLDER_PATH: "zee-index:folder-path-v7:",
+  AUDIO_COVER: "zee-index:audio-cover:",
   ADMIN_USERS: "zee-index:admins",
   ADMIN_EDITORS: "zee-index:editors",
   API_KEY_CACHE: "zee-index:api-key:",
@@ -58,6 +59,7 @@ export const REDIS_TTL = {
   FILE_DETAILS: 600,
   FOLDER_PATH: 3600,
   PROTECTED_FOLDER_IDS: 30,
+  AUDIO_COVER: 7 * 24 * 3600,
 } as const;
 
 export const MEMORY_CACHE_KEYS = {

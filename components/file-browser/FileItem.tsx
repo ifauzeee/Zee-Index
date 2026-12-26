@@ -1,6 +1,6 @@
 import type { DriveFile } from "@/lib/drive";
 import { useAppStore } from "@/lib/store";
-import { formatBytes, getIcon, cn, extractExcerpt } from "@/lib/utils";
+import { formatBytes, getThumbnailSrc, cn, extractExcerpt } from "@/lib/utils";
 import React, { useState, useMemo, memo, useEffect } from "react";
 import { motion, Variants } from "framer-motion";
 import { Star, Lock } from "lucide-react";
@@ -60,8 +60,7 @@ function FileItem({
   uploadStatus,
   isNavigating,
 }: FileItemProps) {
-  const { view, toggleSelection } = useAppStore();
-  const Icon = getIcon(file.mimeType);
+  const { view, toggleSelection, shareToken } = useAppStore();
   const [isDragOver, setIsDragOver] = useState(false);
   const [imageError, setImageError] = useState(false);
   const [isImageLoading, setIsImageLoading] = useState(true);
@@ -78,15 +77,12 @@ function FileItem({
   }, []);
 
   const thumbnailSrc = useMemo(() => {
-    if (file.thumbnailLink) {
-      let size = "s800";
-      if (view === "list") size = "s64";
-      else if (view === "gallery") size = "s1280";
+    let size = 800;
+    if (view === "list") size = 64;
+    else if (view === "gallery") size = 1280;
 
-      return file.thumbnailLink.replace(/=s\d+/, `=${size}`);
-    }
-    return undefined;
-  }, [file.thumbnailLink, view]);
+    return getThumbnailSrc(file, size, shareToken);
+  }, [file, view, shareToken]);
 
   const handleContextMenuEvent = (e: React.MouseEvent) => {
     if (!onContextMenu) return;
@@ -241,7 +237,6 @@ function FileItem({
               setImageError={setImageError}
               isNavigating={isNavigating}
               compactClass={compactClass}
-              Icon={Icon}
             />
 
             {view !== "list" && file.isProtected && !isGallery && (

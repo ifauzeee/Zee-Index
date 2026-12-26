@@ -22,6 +22,11 @@ Fixes for the findings of the December 2026 audit (#149 to #171), and the items 
 - Private data leaks closed, and access is refused when a check cannot run (#154).
 - Hardened sign-in, 2FA, protected folders, share links, file requests and API keys (#153, #155, #156, #168).
 
+### Added
+
+- Songs show the cover stored in their tags as the thumbnail, served by `/api/audio-cover`.
+- Source code files show their language, such as PY or GO, instead of a blank page icon.
+
 ### Changed
 
 - The dashboard starts with the quick links, and Recent Activity and Favorites show two items each.

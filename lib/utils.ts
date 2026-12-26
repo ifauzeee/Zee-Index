@@ -1,5 +1,6 @@
 import { type ClassValue, clsx } from "clsx";
 import { twMerge } from "tailwind-merge";
+import type { ZeeFile } from "@/types/storage";
 import {
   File as FileIcon,
   Video,
@@ -236,6 +237,16 @@ export function getLanguageFromFilename(name: string): string {
   return langMap[ext] || "clike";
 }
 
+const NOT_CODE = new Set(["clike", "markdown", "text"]);
+
+/** `PY` for `main.py`; null when the file is not source code. */
+export function getCodeLabel(name: string): string | null {
+  if (!name.includes(".") || NOT_CODE.has(getLanguageFromFilename(name))) {
+    return null;
+  }
+  return name.slice(name.lastIndexOf(".") + 1).toUpperCase();
+}
+
 export function hexToHsl(hex: string): string {
   let c = hex.substring(1).split("");
   if (c.length === 3) {
@@ -373,6 +384,34 @@ export function buildDownloadUrl(
   if (tokens.shareToken) params.set("share_token", tokens.shareToken);
   if (tokens.accessToken) params.set("access_token", tokens.accessToken);
   return `/api/download?${params.toString()}`;
+}
+
+/**
+ * The image to show for a file; songs use the cover inside the file. Source
+ * code has none, because its icon names the language.
+ */
+export function getThumbnailSrc(
+  file: Pick<
+    ZeeFile,
+    "id" | "name" | "mimeType" | "modifiedTime" | "thumbnailLink"
+  > & {
+    uploadStatus?: string;
+  },
+  size: number,
+  shareToken?: string | null,
+): string | undefined {
+  if (getCodeLabel(file.name)) return undefined;
+  if (file.thumbnailLink) {
+    return file.thumbnailLink.replace(/=s\d+/, `=s${size}`);
+  }
+  if (file.uploadStatus || !file.mimeType?.startsWith("audio/")) {
+    return undefined;
+  }
+  const params = new URLSearchParams({ fileId: file.id });
+  // Only makes the browser ask again after the file changed.
+  if (file.modifiedTime) params.set("v", file.modifiedTime);
+  if (shareToken) params.set("share_token", shareToken);
+  return `/api/audio-cover?${params.toString()}`;
 }
 
 export function triggerDownload(url: string): void {
