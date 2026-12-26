@@ -380,7 +380,6 @@ export default function VideoPlayer({
 
         {type === "video" ? (
           <DefaultVideoLayout
-            thumbnails={poster?.replace("=s220", "=s1280")}
             icons={defaultLayoutIcons}
             noModal={isMobile}
             className="vds-video-layout"
