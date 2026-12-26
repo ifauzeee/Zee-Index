@@ -120,8 +120,7 @@ function FileCardInner({
     [file, onContextMenu],
   );
 
-  const displayThumbnail =
-    thumbnailSrc && !isFolder && file.hasThumbnail && !imageError;
+  const displayThumbnail = thumbnailSrc && !isFolder && !imageError;
   const isUploading = file.uploadStatus === "uploading";
   const createActionEvent = (
     event: React.MouseEvent,

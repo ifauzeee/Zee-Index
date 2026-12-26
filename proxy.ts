@@ -40,6 +40,7 @@ const PUBLIC_API_EXACT = new Set([
   "/api/folderpath",
   "/api/filedetails",
   "/api/download",
+  "/api/audio-cover",
   "/api/proxy-image",
   "/api/admin/analytics/track",
   "/api/health",

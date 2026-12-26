@@ -13,6 +13,7 @@ vi.stubEnv("CRON_SECRET", "cron-secret-for-this-test");
 /** Operations that answer a visitor who is not signed in. Adding one here
  *  means the handler does its own checks. */
 const PUBLIC = [
+  "GET audio-cover",
   "GET auth/local/check",
   "GET auth/me",
   "GET auth/status",

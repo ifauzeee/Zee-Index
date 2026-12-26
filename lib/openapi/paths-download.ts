@@ -101,6 +101,49 @@ registry.registerPath({
 
 registry.registerPath({
   method: "get",
+  path: "/api/audio-cover",
+  tags: ["Files"],
+  summary: "Get the cover of an audio file",
+  description:
+    "Returns the cover stored in the file's tags as a WebP image of at most 320 pixels.",
+  request: {
+    query: z.object({
+      fileId: z.string(),
+      share_token: z.string().optional(),
+      access_token: z.string().optional(),
+    }),
+  },
+  responses: {
+    200: {
+      description: "Cover image",
+      content: { "image/webp": { schema: z.string() } },
+    },
+    204: { description: "The file has no cover" },
+    400: {
+      description: "Missing or invalid fileId",
+      content: { "application/json": { schema: ErrorResponseSchema } },
+    },
+    401: {
+      description: "Share link or local storage password required",
+      content: { "application/json": { schema: ErrorResponseSchema } },
+    },
+    403: {
+      description: "Access denied",
+      content: { "application/json": { schema: ErrorResponseSchema } },
+    },
+    404: {
+      description: "File not found",
+      content: { "application/json": { schema: ErrorResponseSchema } },
+    },
+    502: {
+      description: "The storage could not serve the file",
+      content: { "application/json": { schema: ErrorResponseSchema } },
+    },
+  },
+});
+
+registry.registerPath({
+  method: "get",
   path: "/api/filedetails",
   tags: ["Files"],
   summary: "Get file details",
