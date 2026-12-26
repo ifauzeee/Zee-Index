@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback } from "react";
+import { useCallback, useState } from "react";
 import { useRouter } from "next/navigation";
 import { motion, type Variants } from "framer-motion";
 import {
@@ -88,6 +88,8 @@ function ActivityBadge({ type }: { type: string }) {
   );
 }
 
+const PREVIEW_ITEMS = 2;
+
 const container = {
   hidden: { opacity: 0 },
   show: {
@@ -125,10 +127,14 @@ export default function DashboardPage() {
     queryKey: ["favorites"],
     queryFn: getFavorites,
     enabled: !!user && !user.isGuest,
-    initialData: [],
   });
 
   const recentActivity = dashData?.recentActivity?.slice(0, 10) || [];
+  const isAdmin = user?.role === "ADMIN";
+  const [showAllActivity, setShowAllActivity] = useState(false);
+  const visibleActivity = showAllActivity
+    ? recentActivity
+    : recentActivity.slice(0, PREVIEW_ITEMS);
   const downloadCount = dashData?.downloadCount || 0;
   const storageUsage = dashData?.storageUsage || usageData || "";
 
@@ -189,6 +195,58 @@ export default function DashboardPage() {
               {user.role.toLowerCase()}
             </span>
           )}
+        </div>
+      </motion.div>
+
+      {/* ── Quick Links ── */}
+      <motion.div variants={item}>
+        <div className="bg-card border rounded-2xl p-5 shadow-sm">
+          <h2 className="text-sm font-semibold mb-4 text-muted-foreground uppercase tracking-wider">
+            {t("quickLinks")}
+          </h2>
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+            {[
+              {
+                label: t("home"),
+                icon: Home,
+                href: "/",
+                chipClass: "bg-sky-500/10 text-sky-600 dark:text-sky-400",
+              },
+              {
+                label: t("favorites"),
+                icon: Star,
+                href: "/favorites",
+                chipClass: "bg-amber-500/10 text-amber-600 dark:text-amber-400",
+              },
+              {
+                label: t("profile"),
+                icon: User,
+                href: "/profile",
+                chipClass:
+                  "bg-violet-500/10 text-violet-600 dark:text-violet-400",
+              },
+              {
+                label: t("storage"),
+                icon: HardDrive,
+                href: "/storage",
+                chipClass:
+                  "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400",
+              },
+            ].map((link) => (
+              <button
+                key={link.label}
+                onClick={() => router.push(link.href)}
+                className="flex items-center gap-3 p-3.5 rounded-xl border border-border/60 hover:border-border hover:shadow-sm hover:-translate-y-0.5 transition-all duration-200 text-sm font-medium group"
+              >
+                <div
+                  className={`p-2 rounded-lg transition-colors ${link.chipClass} group-hover:scale-105 transition-transform`}
+                >
+                  <link.icon size={16} />
+                </div>
+                <span>{link.label}</span>
+              </button>
+            ))}
+          </div>
         </div>
       </motion.div>
 
@@ -259,13 +317,23 @@ export default function DashboardPage() {
                 <Clock size={16} className="text-muted-foreground" />
                 {t("recentActivity")}
               </h2>
-              {user?.role === "ADMIN" && recentActivity.length > 0 && (
+              {isAdmin && recentActivity.length > 0 && (
                 <button
                   onClick={() => router.push("/admin/audit")}
                   className="text-xs text-primary hover:underline inline-flex items-center gap-1"
                 >
                   {t("viewAll")}
                   <ArrowRight size={12} />
+                </button>
+              )}
+              {/* Only admins have an activity page, so others expand the card. */}
+              {!isAdmin && recentActivity.length > PREVIEW_ITEMS && (
+                <button
+                  onClick={() => setShowAllActivity((shown) => !shown)}
+                  aria-expanded={showAllActivity}
+                  className="text-xs text-primary hover:underline"
+                >
+                  {showAllActivity ? t("showLess") : t("viewAll")}
                 </button>
               )}
             </div>
@@ -278,7 +346,7 @@ export default function DashboardPage() {
               />
             ) : (
               <div>
-                {recentActivity.map((log) => (
+                {visibleActivity.map((log) => (
                   <div
                     key={log.id}
                     className="flex items-center gap-4 px-5 py-3.5 transition-colors hover:bg-muted/50"
@@ -323,7 +391,7 @@ export default function DashboardPage() {
 
             {favLoading ? (
               <div className="p-4 grid grid-cols-2 gap-2.5">
-                {Array.from({ length: 4 }).map((_, i) => (
+                {Array.from({ length: PREVIEW_ITEMS }).map((_, i) => (
                   <div
                     key={i}
                     className="flex items-center gap-3 p-3 rounded-xl border border-border/60"
@@ -344,7 +412,7 @@ export default function DashboardPage() {
               />
             ) : (
               <div className="p-4 grid grid-cols-2 gap-2.5">
-                {favoriteFiles.slice(0, 8).map((file) => (
+                {favoriteFiles.slice(0, PREVIEW_ITEMS).map((file) => (
                   <button
                     key={file.id}
                     onClick={() => handleFileClick(file)}
@@ -381,58 +449,6 @@ export default function DashboardPage() {
           </div>
         </motion.div>
       </div>
-
-      {/* ── Quick Links ── */}
-      <motion.div variants={item}>
-        <div className="bg-card border rounded-2xl p-5 shadow-sm">
-          <h2 className="text-sm font-semibold mb-4 text-muted-foreground uppercase tracking-wider">
-            {t("quickLinks")}
-          </h2>
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-            {[
-              {
-                label: t("home"),
-                icon: Home,
-                href: "/",
-                chipClass: "bg-sky-500/10 text-sky-600 dark:text-sky-400",
-              },
-              {
-                label: t("favorites"),
-                icon: Star,
-                href: "/favorites",
-                chipClass: "bg-amber-500/10 text-amber-600 dark:text-amber-400",
-              },
-              {
-                label: t("profile"),
-                icon: User,
-                href: "/profile",
-                chipClass:
-                  "bg-violet-500/10 text-violet-600 dark:text-violet-400",
-              },
-              {
-                label: t("storage"),
-                icon: HardDrive,
-                href: "/storage",
-                chipClass:
-                  "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400",
-              },
-            ].map((link) => (
-              <button
-                key={link.label}
-                onClick={() => router.push(link.href)}
-                className="flex items-center gap-3 p-3.5 rounded-xl border border-border/60 hover:border-border hover:shadow-sm hover:-translate-y-0.5 transition-all duration-200 text-sm font-medium group"
-              >
-                <div
-                  className={`p-2 rounded-lg transition-colors ${link.chipClass} group-hover:scale-105 transition-transform`}
-                >
-                  <link.icon size={16} />
-                </div>
-                <span>{link.label}</span>
-              </button>
-            ))}
-          </div>
-        </div>
-      </motion.div>
     </motion.div>
   );
 }

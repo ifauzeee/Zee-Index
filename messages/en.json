@@ -1342,6 +1342,7 @@
     "role": "Role",
     "recentActivity": "Recent Activity",
     "viewAll": "View All",
+    "showLess": "Show Less",
     "noActivityTitle": "No Recent Activity",
     "noActivityMessage": "Your recent actions will appear here.",
     "noFavoritesTitle": "No Favorites Yet",

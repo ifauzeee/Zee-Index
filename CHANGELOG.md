@@ -27,6 +27,10 @@ Fixes for the findings of the December 2026 audit (#149 to #171), and the items 
 - Songs show the cover stored in their tags as the thumbnail, served by `/api/audio-cover`.
 - Source code files show their language, such as PY or GO, instead of a blank page icon.
 
+### Changed
+
+- The dashboard starts with the quick links, and Recent Activity and Favorites show two items each.
+
 ### Fixed
 
 - Setup behind a TLS-terminating proxy (#146).
@@ -35,6 +39,7 @@ Fixes for the findings of the December 2026 audit (#149 to #171), and the items 
 - Grid cards work from the keyboard, the remaining icon buttons and form fields are named, system emails are in English and the gallery only renders what is near the screen.
 - The Google Drive breadcrumb and sidebar entry open the Drive root instead of the home page.
 - `DEFAULT_STORAGE` opens one source from the home page instead of listing them all.
+- The dashboard no longer shows Favorites as empty when it is the first page opened.
 
 ---
 
