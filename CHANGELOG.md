@@ -34,6 +34,7 @@ Fixes for the findings of the December 2026 audit (#149 to #171), and the items 
 ### Fixed
 
 - Setup behind a TLS-terminating proxy (#146).
+- The Analytics charts use the theme colors instead of black, and the bandwidth axis labels are no longer cut off.
 - Downloads, uploads and file names across storage providers. Deleted files can be restored from the trash.
 - Search, caching, monitoring, notifications, the admin panel, translations and accessibility.
 - Grid cards work from the keyboard, the remaining icon buttons and form fields are named, system emails are in English and the gallery only renders what is near the screen.

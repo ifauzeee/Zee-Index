@@ -42,7 +42,7 @@ const CustomTooltip = ({
           <p className="flex items-center gap-2">
             <span
               className="w-2 h-2 rounded-full"
-              style={{ backgroundColor: "var(--chart-1)" }}
+              style={{ backgroundColor: "hsl(var(--chart-1))" }}
             />
             {t("views")}:{" "}
             <span className="font-medium text-foreground">
@@ -52,7 +52,7 @@ const CustomTooltip = ({
           <p className="flex items-center gap-2">
             <span
               className="w-2 h-2 rounded-full"
-              style={{ backgroundColor: "var(--chart-2)" }}
+              style={{ backgroundColor: "hsl(var(--chart-2))" }}
             />
             {t("visitors")}:{" "}
             <span className="font-medium text-foreground">
@@ -75,12 +75,28 @@ const VisitsChart: React.FC<VisitsChartProps> = ({ data, xKey, labelGap }) => {
       >
         <defs>
           <linearGradient id={`views-${xKey}`} x1="0" y1="0" x2="0" y2="1">
-            <stop offset="5%" stopColor="var(--chart-1)" stopOpacity={0.3} />
-            <stop offset="95%" stopColor="var(--chart-1)" stopOpacity={0} />
+            <stop
+              offset="5%"
+              stopColor="hsl(var(--chart-1))"
+              stopOpacity={0.3}
+            />
+            <stop
+              offset="95%"
+              stopColor="hsl(var(--chart-1))"
+              stopOpacity={0}
+            />
           </linearGradient>
           <linearGradient id={`visitors-${xKey}`} x1="0" y1="0" x2="0" y2="1">
-            <stop offset="5%" stopColor="var(--chart-2)" stopOpacity={0.3} />
-            <stop offset="95%" stopColor="var(--chart-2)" stopOpacity={0} />
+            <stop
+              offset="5%"
+              stopColor="hsl(var(--chart-2))"
+              stopOpacity={0.3}
+            />
+            <stop
+              offset="95%"
+              stopColor="hsl(var(--chart-2))"
+              stopOpacity={0}
+            />
           </linearGradient>
         </defs>
         <CartesianGrid
@@ -107,14 +123,14 @@ const VisitsChart: React.FC<VisitsChartProps> = ({ data, xKey, labelGap }) => {
         <Area
           type="monotone"
           dataKey="views"
-          stroke="var(--chart-1)"
+          stroke="hsl(var(--chart-1))"
           fill={`url(#views-${xKey})`}
           strokeWidth={2}
         />
         <Area
           type="monotone"
           dataKey="visitors"
-          stroke="var(--chart-2)"
+          stroke="hsl(var(--chart-2))"
           fill={`url(#visitors-${xKey})`}
           strokeWidth={2}
         />
