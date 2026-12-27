@@ -38,6 +38,7 @@ Fixes for the findings of the December 2026 audit (#149 to #171), and the items 
 - Search, caching, monitoring, notifications, the admin panel, translations and accessibility.
 - Grid cards work from the keyboard, the remaining icon buttons and form fields are named, system emails are in English and the gallery only renders what is near the screen.
 - The Google Drive breadcrumb and sidebar entry open the Drive root instead of the home page.
+- `Space` selects the highlighted item in bulk mode, also right after a click on a toolbar button, and the file preview closes with `Space` or `Esc`.
 - `DEFAULT_STORAGE` opens one source from the home page instead of listing them all.
 - The dashboard no longer shows Favorites as empty when it is the first page opened.
 

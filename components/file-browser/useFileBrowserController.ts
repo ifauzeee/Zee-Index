@@ -524,7 +524,10 @@ export function useFileBrowserController({
       onDragStart: dragAndDrop.handleDragStart,
       onFileDrop: dragAndDrop.onDropOnFolder,
       onPrefetchItem: handlePrefetchItem,
-      onFilePreview: (file: BrowserFile) => fileActions.setPreviewFile(file),
+      onFilePreview: (file: BrowserFile) => {
+        if (isBulkMode) toggleSelection(file);
+        else if (!file.isFolder) fileActions.setPreviewFile(file);
+      },
       onFileDelete: (file: BrowserFile) => {
         fileActions.setContextMenu(null);
         fileActions.setActionState({ type: "delete", file });
