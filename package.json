@@ -56,7 +56,7 @@
     "@tanstack/react-query": "^5.104.1",
     "@tanstack/react-query-devtools": "^5.104.1",
     "@tanstack/react-virtual": "^3.14.23",
-    "@vidstack/react": "^1.15.6",
+    "@vidstack/react": "^1.15.7",
     "bcryptjs": "^3.0.2",
     "clsx": "^2.1.1",
     "cmdk": "^1.1.1",
